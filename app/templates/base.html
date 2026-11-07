@@ -96,7 +96,7 @@
                         {% if current_user.role in ['STUDENT', 'PARENT'] %}
                             Мой баланс
                         {% elif current_user.role == 'TUTOR' %}
-                            Мой доход
+                            Мои часы
                         {% else %}
                             Кошельки
                         {% endif %}
@@ -108,6 +108,16 @@
                 <a href="{{ url_for('tutors.list_tutors') }}" class="nav-item {% if request.endpoint == 'tutors.list_tutors' %}active{% endif %}">
                     <i class="bi bi-person-badge-fill"></i>
                     <span>Репетиторы</span>
+                </a>
+                {% endif %}
+                {% if current_user.role == 'DIRECTOR' %}
+                <a href="{{ url_for('tutors.payouts') }}" class="nav-item {% if request.endpoint == 'tutors.payouts' %}active{% endif %}">
+                    <i class="bi bi-cash-stack"></i>
+                    <span>Выплаты</span>
+                </a>
+                <a href="{{ url_for('wallet.invoices') }}" class="nav-item {% if request.endpoint == 'wallet.invoices' %}active{% endif %}">
+                    <i class="bi bi-receipt"></i>
+                    <span>Счета</span>
                 </a>
                 {% endif %}
 

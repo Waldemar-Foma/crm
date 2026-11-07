@@ -40,6 +40,18 @@ def list_tutors():
     
     return render_template('tutors/list.html', title='Репетиторы', tutors=tutors)
 
+
+@tutors_bp.route('/payouts')
+@login_required
+def payouts():
+    """Окно «Выплаты»: выдача заданий и выплата через Консоль.Про."""
+    if current_user.role != 'DIRECTOR':
+        flash('Выплаты запускает только руководитель', 'danger')
+        return redirect(url_for('dashboard.index'))
+    from app.services.console_service import ConsoleService
+    payout = ConsoleService.payout_readiness()
+    return render_template('tutors/payouts.html', title='Выплаты', payout=payout)
+
 @tutors_bp.route('/<int:tutor_id>')
 @login_required
 def tutor_detail(tutor_id):

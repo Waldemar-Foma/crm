@@ -48,93 +48,15 @@
     {% if payout %}
     <div class="wallet-section">
         <div class="wallet-section__header">
-            <h2 class="wallet-section__title">
-                <i class="bi bi-cash-stack"></i> Выплаты репетиторам
-            </h2>
-            <span class="wallet-section__badge">к выдаче {{ payout.to_issue_amount|format_number }} ₽</span>
+            <h2 class="wallet-section__title"><i class="bi bi-cash-stack"></i> Выплаты</h2>
         </div>
-        <p style="color:var(--text-muted); font-size:14px; margin:0 0 12px;">
-            Задания создаются только на часы, которые клиент уже оплатил.
-            Выплата — на следующей неделе, кнопкой ниже.
+        <p style="margin:0 0 12px;">
+            Задания и выплата живут в отдельном окне.
+            К выдаче сейчас {{ payout.to_issue_amount|format_number }} ₽.
         </p>
-        {% if payout.to_issue %}
-        <div class="table-wrap">
-            <table class="wallet-table">
-                <thead>
-                    <tr>
-                        <th>Репетитор</th>
-                        <th>Предметы</th>
-                        <th class="text-right">Часы</th>
-                        <th class="text-right">К выплате</th>
-                        <th>Состояние</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for row in payout.to_issue %}
-                    <tr>
-                        <td><b>{{ row.tutor_name }}</b></td>
-                        <td>{{ row.subjects }}</td>
-                        <td class="text-right">{{ row.hours }}</td>
-                        <td class="text-right text-mono">{{ row.amount|format_number }} ₽</td>
-                        <td>{{ row.state }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% else %}
-        <p class="wallet-kpi__hint">Нет оплаченных часов без задания.</p>
-        {% endif %}
-
-        {% if payout.waiting_payment %}
-        <p style="margin-top:16px; font-weight:600;">Уже в задании, ждут выплаты: {{ payout.waiting_amount|format_number }} ₽</p>
-        <ul>
-            {% for row in payout.waiting_payment %}
-            <li>{{ row.tutor_name }} — {{ row.amount|format_number }} ₽ · {{ row.status }}</li>
-            {% endfor %}
-        </ul>
-        {% endif %}
-
-        <div style="display:flex; gap:8px; margin-top:16px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" id="issueTasksBtn">Выдать задания</button>
-            <button type="button" class="btn btn-secondary" id="payTutorsBtn">Выплатить репетиторам</button>
-        </div>
-        <pre id="payoutResult" style="margin-top:12px; white-space:pre-wrap; font-size:13px;"></pre>
+        <a class="btn btn-primary" href="{{ url_for('tutors.payouts') }}">Открыть выплаты</a>
+        <a class="btn btn-secondary" href="{{ url_for('wallet.invoices') }}">Реестр счетов</a>
     </div>
-    <script>
-    (function () {
-        function token() {
-            var meta = document.querySelector('meta[name="csrf-token"]');
-            return meta ? meta.getAttribute('content') : '';
-        }
-        function post(url, body) {
-            return fetch(url, {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': token()
-                },
-                body: JSON.stringify(body || {})
-            }).then(function (r) { return r.json().then(function (d) { return {ok: r.ok, data: d}; }); });
-        }
-        var out = document.getElementById('payoutResult');
-        document.getElementById('issueTasksBtn').addEventListener('click', function () {
-            post('/api/wallet/director/issue-tasks', {}).then(function (res) {
-                out.textContent = JSON.stringify(res.data, null, 2);
-                if (res.ok) setTimeout(function () { location.reload(); }, 800);
-            });
-        });
-        document.getElementById('payTutorsBtn').addEventListener('click', function () {
-            post('/api/wallet/director/pay-tutors', {
-                reason: 'Выплата репетиторам за уже проведённые и оплаченные клиентами часы'
-            }).then(function (res) {
-                out.textContent = JSON.stringify(res.data, null, 2);
-                if (res.ok) setTimeout(function () { location.reload(); }, 800);
-            });
-        });
-    })();
-    </script>
     {% endif %}
 
     {# Кошельки клиентов #}

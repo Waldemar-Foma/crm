@@ -15,7 +15,7 @@ class LessonService:
     Управление занятиями.
     
     Экономика:
-    - tutor_earned_rub = duration_hours * tutor_rate_snapshot
+    - tutor_earned_rub считается динамической ставкой в момент закрытия
     - is_paid = False → урок не оплачен
     - payout_status = PENDING → FROZEN → AVAILABLE → PAID
     """
@@ -127,10 +127,19 @@ class LessonService:
         if outcome in paid_outcomes:
             if not lesson.is_trial and lesson.student_subject:
                 ss = lesson.student_subject
-                earned = int(
-                    Decimal(str(ss.tutor_rate_snapshot)) * Decimal(str(lesson.duration_hours))
+                from app.services.dynamic_rate import quote_rate, context_for
+                minutes = int(round(float(lesson.duration_hours or 0) * 60))
+                weekly, active_days, summer = context_for(
+                    lesson.tutor_id, lesson.student_id, lesson.scheduled_at or datetime.utcnow()
                 )
-                lesson.tutor_earned_rub = earned
+                quoted = quote_rate(
+                    ss.work_type,
+                    weekly_hours=weekly,
+                    active_days=active_days,
+                    minutes=minutes,
+                    summer=summer,
+                )
+                lesson.tutor_earned_rub = quoted['payout']
 
         db.session.flush()
         if outcome in paid_outcomes and not lesson.is_trial:

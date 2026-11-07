@@ -30,6 +30,21 @@
         </div>
     </div>
 
+    <div class="wallet-section">
+        <div class="wallet-section__header">
+            <h2 class="wallet-section__title"><i class="bi bi-graph-up"></i> Как считается ставка</h2>
+        </div>
+        <p style="margin:0; color:var(--text-muted);">
+            Нагрузка прошлого месяца: {{ rate_hint.weekly_hours }} ч/нед.
+            База {{ rate_hint.base }} ₽ + нагрузка {{ rate_hint.load_bonus }} ₽
+            + удержание по ученику (0–150 ₽)
+            = ставка в коридоре 600–1000 ₽.
+            Сейчас без удержания это <b>{{ rate_hint.rate }} ₽</b> за 60 минут.
+            Цену клиента и спред это окно не показывает.
+            Строка «проведён» открывает счёт: выбираются только часы.
+        </p>
+    </div>
+
     {# История начислений #}
     <div class="wallet-section">
         <div class="wallet-section__header">
@@ -52,7 +67,7 @@
                 </thead>
                 <tbody>
                     {% for l in earnings %}
-                    <tr>
+                    <tr class="hour-row" data-payable="{{ '1' if (not l.is_paid and l.student_id) else '0' }}" data-student-id="{{ l.student_id or '' }}" data-student-name="{{ l.student.full_name if l.student else '' }}" style="{{ 'cursor:pointer;' if (not l.is_paid and l.student_id) else '' }}">
                         <td>{{ l.scheduled_at|format_date }}</td>
                         <td>
                             {% if l.student_subject and l.student_subject.subject %}
@@ -87,5 +102,41 @@
         {% endif %}
     </div>
 
+    <div class="wallet-section">
+        <div class="wallet-section__header">
+            <h2 class="wallet-section__title"><i class="bi bi-calendar-week"></i> Выплаты по неделям</h2>
+        </div>
+        {% if week_rows %}
+        <div class="table-wrap">
+            <table class="wallet-table">
+                <thead>
+                    <tr><th>Неделя с</th><th class="text-right">Часы</th><th>Статус</th></tr>
+                </thead>
+                <tbody>
+                    {% for week in week_rows %}
+                    <tr>
+                        <td>{{ week.start.strftime('%d.%m.%Y') }}</td>
+                        <td class="text-right">{{ week.hours }}</td>
+                        <td>{{ week.status }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">Недель с занятиями пока нет.</p>
+        {% endif %}
+    </div>
+
 </div>
+<script>
+document.querySelectorAll('.hour-row').forEach(function (row) {
+    if (row.getAttribute('data-payable') !== '1') return;
+    row.addEventListener('click', function () {
+        if (window.InvoiceModal) {
+            window.InvoiceModal.open(row.getAttribute('data-student-id'), row.getAttribute('data-student-name'));
+        }
+    });
+});
+</script>
 {% endblock %}

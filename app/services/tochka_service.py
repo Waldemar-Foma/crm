@@ -14,6 +14,7 @@ import json
 import uuid
 import requests
 import logging
+from urllib.parse import urlencode
 from flask import current_app
 
 
@@ -39,6 +40,7 @@ class TochkaService:
                 'account_id': '12345810901234567890/044525104',
                 'is_sandbox': True,
                 'verify_ssl': verify_ssl,
+                'smart_link': (current_app.config.get('TOCHKA_SMART_LINK') or '').strip(),
             }
 
         account_id = current_app.config.get('TOCHKA_ACCOUNT_ID', '') or ''
@@ -50,6 +52,7 @@ class TochkaService:
             'account_id': account_id,
             'is_sandbox': False,
             'verify_ssl': verify_ssl,
+            'smart_link': (current_app.config.get('TOCHKA_SMART_LINK') or '').strip(),
         }
 
     @staticmethod
@@ -146,7 +149,8 @@ class TochkaService:
             })
 
         email = client_email or student.email or ''
-        if '@' not in email or '.' not in email.split('@', 1)[-1]:
+        smart_link = cfg.get('smart_link') or ''
+        if not smart_link and ('@' not in email or '.' not in email.split('@', 1)[-1]):
             raise ValueError(
                 'Для чека нужен настоящий email клиента: в адресе должна быть точка после @'
             )
@@ -166,11 +170,24 @@ class TochkaService:
             'taxSystemCode': 'usn_income',
         }
 
-        data = TochkaService._post('acquiring/v1.0/payments_with_receipt', payload)
-        payment_link = data.get('paymentLink') or ''
-        bank_operation_id = data.get('operationId') or ''
-        if not payment_link:
-            raise ValueError('Точка не вернула платёжную ссылку')
+        bank_operation_id = ''
+        receipt_status = 'requested'
+        if smart_link:
+            # Умная ссылка статична. Каждый счёт отличается суммой, назначением и номером заказа.
+            query = urlencode({
+                'amount': f'{amount_num:.2f}',
+                'purpose': purpose,
+                'paymentLinkId': payment_link_id,
+            })
+            joiner = '&' if '?' in smart_link else '?'
+            payment_link = f'{smart_link}{joiner}{query}'
+            receipt_status = 'smart_link'
+        else:
+            data = TochkaService._post('acquiring/v1.0/payments_with_receipt', payload)
+            payment_link = data.get('paymentLink') or ''
+            bank_operation_id = data.get('operationId') or ''
+            if not payment_link:
+                raise ValueError('Точка не вернула платёжную ссылку')
 
         transaction = TochkaTransaction(
             student_id=student_id,
@@ -183,7 +200,7 @@ class TochkaService:
             expires_at=datetime.utcnow() + timedelta(days=TochkaService.PAYMENT_TTL_DAYS),
             line_items=json.dumps(lines or [], ensure_ascii=False),
             purpose=purpose,
-            receipt_status='requested',
+            receipt_status=receipt_status,
         )
         db.session.add(transaction)
         db.session.flush()

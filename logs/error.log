@@ -816,3 +816,172 @@
 2026-11-07 20:02:03,152 - INFO - 127.0.0.1 - - [07/Nov/2026 20:02:03] "GET /api/notifications/count HTTP/1.1" 200 -
 2026-11-07 20:02:03,159 - INFO - 127.0.0.1 - - [07/Nov/2026 20:02:03] "GET /api/notifications/count HTTP/1.1" 200 -
 2026-11-07 20:02:03,183 - INFO - 127.0.0.1 - - [07/Nov/2026 20:02:03] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:02:22,145 - INFO - 127.0.0.1 - - [07/Nov/2026 20:02:22] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:02:22,150 - INFO - 127.0.0.1 - - [07/Nov/2026 20:02:22] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:02:33,159 - INFO - 127.0.0.1 - - [07/Nov/2026 20:02:33] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:02:33,164 - INFO - 127.0.0.1 - - [07/Nov/2026 20:02:33] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:02:52,156 - INFO - 127.0.0.1 - - [07/Nov/2026 20:02:52] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:02:52,185 - INFO - 127.0.0.1 - - [07/Nov/2026 20:02:52] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:02:52,201 - INFO - 127.0.0.1 - - [07/Nov/2026 20:02:52] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:03:03,152 - INFO - 127.0.0.1 - - [07/Nov/2026 20:03:03] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:03:03,182 - INFO - 127.0.0.1 - - [07/Nov/2026 20:03:03] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:03:03,187 - INFO - 127.0.0.1 - - [07/Nov/2026 20:03:03] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:03:22,156 - INFO - 127.0.0.1 - - [07/Nov/2026 20:03:22] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:03:22,161 - INFO - 127.0.0.1 - - [07/Nov/2026 20:03:22] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:03:52,156 - INFO - 127.0.0.1 - - [07/Nov/2026 20:03:52] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:03:52,163 - INFO - 127.0.0.1 - - [07/Nov/2026 20:03:52] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:03:52,185 - INFO - 127.0.0.1 - - [07/Nov/2026 20:03:52] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:04:03,152 - INFO - 127.0.0.1 - - [07/Nov/2026 20:04:03] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:04:18,145 - INFO - 127.0.0.1 - - [07/Nov/2026 20:04:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:04:18,152 - INFO - 127.0.0.1 - - [07/Nov/2026 20:04:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:04:22,156 - INFO - 127.0.0.1 - - [07/Nov/2026 20:04:22] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:04:22,170 - INFO - 127.0.0.1 - - [07/Nov/2026 20:04:22] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:04:52,147 - INFO - 127.0.0.1 - - [07/Nov/2026 20:04:52] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:05:03,163 - INFO - 127.0.0.1 - - [07/Nov/2026 20:05:03] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:05:18,165 - INFO - 127.0.0.1 - - [07/Nov/2026 20:05:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:05:18,165 - INFO - 127.0.0.1 - - [07/Nov/2026 20:05:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:05:18,175 - INFO - 127.0.0.1 - - [07/Nov/2026 20:05:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:05:18,176 - INFO - 127.0.0.1 - - [07/Nov/2026 20:05:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:06:03,147 - INFO - 127.0.0.1 - - [07/Nov/2026 20:06:03] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:06:18,155 - INFO - 127.0.0.1 - - [07/Nov/2026 20:06:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:06:18,157 - INFO - 127.0.0.1 - - [07/Nov/2026 20:06:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:06:18,165 - INFO - 127.0.0.1 - - [07/Nov/2026 20:06:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:06:18,166 - INFO - 127.0.0.1 - - [07/Nov/2026 20:06:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:06:18,173 - INFO - 127.0.0.1 - - [07/Nov/2026 20:06:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:07:18,155 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:07:18,158 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:07:18,165 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:07:18,166 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:07:18,175 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:07:18,177 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:07:36,125 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:36] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:07:36,137 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:36] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:07:38,384 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "GET /analytics/ HTTP/1.1" 200 -
+2026-11-07 20:07:38,418 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/css/variables.css HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,423 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/css/main.css HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,425 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/css/components.css HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,426 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/css/themes.css HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,428 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/css/design-system.css HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,430 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/css/analytics.css HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,431 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/css/dashboard.css HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,446 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/css/calendar.css HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,448 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/css/profile.css HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,452 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/css/pkm-menu.css HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,457 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/css/table.css HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,457 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/css/wallet.css HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,458 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/css/logo.css HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,464 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/css/stories.css HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,468 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/css/responsive.css HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,470 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/images/logo.webp HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,471 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/images/avatar/ava_1.png HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,485 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/js/theme.js HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,490 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/js/api.js HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,492 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/js/main.js HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,516 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/js/stories.js HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,521 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/js/pkm-menu.js HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,522 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/js/profile.js HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,532 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/js/csrf.js HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,533 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/js/time.js HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,534 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "[36mGET /static/js/invoice.js HTTP/1.1[0m" 304 -
+2026-11-07 20:07:38,548 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:07:38,562 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "GET /api/profile/ HTTP/1.1" 200 -
+2026-11-07 20:07:38,567 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "GET /api/max/status HTTP/1.1" 200 -
+2026-11-07 20:07:38,567 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "GET /api/telegram/status HTTP/1.1" 200 -
+2026-11-07 20:07:38,569 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "GET /api/notifications/?filter=unread HTTP/1.1" 200 -
+2026-11-07 20:07:38,588 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "GET /api/profile/ HTTP/1.1" 200 -
+2026-11-07 20:07:38,589 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:07:38,596 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:07:38,627 - INFO - 127.0.0.1 - - [07/Nov/2026 20:07:38] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:08:09,157 - INFO - 127.0.0.1 - - [07/Nov/2026 20:08:09] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:08:09,166 - INFO - 127.0.0.1 - - [07/Nov/2026 20:08:09] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:08:18,157 - INFO - 127.0.0.1 - - [07/Nov/2026 20:08:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:08:18,186 - INFO - 127.0.0.1 - - [07/Nov/2026 20:08:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:08:18,191 - INFO - 127.0.0.1 - - [07/Nov/2026 20:08:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:08:39,146 - INFO - 127.0.0.1 - - [07/Nov/2026 20:08:39] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:08:39,154 - INFO - 127.0.0.1 - - [07/Nov/2026 20:08:39] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:08:39,160 - INFO - 127.0.0.1 - - [07/Nov/2026 20:08:39] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:09:09,154 - INFO - 127.0.0.1 - - [07/Nov/2026 20:09:09] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:09:09,161 - INFO - 127.0.0.1 - - [07/Nov/2026 20:09:09] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:09:18,152 - INFO - 127.0.0.1 - - [07/Nov/2026 20:09:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:09:18,158 - INFO - 127.0.0.1 - - [07/Nov/2026 20:09:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:09:18,164 - INFO - 127.0.0.1 - - [07/Nov/2026 20:09:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:09:39,155 - INFO - 127.0.0.1 - - [07/Nov/2026 20:09:39] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:09:39,161 - INFO - 127.0.0.1 - - [07/Nov/2026 20:09:39] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:09:39,168 - INFO - 127.0.0.1 - - [07/Nov/2026 20:09:39] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:09:43,463 - INFO -  * Detected change in 'C:\\Users\\marks\\OneDrive\\Desktop\\crm\\crm\\app\\services\\tochka_service.py', reloading
+2026-11-07 20:09:43,731 - INFO -  * Restarting with stat
+2026-11-07 20:09:45,634 - WARNING -  * Debugger is active!
+2026-11-07 20:09:45,637 - INFO -  * Debugger PIN: 733-903-510
+2026-11-07 20:09:49,251 - INFO -  * Detected change in 'C:\\Users\\marks\\OneDrive\\Desktop\\crm\\crm\\app\\services\\tochka_service.py', reloading
+2026-11-07 20:09:49,446 - INFO -  * Restarting with stat
+2026-11-07 20:09:51,231 - WARNING -  * Debugger is active!
+2026-11-07 20:09:51,235 - INFO -  * Debugger PIN: 733-903-510
+2026-11-07 20:09:56,833 - INFO -  * Detected change in 'C:\\Users\\marks\\OneDrive\\Desktop\\crm\\crm\\app\\services\\console_service.py', reloading
+2026-11-07 20:09:57,011 - INFO -  * Restarting with stat
+2026-11-07 20:09:58,840 - WARNING -  * Debugger is active!
+2026-11-07 20:09:58,845 - INFO -  * Debugger PIN: 733-903-510
+2026-11-07 20:10:02,442 - INFO -  * Detected change in 'C:\\Users\\marks\\OneDrive\\Desktop\\crm\\crm\\app\\routes\\wallet.py', reloading
+2026-11-07 20:10:02,623 - INFO -  * Restarting with stat
+2026-11-07 20:10:04,472 - WARNING -  * Debugger is active!
+2026-11-07 20:10:04,475 - INFO -  * Debugger PIN: 733-903-510
+2026-11-07 20:10:09,295 - INFO - 127.0.0.1 - - [07/Nov/2026 20:10:09] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:10:09,305 - INFO - 127.0.0.1 - - [07/Nov/2026 20:10:09] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:10:10,172 - INFO -  * Detected change in 'C:\\Users\\marks\\OneDrive\\Desktop\\crm\\crm\\app\\routes\\wallet.py', reloading
+2026-11-07 20:10:10,390 - INFO -  * Restarting with stat
+2026-11-07 20:10:12,170 - WARNING -  * Debugger is active!
+2026-11-07 20:10:12,174 - INFO -  * Debugger PIN: 733-903-510
+2026-11-07 20:10:18,287 - INFO - 127.0.0.1 - - [07/Nov/2026 20:10:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:10:18,293 - INFO - 127.0.0.1 - - [07/Nov/2026 20:10:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:10:18,299 - INFO - 127.0.0.1 - - [07/Nov/2026 20:10:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:10:39,158 - INFO - 127.0.0.1 - - [07/Nov/2026 20:10:39] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:10:39,163 - INFO - 127.0.0.1 - - [07/Nov/2026 20:10:39] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:10:39,171 - INFO - 127.0.0.1 - - [07/Nov/2026 20:10:39] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:11:05,856 - INFO -  * Detected change in 'C:\\Users\\marks\\OneDrive\\Desktop\\crm\\crm\\app\\services\\dynamic_rate.py', reloading
+2026-11-07 20:11:06,084 - INFO -  * Restarting with stat
+2026-11-07 20:11:07,933 - WARNING -  * Debugger is active!
+2026-11-07 20:11:07,937 - INFO -  * Debugger PIN: 733-903-510
+2026-11-07 20:11:18,290 - INFO - 127.0.0.1 - - [07/Nov/2026 20:11:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:11:18,292 - INFO - 127.0.0.1 - - [07/Nov/2026 20:11:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:11:18,299 - INFO - 127.0.0.1 - - [07/Nov/2026 20:11:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:11:18,305 - INFO - 127.0.0.1 - - [07/Nov/2026 20:11:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:11:18,307 - INFO - 127.0.0.1 - - [07/Nov/2026 20:11:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:11:19,003 - INFO -  * Detected change in 'C:\\Users\\marks\\OneDrive\\Desktop\\crm\\crm\\app\\routes\\wallet.py', reloading
+2026-11-07 20:11:19,224 - INFO -  * Restarting with stat
+2026-11-07 20:11:21,137 - WARNING -  * Debugger is active!
+2026-11-07 20:11:21,141 - INFO -  * Debugger PIN: 733-903-510
+2026-11-07 20:11:28,646 - INFO -  * Detected change in 'C:\\Users\\marks\\OneDrive\\Desktop\\crm\\crm\\app\\services\\lesson_service.py', reloading
+2026-11-07 20:11:28,825 - INFO -  * Restarting with stat
+2026-11-07 20:11:30,601 - WARNING -  * Debugger is active!
+2026-11-07 20:11:30,605 - INFO -  * Debugger PIN: 733-903-510
+2026-11-07 20:11:39,285 - INFO - 127.0.0.1 - - [07/Nov/2026 20:11:39] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:12:15,593 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:15] "[32mGET /tutors/payouts HTTP/1.1[0m" 302 -
+2026-11-07 20:12:15,636 - DEBUG - CSRF: сгенерирован новый токен 51wlnxsA... (session keys: ['csrf_token', 'csrf_token_created', '_permanent'])
+2026-11-07 20:12:15,637 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:15] "GET /auth/login?next=/tutors/payouts HTTP/1.1" 200 -
+2026-11-07 20:12:15,661 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:15] "[32mGET /wallet/invoices HTTP/1.1[0m" 302 -
+2026-11-07 20:12:15,677 - DEBUG - CSRF: сгенерирован новый токен EZCNBFxQ... (session keys: ['csrf_token', 'csrf_token_created', '_permanent'])
+2026-11-07 20:12:15,677 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:15] "GET /auth/login?next=/wallet/invoices HTTP/1.1" 200 -
+2026-11-07 20:12:15,692 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:15] "[32mGET /wallet/ HTTP/1.1[0m" 302 -
+2026-11-07 20:12:15,707 - DEBUG - CSRF: сгенерирован новый токен FpIJQg1T... (session keys: ['csrf_token', 'csrf_token_created', '_permanent'])
+2026-11-07 20:12:15,708 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:15] "GET /auth/login?next=/wallet/ HTTP/1.1" 200 -
+2026-11-07 20:12:18,152 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:12:18,158 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:12:18,160 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:12:18,165 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:12:18,190 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:12:35,150 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:35] "[32mPOST /auth/login HTTP/1.1[0m" 302 -
+2026-11-07 20:12:35,358 - DEBUG - CSRF: сгенерирован новый токен 39tTvFff... (session keys: ['_flashes', '_fresh', '_id', '_user_id', 'csrf_token', 'csrf_token_created', '_permanent'])
+2026-11-07 20:12:35,364 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:35] "GET /dashboard/ HTTP/1.1" 200 -
+2026-11-07 20:12:35,429 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:35] "GET /tutors/payouts HTTP/1.1" 200 -
+2026-11-07 20:12:35,465 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:35] "GET /wallet/invoices HTTP/1.1" 200 -
+2026-11-07 20:12:35,542 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:35] "GET /wallet/ HTTP/1.1" 200 -
+2026-11-07 20:12:39,158 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:39] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:12:46,833 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:46] "[32mPOST /auth/login HTTP/1.1[0m" 302 -
+2026-11-07 20:12:46,902 - DEBUG - CSRF: сгенерирован новый токен rapKZL10... (session keys: ['_flashes', '_fresh', '_id', '_user_id', 'csrf_token', 'csrf_token_created', '_permanent'])
+2026-11-07 20:12:46,904 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:46] "GET /dashboard/ HTTP/1.1" 200 -
+2026-11-07 20:12:46,939 - INFO - 127.0.0.1 - - [07/Nov/2026 20:12:46] "GET /wallet/ HTTP/1.1" 200 -
+2026-11-07 20:13:18,159 - INFO - 127.0.0.1 - - [07/Nov/2026 20:13:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:13:18,165 - INFO - 127.0.0.1 - - [07/Nov/2026 20:13:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:13:18,166 - INFO - 127.0.0.1 - - [07/Nov/2026 20:13:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:13:18,176 - INFO - 127.0.0.1 - - [07/Nov/2026 20:13:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:13:18,176 - INFO - 127.0.0.1 - - [07/Nov/2026 20:13:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 20:13:39,144 - INFO - 127.0.0.1 - - [07/Nov/2026 20:13:39] "GET /api/notifications/count HTTP/1.1" 200 -

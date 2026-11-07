@@ -1,4 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
+from datetime import timedelta
 from flask_login import login_required, current_user
 from app import db
 from app.models import (
@@ -115,6 +116,31 @@ def index():
             else:
                 hour_counts['conducted'] += hours
 
+        from collections import defaultdict
+        from datetime import datetime
+        from app.services.dynamic_rate import quote_rate, context_for
+
+        weeks = defaultdict(lambda: {'hours': 0.0, 'status': 'Проведён', 'start': None})
+        for lesson in earnings:
+            if not lesson.scheduled_at:
+                continue
+            day = lesson.scheduled_at.date()
+            monday = day - timedelta(days=day.weekday())
+            bucket = weeks[monday]
+            bucket['start'] = monday
+            bucket['hours'] += float(lesson.duration_hours or 0)
+            if lesson.payout_status == PayoutStatus.PAID.value:
+                bucket['status'] = 'Выплачено'
+            elif lesson.weekly_task_id and bucket['status'] != 'Выплачено':
+                bucket['status'] = 'Задание'
+            elif lesson.is_paid and bucket['status'] == 'Проведён':
+                bucket['status'] = 'Оплачен клиентом'
+        week_rows = [weeks[key] for key in sorted(weeks, reverse=True)]
+
+        weekly, _days, summer = context_for(current_user.id, None, datetime.utcnow())
+        rate_hint = quote_rate('PROGRESS', weekly_hours=weekly, active_days=0, minutes=60, summer=summer)
+        rate_hint['weekly_hours'] = weekly
+
         return render_template(
             'wallet/tutor.html',
             title='Мои часы',
@@ -122,6 +148,8 @@ def index():
             earnings=earnings,
             status_map=status_map,
             hour_counts=hour_counts,
+            week_rows=week_rows,
+            rate_hint=rate_hint,
         )
 
     # ============================================================
@@ -174,3 +202,17 @@ def index():
     # Остальные
     flash('Доступ запрещён', 'danger')
     return redirect(url_for('dashboard.index'))
+
+
+@wallet_bp.route('/invoices')
+@login_required
+def invoices():
+    """Реестр счетов. Суммы видит руководитель."""
+    if current_user.role != Role.DIRECTOR.value:
+        flash('Реестр счетов доступен руководителю', 'danger')
+        return redirect(url_for('dashboard.index'))
+    from app.models.invoice import Invoice
+    from app.services.dds_schema import ensure_dds_schema
+    ensure_dds_schema()
+    rows = Invoice.query.order_by(Invoice.created_at.desc()).limit(200).all()
+    return render_template('wallet/invoices.html', title='Счета', invoices=rows)

@@ -18,6 +18,9 @@ class Config:
     TOCHKA_ACCOUNT_ID = os.environ.get('TOCHKA_ACCOUNT_ID', '')
     TOCHKA_WEBHOOK_SECRET = os.environ.get('TOCHKA_WEBHOOK_SECRET', '')
     TOCHKA_SSL_VERIFY = os.environ.get('TOCHKA_SSL_VERIFY', 'true').lower() == 'true'
+    # Статичная умная ссылка из кабинета Точки. Сумма, назначение и номер заказа
+    # подставляются параметрами. Пусто — ссылку создаёт API эквайринга.
+    TOCHKA_SMART_LINK = os.environ.get('TOCHKA_SMART_LINK', '').strip()
     # Реквизиты номинального счёта Консоли. Пустые — перевод с расчётного счёта не создаётся.
     CONSOLE_NOMINAL_BIK = os.environ.get('CONSOLE_NOMINAL_BIK', '')
     CONSOLE_NOMINAL_ACCOUNT = os.environ.get('CONSOLE_NOMINAL_ACCOUNT', '')

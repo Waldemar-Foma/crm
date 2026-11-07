@@ -722,41 +722,66 @@ class ConsoleService:
 
     @staticmethod
     def payout_readiness() -> dict:
-        """Сводка для кабинета руководителя: что выдать и что уже в задании."""
+        """Сводка окна «Выплаты»: проведено, оплачено клиентом, сумма, статус задания."""
         from collections import defaultdict
         from app.services.balance_service import BalanceService
 
         lessons = Lesson.query.filter(
-            Lesson.is_paid == True,
             Lesson.is_trial == False,
             Lesson.is_rolled_back == False,
-            Lesson.weekly_task_id.is_(None),
-            Lesson.payout_status == PayoutStatus.FROZEN.value,
             Lesson.outcome.in_(BalanceService.PAID_OUTCOMES),
         ).all()
 
-        grouped = defaultdict(lambda: {'hours': 0.0, 'amount': 0, 'lessons': 0, 'subjects': set()})
+        grouped = defaultdict(lambda: {
+            'conducted': 0.0,
+            'paid': 0.0,
+            'amount': 0,
+            'ready': 0,
+            'issued': 0,
+            'done': 0,
+        })
         for lesson in lessons:
             bucket = grouped[lesson.tutor_id]
-            bucket['hours'] += float(lesson.duration_hours or 0)
-            bucket['amount'] += int(lesson.tutor_earned_rub or 0)
-            bucket['lessons'] += 1
-            if lesson.student_subject and lesson.student_subject.subject:
-                bucket['subjects'].add(lesson.student_subject.subject.full_name)
+            hours = float(lesson.duration_hours or 0)
+            bucket['conducted'] += hours
+            if not lesson.is_paid:
+                continue
+            bucket['paid'] += hours
+            earned = int(lesson.tutor_earned_rub or 0)
+            if lesson.payout_status == PayoutStatus.PAID.value:
+                bucket['done'] += 1
+            elif lesson.weekly_task_id:
+                bucket['issued'] += 1
+                bucket['amount'] += earned
+            elif lesson.payout_status == PayoutStatus.FROZEN.value:
+                bucket['ready'] += 1
+                bucket['amount'] += earned
 
         rows = []
         for tutor_id, bucket in grouped.items():
             tutor = User.query.get(tutor_id)
+            if bucket['ready']:
+                state = 'Ожидает задания'
+            elif bucket['issued']:
+                state = 'Задание выдано'
+            elif bucket['done']:
+                state = 'Выплачено'
+            else:
+                state = 'Ждёт оплаты клиента'
             rows.append({
                 'tutor_id': tutor_id,
                 'tutor_name': tutor.full_name if tutor else f'#{tutor_id}',
-                'hours': round(bucket['hours'], 2),
+                'conducted_hours': round(bucket['conducted'], 2),
+                'paid_hours': round(bucket['paid'], 2),
+                'hours': round(bucket['paid'] if bucket['ready'] or bucket['issued'] else 0, 2),
                 'amount': bucket['amount'],
-                'lessons': bucket['lessons'],
-                'subjects': ', '.join(sorted(bucket['subjects'])) or '—',
-                'state': 'к выдаче',
+                'state': state,
+                'subjects': '',
+                'lessons': bucket['ready'],
             })
+        rows.sort(key=lambda row: row['tutor_name'])
 
+        ready_rows = [row for row in rows if row['state'] == 'Ожидает задания']
         open_tasks = ConsoleWeeklyTask.query.filter(
             ConsoleWeeklyTask.status.notin_([
                 ConsoleTaskStatus.PAID.value,
@@ -776,9 +801,10 @@ class ConsoleService:
             })
 
         return {
-            'to_issue': rows,
-            'to_issue_amount': sum(r['amount'] for r in rows),
-            'to_issue_hours': round(sum(r['hours'] for r in rows), 2),
+            'rows': rows,
+            'to_issue': ready_rows,
+            'to_issue_amount': sum(r['amount'] for r in ready_rows),
+            'to_issue_hours': round(sum(r['hours'] for r in ready_rows), 2),
             'waiting_payment': waiting,
             'waiting_amount': sum(w['amount'] for w in waiting),
         }
