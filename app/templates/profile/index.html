@@ -3,43 +3,7 @@
 {% block page_title %}Мой профиль{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
-<style>
-    .notif-card {
-        background: var(--surface-card);
-        border: 1px solid var(--border-light);
-        border-radius: var(--radius-lg, 12px);
-        padding: 16px 20px;
-        margin-bottom: 10px;
-        transition: var(--transition, all .2s);
-        position: relative;
-    }
-    .notif-card.unread { border-left: 4px solid var(--primary); background: var(--surface); }
-    .notif-card.sticky { border-left: 4px solid var(--warning); }
-    .notif-card .notif-header { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px; }
-    .notif-card .notif-title { font-weight:600; color:var(--text-primary); }
-    .notif-card .notif-time { font-size:12px; color:var(--text-light); white-space:nowrap; }
-    .notif-card .notif-message { font-size:14px; color:var(--text-secondary); margin:6px 0; white-space:pre-line; }
-    .notif-card .notif-actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
-
-    .filter-chip {
-        background: var(--surface);
-        border: 1px solid var(--border-light);
-        border-radius: 20px;
-        padding: 6px 14px;
-        font-size: 13px;
-        cursor: pointer;
-        transition: var(--transition, all .2s);
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-    }
-    .filter-chip:hover { border-color: var(--primary); }
-    .filter-chip.active { background: var(--primary); color:#fff; border-color:var(--primary); }
-    .filter-chip.active .badge { background:#fff !important; color:var(--primary) !important; }
-
-    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}?v=3">
 {% endblock %}
 
 {% block content %}
@@ -59,28 +23,32 @@
                     </div>
                 </div>
                 <div class="profile-header-info">
-                    <h2>{{ current_user.full_name }}</h2>
-                    <div class="sub">
-                        <i class="bi bi-person-badge"></i> {{ current_user.display_id or current_user.id }}
-                        <span style="color:var(--border);">|</span>
-                        <i class="bi bi-envelope"></i> {{ current_user.email }}
+                    <div class="profile-title-row">
+                        <h2>{{ current_user.full_name }}</h2>
+                        <span class="badge-role">
+                            <i class="bi
+                                {% if current_user.role == 'DIRECTOR' %}bi-person-fill
+                                {% elif current_user.role == 'MANAGER' %}bi-person-check-fill
+                                {% elif current_user.role == 'TUTOR' %}bi-pencil-square
+                                {% elif current_user.role == 'STUDENT' %}bi-person-vcard-fill
+                                {% else %}bi-person{% endif %}
+                            "></i>
+                            {% if current_user.role == 'DIRECTOR' %}Руководитель
+                            {% elif current_user.role == 'MANAGER' %}Менеджер
+                            {% elif current_user.role == 'TUTOR' %}Репетитор
+                            {% elif current_user.role == 'STUDENT' %}Ученик
+                            {% else %}{{ current_user.role }}{% endif %}
+                        </span>
+                    </div>
+                    <div class="profile-meta">
+                        <span><i class="bi bi-person-badge"></i> {{ current_user.display_id or current_user.id }}</span>
+                        <span><i class="bi bi-envelope"></i> {{ current_user.email }}</span>
                     </div>
                 </div>
             </div>
-            <span class="badge-role">
-                <i class="bi
-                    {% if current_user.role == 'DIRECTOR' %}bi-person-fill
-                    {% elif current_user.role == 'MANAGER' %}bi-person-check-fill
-                    {% elif current_user.role == 'TUTOR' %}bi-pencil-square
-                    {% elif current_user.role == 'STUDENT' %}bi-person-vcard-fill
-                    {% else %}bi-person{% endif %}
-                "></i>
-                {% if current_user.role == 'DIRECTOR' %}Руководитель
-                {% elif current_user.role == 'MANAGER' %}Менеджер
-                {% elif current_user.role == 'TUTOR' %}Репетитор
-                {% elif current_user.role == 'STUDENT' %}Ученик
-                {% else %}{{ current_user.role }}{% endif %}
-            </span>
+            <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary btn-sm profile-back">
+                <i class="bi bi-arrow-left"></i> Назад
+            </a>
         </div>
 
         <!-- ВКЛАДКИ -->
@@ -94,18 +62,13 @@
             {% if current_user.role == 'STUDENT' %}
             <button class="profile-tab" data-tab="requests" onclick="window.switchProfileTab('requests')">
                 <i class="bi bi-clock-history"></i> Запросы
-                <span class="badge" id="requestsBadge" style="background:var(--warning);color:#fff;font-size:10px;padding:0 6px;border-radius:10px;margin-left:4px;display:none;">0</span>
+                <span class="badge" id="requestsBadge" style="display:none;">0</span>
             </button>
             {% endif %}
             <button class="profile-tab" data-tab="notifications" onclick="window.switchProfileTab('notifications')">
                 <i class="bi bi-bell-fill"></i> Уведомления
-                <span class="badge" id="notificationsBadge" style="background:var(--danger);color:#fff;font-size:10px;padding:0 6px;border-radius:10px;margin-left:4px;display:none;">0</span>
+                <span class="badge" id="notificationsBadge" style="display:none;">0</span>
             </button>
-            <div class="profile-tab-actions">
-                <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary btn-sm">
-                    <i class="bi bi-arrow-left"></i> Назад
-                </a>
-            </div>
         </div>
 
         <!-- КОНТЕНТ -->

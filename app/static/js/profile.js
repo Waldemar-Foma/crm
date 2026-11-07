@@ -49,9 +49,11 @@
     }
 
     function emptyState(icon, text) {
-        return '<div style="text-align:center;padding:60px 20px;color:var(--text-muted);">' +
-            '<i class="bi ' + icon + '" style="font-size:48px;display:block;margin-bottom:12px;color:var(--text-light);"></i>' +
-            '<span style="font-size:16px;">' + text + '</span></div>';
+        return '<div class="pf-empty"><i class="bi ' + icon + '"></i><span>' + text + '</span></div>';
+    }
+
+    function fact(icon, label, valueHtml) {
+        return '<div class="pf-fact"><span class="pf-fact__k"><i class="bi ' + icon + '"></i>' + escapeHtml(label) + '</span><span class="pf-fact__v">' + valueHtml + '</span></div>';
     }
 
     function isTabActive(tab) {
@@ -204,20 +206,24 @@
             '<div class="profile-grid">' +
                 '<div class="profile-section">' +
                     '<div class="profile-section-title"><i class="bi bi-person-fill"></i> Личная информация</div>' +
-                    '<div class="profile-row"><span class="label"><i class="bi bi-person"></i> ФИО</span><span class="value">' + escapeHtml(u.full_name || '—') + '</span></div>' +
-                    '<div class="profile-row"><span class="label"><i class="bi bi-envelope"></i> Email</span><span class="value">' + escapeHtml(u.email || '—') + '</span></div>' +
-                    '<div class="profile-row"><span class="label"><i class="bi bi-tag"></i> ID</span><span class="value">' + escapeHtml(u.display_id || u.id || '—') + '</span></div>' +
-                    '<div class="profile-row"><span class="label"><i class="bi bi-person-badge"></i> Роль</span><span class="value">' + escapeHtml(u.role_name_ru || u.role || '—') + '</span></div>' +
-                    '<div class="profile-row"><span class="label"><i class="bi bi-globe"></i> Часовой пояс</span><span class="value">' + escapeHtml(u.timezone || 'Europe/Moscow') + '</span></div>' +
+                    '<div class="pf-facts">' +
+                        fact('bi-person', 'ФИО', escapeHtml(u.full_name || '—')) +
+                        fact('bi-envelope', 'Email', escapeHtml(u.email || '—')) +
+                        fact('bi-tag', 'ID', escapeHtml(u.display_id || u.id || '—')) +
+                        fact('bi-person-badge', 'Роль', escapeHtml(u.role_name_ru || u.role || '—')) +
+                        fact('bi-globe', 'Часовой пояс', escapeHtml(u.timezone || 'Europe/Moscow')) +
+                    '</div>' +
                 '</div>' +
                 '<div class="profile-section">' +
                     '<div class="profile-section-title"><i class="bi bi-telephone"></i> Контакты</div>' +
-                    '<div class="profile-row"><span class="label"><i class="bi bi-phone"></i> Телефон</span><span class="value">' + (u.phone ? escapeHtml(u.phone) : '<span class="empty">Не указан</span>') + '</span></div>' +
-                    (u.telegram ? '<div class="profile-row"><span class="label"><i class="bi bi-telegram"></i> Telegram</span><span class="value">' + escapeHtml(u.telegram) + '</span></div>' : '') +
-                    (u.grade ? '<div class="profile-row"><span class="label"><i class="bi bi-book"></i> Класс</span><span class="value">' + escapeHtml(u.grade) + '</span></div>' : '') +
-                    (u.parent_name ? '<div class="profile-row"><span class="label"><i class="bi bi-person-lines-fill"></i> Родитель</span><span class="value">' + escapeHtml(u.parent_name) + '</span></div>' : '') +
-                    (u.parent_phone ? '<div class="profile-row"><span class="label"><i class="bi bi-phone"></i> Тел. родителя</span><span class="value">' + escapeHtml(u.parent_phone) + '</span></div>' : '') +
-                    (u.parent_messenger ? '<div class="profile-row"><span class="label"><i class="bi bi-chat"></i> Messenger родителя</span><span class="value">' + escapeHtml(u.parent_messenger) + '</span></div>' : '') +
+                    '<div class="pf-facts">' +
+                        fact('bi-phone', 'Телефон', u.phone ? escapeHtml(u.phone) : '<span class="empty">Не указан</span>') +
+                        (u.telegram ? fact('bi-telegram', 'Telegram', escapeHtml(u.telegram)) : '') +
+                        (u.grade ? fact('bi-book', 'Класс', escapeHtml(u.grade)) : '') +
+                        (u.parent_name ? fact('bi-person-lines-fill', 'Родитель', escapeHtml(u.parent_name)) : '') +
+                        (u.parent_phone ? fact('bi-phone', 'Телефон родителя', escapeHtml(u.parent_phone)) : '') +
+                        (u.parent_messenger ? fact('bi-chat', 'Messenger родителя', escapeHtml(u.parent_messenger)) : '') +
+                    '</div>' +
                 '</div>' +
             '</div>';
     }
@@ -310,7 +316,7 @@
                         '<div class="telegram-user-details">' +
                             '<div class="telegram-username-display">' + (username ? '@' + escapeHtml(username) : 'Аккаунт привязан') + '</div>' +
                             '<div class="telegram-user-id">ID: ' + escapeHtml(t.telegram_id || '—') + '</div>' +
-                            '<div class="telegram-notif-status">Уведомления: ' + (notificationsEnabled ? '✅ Включены' : '❌ Отключены') + '</div>' +
+                            '<div class="telegram-notif-status">Уведомления ' + (notificationsEnabled ? 'включены' : 'выключены') + '</div>' +
                         '</div>' +
                     '</div>' +
                     '<div class="telegram-actions">' +
@@ -347,7 +353,7 @@
                 '<i class="bi bi-telegram" style="color:var(--primary);font-size:18px;"></i>' +
                 '<span style="font-weight:600;font-size:14px;">Telegram</span>' +
                 '<span class="telegram-status ' + (isBound ? 'connected' : 'disconnected') + '">' +
-                    (isBound ? '✅ Подключен' : '❌ Не подключен') +
+                    (isBound ? 'Подключён' : 'Не подключён') +
                 '</span>' +
             '</label>' +
             inner +
@@ -368,7 +374,7 @@
                         '<div class="telegram-user-details">' +
                             '<div class="telegram-username-display">' + (username ? '@' + escapeHtml(username) : 'Аккаунт привязан') + '</div>' +
                             '<div class="telegram-user-id">ID: ' + escapeHtml(m.max_user_id || '—') + '</div>' +
-                            '<div class="telegram-notif-status">Уведомления: ' + (notificationsEnabled ? '✅ Включены' : '❌ Отключены') + '</div>' +
+                            '<div class="telegram-notif-status">Уведомления ' + (notificationsEnabled ? 'включены' : 'выключены') + '</div>' +
                         '</div>' +
                     '</div>' +
                     '<div class="telegram-actions">' +
@@ -405,7 +411,7 @@
                 '<i class="bi bi-chat-dots-fill" style="color:var(--primary);font-size:18px;"></i>' +
                 '<span style="font-weight:600;font-size:14px;">MAX</span>' +
                 '<span class="telegram-status ' + (isBound ? 'connected' : 'disconnected') + '">' +
-                    (isBound ? '✅ Подключен' : '❌ Не подключен') +
+                    (isBound ? 'Подключён' : 'Не подключён') +
                 '</span>' +
             '</label>' +
             inner +
@@ -504,24 +510,22 @@
         }
 
         const statusMap = {
-            pending: { label: '⏳ Ожидает', cls: 'pending' },
-            approved: { label: '✅ Одобрено', cls: 'approved' },
-            rejected: { label: '❌ Отклонено', cls: 'rejected' }
+            pending: { label: 'Ожидает', cls: 'pending' },
+            approved: { label: 'Одобрено', cls: 'approved' },
+            rejected: { label: 'Отклонено', cls: 'rejected' }
         };
 
-        content.innerHTML = '<div style="padding:4px;">' + items.map(function (r) {
-            const st = statusMap[r.status] || { label: r.status, cls: 'info' };
-            return '<div style="background:var(--surface-card);border:1px solid var(--border-light);border-radius:10px;padding:14px 18px;margin-bottom:10px;">' +
-                '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
-                    '<strong>' + escapeHtml(r.field_name_ru || r.field_name) + '</strong>' +
-                    '<span style="font-size:12px;font-weight:600;">' + st.label + '</span>' +
+        content.innerHTML = '<div class="pf-list">' + items.map(function (r) {
+            const st = statusMap[r.status] || { label: r.status, cls: 'pending' };
+            return '<article class="request-item">' +
+                '<div class="request-info">' +
+                    '<div class="title">' + escapeHtml(r.field_name_ru || r.field_name) + '</div>' +
+                    '<div class="desc">' + escapeHtml(r.current_value || '—') + ' → ' + escapeHtml(r.requested_value || '—') + '</div>' +
+                    (r.reason ? '<div class="desc">' + escapeHtml(r.reason) + '</div>' : '') +
+                    (r.review_comment ? '<div class="desc">' + escapeHtml(r.review_comment) + '</div>' : '') +
                 '</div>' +
-                '<div style="margin-top:6px;font-size:13px;color:var(--text-secondary);">' +
-                    escapeHtml(r.current_value || '—') + ' → <strong style="color:var(--primary);">' + escapeHtml(r.requested_value || '—') + '</strong>' +
-                '</div>' +
-                (r.reason ? '<div style="margin-top:6px;font-size:13px;color:var(--text-muted);"><i class="bi bi-chat"></i> ' + escapeHtml(r.reason) + '</div>' : '') +
-                (r.review_comment ? '<div style="margin-top:6px;font-size:13px;color:var(--text-muted);"><i class="bi bi-reply"></i> ' + escapeHtml(r.review_comment) + '</div>' : '') +
-            '</div>';
+                '<span class="status-badge ' + st.cls + '">' + st.label + '</span>' +
+            '</article>';
         }).join('') + '</div>';
     }
 
@@ -548,11 +552,11 @@
         if (!content) return;
 
         const header =
-            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">' +
-                '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<div class="pf-bar">' +
+                '<div class="pf-filters">' +
                     '<button class="filter-chip ' + (ProfileCache.currentNotifFilter === 'unread' ? 'active' : '') + '" onclick="window.filterNotifications(\'unread\')">' +
                         '<i class="bi bi-envelope"></i> Непрочитанные' +
-                        '<span class="badge" id="unreadCountBadge" style="background:var(--danger);color:#fff;padding:0 8px;border-radius:10px;font-size:11px;">0</span>' +
+                        '<span class="badge" id="unreadCountBadge">0</span>' +
                     '</button>' +
                     '<button class="filter-chip ' + (ProfileCache.currentNotifFilter === 'all' ? 'active' : '') + '" onclick="window.filterNotifications(\'all\')">' +
                         '<i class="bi bi-list"></i> Все' +
@@ -580,26 +584,33 @@
                 ProfileCache.currentNotifFilter === 'unread' ? 'Все уведомления прочитаны!' : 'Уведомлений нет');
         } else {
             listHtml = items.map(function (n) {
-                const typeIcon = { info: 'ℹ️', success: '✅', warning: '⚠️', danger: '❌' }[n.type] || '🔔';
+                const type = { info: 'info', success: 'success', warning: 'warning', danger: 'danger' }[n.type] || 'info';
+                const typeIcon = { info: 'bi-info-circle', success: 'bi-check-circle', warning: 'bi-exclamation-triangle', danger: 'bi-x-circle' }[type];
                 const classes = 'notif-card' + (!n.is_read ? ' unread' : '') + (n.is_sticky ? ' sticky' : '');
-                return '<div class="' + classes + '">' +
-                    '<div class="notif-header">' +
-                        '<div class="notif-title">' + typeIcon + ' ' + escapeHtml(n.title || '') + '</div>' +
-                        '<div class="notif-time">' + (n.created_at ? formatNotifTime(n.created_at) : '') + '</div>' +
+                return '<article class="' + classes + '">' +
+                    '<div class="notif-mark notif-mark--' + type + '"><i class="bi ' + typeIcon + '"></i></div>' +
+                    '<div class="notif-main">' +
+                        '<div class="notif-header">' +
+                            '<div class="notif-title">' + escapeHtml(n.title || '') + '</div>' +
+                            '<div class="notif-time">' + (n.created_at ? formatNotifTime(n.created_at) : '') + '</div>' +
+                        '</div>' +
+                        '<p class="notif-message">' + escapeHtml(n.message || '') + '</p>' +
+                        '<div class="notif-actions">' +
+                            (n.link ? '<a href="' + escapeHtml(n.link) + '" class="btn btn-primary btn-sm"><i class="bi bi-box-arrow-up-right"></i> Открыть</a>' : '') +
+                            (!n.is_read ? '<button class="btn btn-secondary btn-sm" onclick="window.markNotificationRead(' + n.id + ')"><i class="bi bi-check2"></i> Прочитано</button>' : '') +
+                        '</div>' +
                     '</div>' +
-                    '<div class="notif-message">' + escapeHtml(n.message || '') + '</div>' +
-                    '<div class="notif-actions">' +
-                        (n.link ? '<a href="' + escapeHtml(n.link) + '" class="btn btn-primary btn-sm"><i class="bi bi-box-arrow-up-right"></i> Открыть</a>' : '') +
-                        (!n.is_read ? '<button class="btn btn-secondary btn-sm" onclick="window.markNotificationRead(' + n.id + ')"><i class="bi bi-check2"></i> Прочитано</button>' : '') +
-                    '</div>' +
-                '</div>';
+                '</article>';
             }).join('');
         }
 
         content.innerHTML = '<div style="padding:4px;">' + header + '<div id="notificationsList">' + listHtml + '</div></div>';
 
         const badge = document.getElementById('unreadCountBadge');
-        if (badge) badge.textContent = unread;
+        if (badge) {
+            badge.textContent = unread;
+            badge.hidden = unread === 0;
+        }
         updateNotificationsHeaderBadge(unread);
     }
 
@@ -663,7 +674,10 @@
             .then(function (data) {
                 updateNotificationsHeaderBadge(data.count || 0);
                 const unreadBadge = document.getElementById('unreadCountBadge');
-                if (unreadBadge) unreadBadge.textContent = data.count || 0;
+                if (unreadBadge) {
+                    unreadBadge.textContent = data.count || 0;
+                    unreadBadge.hidden = !(data.count > 0);
+                }
             })
             .catch(function () {});
     }
