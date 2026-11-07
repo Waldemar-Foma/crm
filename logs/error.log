@@ -1,0 +1,62 @@
+2026-11-07 19:29:20,670 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5001
+ * Running on http://172.19.0.1:5001
+2026-11-07 19:29:20,670 - INFO - [33mPress CTRL+C to quit[0m
+2026-11-07 19:29:20,672 - INFO -  * Restarting with stat
+2026-11-07 19:29:22,505 - WARNING -  * Debugger is active!
+2026-11-07 19:29:22,509 - INFO -  * Debugger PIN: 733-903-510
+2026-11-07 19:29:26,068 - INFO - 127.0.0.1 - - [07/Nov/2026 19:29:26] "[32mGET / HTTP/1.1[0m" 302 -
+2026-11-07 19:29:26,072 - INFO - 127.0.0.1 - - [07/Nov/2026 19:29:26] "[32mGET /dashboard/ HTTP/1.1[0m" 302 -
+2026-11-07 19:29:26,124 - DEBUG - CSRF: сгенерирован новый токен h_51r9rb... (session keys: ['csrf_token', 'csrf_token_created', '_permanent'])
+2026-11-07 19:29:26,125 - INFO - 127.0.0.1 - - [07/Nov/2026 19:29:26] "GET /auth/login?next=/dashboard/ HTTP/1.1" 200 -
+2026-11-07 19:29:26,295 - INFO - 127.0.0.1 - - [07/Nov/2026 19:29:26] "GET /static/css/variables.css HTTP/1.1" 200 -
+2026-11-07 19:29:26,317 - INFO - 127.0.0.1 - - [07/Nov/2026 19:29:26] "GET /static/css/components.css HTTP/1.1" 200 -
+2026-11-07 19:29:26,318 - INFO - 127.0.0.1 - - [07/Nov/2026 19:29:26] "GET /static/css/login.css HTTP/1.1" 200 -
+2026-11-07 19:29:26,324 - INFO - 127.0.0.1 - - [07/Nov/2026 19:29:26] "GET /static/images/white.svg HTTP/1.1" 200 -
+2026-11-07 19:29:26,337 - INFO - 127.0.0.1 - - [07/Nov/2026 19:29:26] "GET /static/js/csrf.js HTTP/1.1" 200 -
+2026-11-07 19:29:28,430 - INFO - 127.0.0.1 - - [07/Nov/2026 19:29:28] "GET /static/images/favicon.svg HTTP/1.1" 200 -
+2026-11-07 19:30:13,857 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:13] "[32mPOST /auth/login HTTP/1.1[0m" 302 -
+2026-11-07 19:30:14,150 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /dashboard/ HTTP/1.1" 200 -
+2026-11-07 19:30:14,185 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "[36mGET /static/css/variables.css HTTP/1.1[0m" 304 -
+2026-11-07 19:30:14,196 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "[36mGET /static/css/components.css HTTP/1.1[0m" 304 -
+2026-11-07 19:30:14,197 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/css/main.css HTTP/1.1" 200 -
+2026-11-07 19:30:14,205 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/css/themes.css HTTP/1.1" 200 -
+2026-11-07 19:30:14,207 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/css/design-system.css HTTP/1.1" 200 -
+2026-11-07 19:30:14,208 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/css/dashboard.css HTTP/1.1" 200 -
+2026-11-07 19:30:14,220 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/css/analytics.css HTTP/1.1" 200 -
+2026-11-07 19:30:14,227 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/css/profile.css HTTP/1.1" 200 -
+2026-11-07 19:30:14,229 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/css/pkm-menu.css HTTP/1.1" 200 -
+2026-11-07 19:30:14,237 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/css/wallet.css HTTP/1.1" 200 -
+2026-11-07 19:30:14,239 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/css/table.css HTTP/1.1" 200 -
+2026-11-07 19:30:14,241 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/css/logo.css HTTP/1.1" 200 -
+2026-11-07 19:30:14,241 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/css/calendar.css HTTP/1.1" 200 -
+2026-11-07 19:30:14,249 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/css/stories.css HTTP/1.1" 200 -
+2026-11-07 19:30:14,259 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/css/responsive.css HTTP/1.1" 200 -
+2026-11-07 19:30:14,269 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/images/logo.webp HTTP/1.1" 200 -
+2026-11-07 19:30:14,277 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/images/avatar/ava_1.png HTTP/1.1" 200 -
+2026-11-07 19:30:14,293 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/js/theme.js HTTP/1.1" 200 -
+2026-11-07 19:30:14,300 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/js/api.js HTTP/1.1" 200 -
+2026-11-07 19:30:14,308 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "[36mGET /static/js/csrf.js HTTP/1.1[0m" 304 -
+2026-11-07 19:30:14,310 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/js/main.js HTTP/1.1" 200 -
+2026-11-07 19:30:14,318 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/js/stories.js HTTP/1.1" 200 -
+2026-11-07 19:30:14,324 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/js/pkm-menu.js HTTP/1.1" 200 -
+2026-11-07 19:30:14,331 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/js/profile.js HTTP/1.1" 200 -
+2026-11-07 19:30:14,337 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/js/time.js HTTP/1.1" 200 -
+2026-11-07 19:30:14,360 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /static/js/invoice.js HTTP/1.1" 200 -
+2026-11-07 19:30:14,382 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 19:30:14,393 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /api/profile/ HTTP/1.1" 200 -
+2026-11-07 19:30:14,401 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /api/telegram/status HTTP/1.1" 200 -
+2026-11-07 19:30:14,409 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /api/max/status HTTP/1.1" 200 -
+2026-11-07 19:30:14,418 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /api/notifications/?filter=unread HTTP/1.1" 200 -
+2026-11-07 19:30:14,423 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 19:30:14,424 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /api/profile/ HTTP/1.1" 200 -
+2026-11-07 19:30:14,443 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 19:30:14,452 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:14] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 19:30:34,991 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:34] "GET /static/images/stories/stories_1.webp HTTP/1.1" 200 -
+2026-11-07 19:30:34,993 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:34] "GET /static/images/stories/stories_2.webp HTTP/1.1" 200 -
+2026-11-07 19:30:34,998 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:34] "GET /static/images/stories/stories_3.webp HTTP/1.1" 200 -
+2026-11-07 19:30:35,000 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:35] "GET /static/images/stories/stories_4.webp HTTP/1.1" 200 -
+2026-11-07 19:30:35,002 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:35] "GET /static/images/stories/stories_5.webp HTTP/1.1" 200 -
+2026-11-07 19:30:45,170 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:45] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 19:30:45,178 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:45] "GET /api/notifications/count HTTP/1.1" 200 -
