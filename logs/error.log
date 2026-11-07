@@ -5186,3 +5186,58 @@
 2026-11-07 21:23:55,453 - INFO - 127.0.0.1 - - [07/Nov/2026 21:23:55] "GET /console/ HTTP/1.1" 200 -
 2026-11-07 21:24:08,145 - INFO - 127.0.0.1 - - [07/Nov/2026 21:24:08] "GET /api/notifications/count HTTP/1.1" 200 -
 2026-11-07 21:24:08,150 - INFO - 127.0.0.1 - - [07/Nov/2026 21:24:08] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:24:36,358 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5001
+ * Running on http://172.19.0.1:5001
+2026-11-07 21:24:36,358 - INFO - [33mPress CTRL+C to quit[0m
+2026-11-07 21:24:36,360 - INFO -  * Restarting with stat
+2026-11-07 21:24:38,116 - WARNING -  * Debugger is active!
+2026-11-07 21:24:38,120 - INFO -  * Debugger PIN: 733-903-510
+2026-11-07 21:24:39,219 - INFO - 127.0.0.1 - - [07/Nov/2026 21:24:39] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:24:39,224 - INFO - 127.0.0.1 - - [07/Nov/2026 21:24:39] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:24:39,229 - INFO - 127.0.0.1 - - [07/Nov/2026 21:24:39] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:24:52,282 - INFO - 127.0.0.1 - - [07/Nov/2026 21:24:52] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:24:52,289 - INFO - 127.0.0.1 - - [07/Nov/2026 21:24:52] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:24:52,295 - INFO - 127.0.0.1 - - [07/Nov/2026 21:24:52] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:25:18,154 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:25:18,160 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:25:21,591 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "GET /console/?tab=profile HTTP/1.1" 200 -
+2026-11-07 21:25:21,769 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/css/variables.css HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,774 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/css/analytics.css HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,775 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/css/main.css HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,781 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/css/calendar.css HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,782 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/css/profile.css HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,785 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/css/themes.css HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,787 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/css/pkm-menu.css HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,789 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/css/components.css HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,791 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/css/dashboard.css HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,795 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/css/table.css HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,796 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/css/design-system.css HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,799 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "GET /static/css/wallet.css HTTP/1.1" 200 -
+2026-11-07 21:25:21,803 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/css/logo.css HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,805 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/css/stories.css HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,812 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/css/responsive.css HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,814 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/images/logo.webp HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,817 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/images/avatar/ava_1.png HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,821 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/js/theme.js HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,824 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/js/api.js HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,828 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/js/main.js HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,832 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/js/stories.js HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,835 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/js/pkm-menu.js HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,839 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/js/profile.js HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,845 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/js/csrf.js HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,847 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/js/time.js HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,848 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "[36mGET /static/js/invoice.js HTTP/1.1[0m" 304 -
+2026-11-07 21:25:21,967 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:25:21,982 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "GET /api/telegram/status HTTP/1.1" 200 -
+2026-11-07 21:25:22,000 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:21] "GET /api/profile/ HTTP/1.1" 200 -
+2026-11-07 21:25:22,004 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:22] "GET /api/max/status HTTP/1.1" 200 -
+2026-11-07 21:25:22,012 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:22] "GET /api/notifications/?filter=unread HTTP/1.1" 200 -
+2026-11-07 21:25:22,019 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:22] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:25:22,020 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:22] "GET /api/profile/ HTTP/1.1" 200 -
+2026-11-07 21:25:22,030 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:22] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:25:22,066 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:22] "[36mGET /static/images/favicon.svg HTTP/1.1[0m" 304 -
+2026-11-07 21:25:22,067 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:22] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:25:23,144 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:23] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:25:23,150 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:23] "GET /api/notifications/count HTTP/1.1" 200 -
