@@ -293,6 +293,29 @@
                     menu.appendChild(item);
                 });
             }
+            function placeMenu() {
+                if (!wrap.classList.contains('is-open') || !wrap.closest('.cm-side')) {
+                    menu.style.position = '';
+                    menu.style.top = '';
+                    menu.style.left = '';
+                    menu.style.width = '';
+                    menu.style.bottom = '';
+                    return;
+                }
+                var rect = trigger.getBoundingClientRect();
+                var below = window.innerHeight - rect.bottom;
+                menu.style.position = 'fixed';
+                menu.style.left = rect.left + 'px';
+                menu.style.width = rect.width + 'px';
+                menu.style.zIndex = '80';
+                if (below < 220 && rect.top > below) {
+                    menu.style.top = 'auto';
+                    menu.style.bottom = (window.innerHeight - rect.top + 6) + 'px';
+                } else {
+                    menu.style.bottom = 'auto';
+                    menu.style.top = (rect.bottom + 6) + 'px';
+                }
+            }
             trigger.addEventListener('click', function (event) {
                 event.stopPropagation();
                 var willOpen = !wrap.classList.contains('is-open');
@@ -301,6 +324,7 @@
                 });
                 wrap.classList.toggle('is-open', willOpen);
                 trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                placeMenu();
             });
             paint();
         });
@@ -312,6 +336,13 @@
             });
         }
     });
+    window.addEventListener('scroll', function () {
+        document.querySelectorAll('.cm-side .ds-select.is-open').forEach(function (node) {
+            node.classList.remove('is-open');
+            var trigger = node.querySelector('.ds-select__trigger');
+            if (trigger) trigger.setAttribute('aria-expanded', 'false');
+        });
+    }, true);
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function () { window.enhanceSelects(); });
     } else {
