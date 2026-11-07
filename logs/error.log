@@ -5262,3 +5262,15 @@
 2026-11-07 21:27:22,188 - INFO - 127.0.0.1 - - [07/Nov/2026 21:27:22] "GET /api/notifications/count HTTP/1.1" 200 -
 2026-11-07 21:27:52,156 - INFO - 127.0.0.1 - - [07/Nov/2026 21:27:52] "GET /api/notifications/count HTTP/1.1" 200 -
 2026-11-07 21:27:52,171 - INFO - 127.0.0.1 - - [07/Nov/2026 21:27:52] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:29:01,457 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5001
+ * Running on http://172.19.0.1:5001
+2026-11-07 21:29:01,457 - INFO - [33mPress CTRL+C to quit[0m
+2026-11-07 21:29:01,459 - INFO -  * Restarting with stat
+2026-11-07 21:29:03,262 - WARNING -  * Debugger is active!
+2026-11-07 21:29:03,266 - INFO -  * Debugger PIN: 733-903-510
+2026-11-07 21:29:18,272 - INFO - 127.0.0.1 - - [07/Nov/2026 21:29:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:29:18,278 - INFO - 127.0.0.1 - - [07/Nov/2026 21:29:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:29:18,283 - INFO - 127.0.0.1 - - [07/Nov/2026 21:29:18] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:29:18,676 - INFO - 127.0.0.1 - - [07/Nov/2026 21:29:18] "[32mPOST /profile/update-timezone HTTP/1.1[0m" 302 -

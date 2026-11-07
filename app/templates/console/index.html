@@ -43,11 +43,13 @@
             <div class="console-task-form__grid">
                 <div class="form-group console-task-form__wide">
                     <label for="taskUser">Исполнитель <span class="required">*</span></label>
-                    <select id="taskUser" name="user_id" class="form-control" required>
-                        {% for person in staff %}
-                        <option value="{{ person.id }}">{{ role_labels.get(person.role, person.role) }} · {{ person.full_name }}{% if person.phone %} · {{ person.phone }}{% endif %}</option>
-                        {% endfor %}
-                    </select>
+                    <div class="ds-select ds-select--field">
+                        <select id="taskUser" name="user_id" class="ds-select__native" required tabindex="-1" aria-hidden="true">
+                            {% for person in staff %}
+                            <option value="{{ person.id }}">{{ role_labels.get(person.role, person.role) }} · {{ person.full_name }}{% if person.phone %} · {{ person.phone }}{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
                 </div>
                 <div class="form-group console-task-form__wide">
                     <label for="taskTitle">Название <span class="required">*</span></label>
@@ -85,12 +87,18 @@
         <div class="card-header">
             <h3><i class="bi bi-list-task"></i> Задания</h3>
             <form method="get" action="{{ url_for('console_desk.index') }}">
-                <select name="state" class="form-control" onchange="this.form.submit()">
-                    <option value="">Все состояния</option>
-                    {% for code in ['created','submitted','started','accepted','rejected','revoked','finalized'] %}
-                    <option value="{{ code }}" {{ 'selected' if state_code == code }}>{{ code }}</option>
-                    {% endfor %}
-                </select>
+                <div class="ds-select ds-select--filter" data-submit="1">
+                    <select name="state" class="ds-select__native" tabindex="-1" aria-hidden="true">
+                        <option value="">Все состояния</option>
+                        <option value="created" {{ 'selected' if state_code == 'created' }}>Черновик</option>
+                        <option value="submitted" {{ 'selected' if state_code == 'submitted' }}>Опубликовано</option>
+                        <option value="started" {{ 'selected' if state_code == 'started' }}>В работе</option>
+                        <option value="accepted" {{ 'selected' if state_code == 'accepted' }}>Принято</option>
+                        <option value="rejected" {{ 'selected' if state_code == 'rejected' }}>Отклонено</option>
+                        <option value="revoked" {{ 'selected' if state_code == 'revoked' }}>Отозвано</option>
+                        <option value="finalized" {{ 'selected' if state_code == 'finalized' }}>Акт создан</option>
+                    </select>
+                </div>
             </form>
         </div>
         <div class="table-wrap">
@@ -274,6 +282,72 @@
         btn.setAttribute('aria-busy', 'true');
         btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Создаём черновик';
         setTimeout(function () { btn.disabled = true; }, 0);
+    });
+})();
+(function () {
+    function closeAll(except) {
+        document.querySelectorAll('.ds-select.is-open').forEach(function (node) {
+            if (node === except) return;
+            node.classList.remove('is-open');
+            var btn = node.querySelector('.ds-select__trigger');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+        });
+    }
+
+    document.querySelectorAll('.ds-select').forEach(function (root) {
+        var native = root.querySelector('select');
+        if (!native) return;
+        var trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'ds-select__trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.innerHTML = '<span class="ds-select__value"></span><i class="bi bi-chevron-down"></i>';
+        var valueEl = trigger.querySelector('.ds-select__value');
+        var menu = document.createElement('div');
+        menu.className = 'ds-select__menu';
+        menu.setAttribute('role', 'listbox');
+        root.appendChild(trigger);
+        root.appendChild(menu);
+
+        function paint() {
+            var current = native.options[native.selectedIndex];
+            valueEl.textContent = current ? current.text : '';
+            menu.innerHTML = '';
+            Array.prototype.forEach.call(native.options, function (option) {
+                var item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'ds-select__option' + (option.selected ? ' is-selected' : '');
+                item.setAttribute('role', 'option');
+                item.setAttribute('aria-selected', option.selected ? 'true' : 'false');
+                item.dataset.value = option.value;
+                item.innerHTML = '<span></span><i class="bi bi-check2"></i>';
+                item.querySelector('span').textContent = option.text;
+                item.addEventListener('click', function () {
+                    native.value = option.value;
+                    root.classList.remove('is-open');
+                    trigger.setAttribute('aria-expanded', 'false');
+                    paint();
+                    if (root.dataset.submit === '1' && native.form) native.form.submit();
+                });
+                menu.appendChild(item);
+            });
+        }
+
+        trigger.addEventListener('click', function () {
+            var willOpen = !root.classList.contains('is-open');
+            closeAll(root);
+            root.classList.toggle('is-open', willOpen);
+            trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+        paint();
+    });
+
+    document.addEventListener('click', function (event) {
+        if (!event.target.closest('.ds-select')) closeAll(null);
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeAll(null);
     });
 })();
 (function () {
