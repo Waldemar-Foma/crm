@@ -5241,3 +5241,8 @@
 2026-11-07 21:25:22,067 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:22] "GET /api/notifications/count HTTP/1.1" 200 -
 2026-11-07 21:25:23,144 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:23] "GET /api/notifications/count HTTP/1.1" 200 -
 2026-11-07 21:25:23,150 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:23] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:25:52,153 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:52] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:25:52,160 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:52] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:25:52,276 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:52] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:25:52,283 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:52] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 21:25:52,306 - INFO - 127.0.0.1 - - [07/Nov/2026 21:25:52] "GET /api/notifications/count HTTP/1.1" 200 -
