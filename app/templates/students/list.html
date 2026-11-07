@@ -18,8 +18,8 @@
             </div>
         </div>
 
-        <div class="filters" style="margin-bottom:16px;">
-            <select id="filterStatus" class="form-control" onchange="filterStudents()" style="max-width:200px;">
+        <div class="student-filters">
+            <select id="filterStatus" class="form-control" onchange="filterStudents()">
                 <option value="">Все статусы</option>
                 <option value="NEW">Новые</option>
                 <option value="ACTIVE">Активные</option>
@@ -27,15 +27,15 @@
                 <option value="ARCHIVED">Архив</option>
             </select>
             {% if current_user.role == 'DIRECTOR' %}
-            <select id="filterSubject" class="form-control" onchange="filterStudents()" style="max-width:200px;">
+            <select id="filterSubject" class="form-control" onchange="filterStudents()">
                 <option value="">Все предметы</option>
             </select>
-            <select id="filterTutor" class="form-control" onchange="filterStudents()" style="max-width:200px;">
+            <select id="filterTutor" class="form-control" onchange="filterStudents()">
                 <option value="">Все репетиторы</option>
             </select>
             {% endif %}
             <input type="text" id="studentSearch" class="form-control"
-                   placeholder="Поиск по имени..." style="max-width: 240px;"
+                   placeholder="Поиск по имени..."
                    oninput="filterStudents()">
         </div>
 

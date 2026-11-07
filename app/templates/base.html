@@ -105,30 +105,30 @@
                 {% endif %}
 
                 {% if current_user.role in ['MANAGER', 'DIRECTOR'] %}
-                <a href="{{ url_for('tutors.list_tutors') }}" class="nav-item {% if request.endpoint == 'tutors.list_tutors' %}active{% endif %}">
+                <a href="{{ url_for('tutors.list_tutors') }}" class="nav-item {% if request.endpoint in ['tutors.list_tutors', 'tutors.tutor_detail', 'tutors.tutor_rates'] %}active{% endif %}">
                     <i class="bi bi-person-badge-fill"></i>
                     <span>Репетиторы</span>
                 </a>
                 {% endif %}
-                {% if current_user.role == 'DIRECTOR' %}
-                <a href="{{ url_for('tutors.payouts') }}" class="nav-item {% if request.endpoint == 'tutors.payouts' %}active{% endif %}">
-                    <i class="bi bi-cash-stack"></i>
-                    <span>Выплаты</span>
-                </a>
-                <a href="{{ url_for('console_desk.index') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('console_desk.') %}active{% endif %}">
-                    <i class="bi bi-box-arrow-up-right"></i>
-                    <span>Консоль</span>
-                </a>
-                <a href="{{ url_for('wallet.invoices') }}" class="nav-item {% if request.endpoint == 'wallet.invoices' %}active{% endif %}">
-                    <i class="bi bi-receipt"></i>
-                    <span>Счета</span>
-                </a>
-                {% endif %}
 
                 {% if current_user.role == 'DIRECTOR' %}
-                <a href="{{ url_for('analytics.dashboard') }}" class="nav-item {% if request.endpoint == 'analytics.dashboard' %}active{% endif %}">
-                    <i class="bi bi-graph-up-arrow"></i>
-                    <span>Аналитика</span>
+                <div class="nav-divider"></div>
+                <div class="nav-label">Консоль</div>
+                <a href="{{ url_for('console_desk.index') }}#console-tasks" class="nav-sub" data-nav-hash="console-tasks">
+                    <i class="bi bi-list-task"></i>
+                    <span>Задания</span>
+                </a>
+                <a href="{{ url_for('console_desk.index') }}#console-acts" class="nav-sub" data-nav-hash="console-acts">
+                    <i class="bi bi-file-earmark-text"></i>
+                    <span>Акты</span>
+                </a>
+                <a href="{{ url_for('console_desk.index') }}#console-new" class="nav-sub" data-nav-hash="console-new">
+                    <i class="bi bi-plus-circle"></i>
+                    <span>Новое задание</span>
+                </a>
+                <a href="{{ url_for('tutors.payouts') }}" class="nav-sub {% if request.endpoint == 'tutors.payouts' %}active{% endif %}">
+                    <i class="bi bi-cash-stack"></i>
+                    <span>Выплаты</span>
                 </a>
                 {% endif %}
 
@@ -190,21 +190,19 @@
                     <div class="user-info">
                         {% if current_user.is_authenticated %}
                             <b>{{ current_user.full_name.split(' ')[0] }} {{ current_user.full_name.split(' ')[1] if current_user.full_name.split(' ')|length > 1 else '' }}</b>
-                            <span>
-                                <small>{{ current_user.display_id }}</small>
-                                <span class="role-badge role-badge--{{ current_user.role|lower }}">
-                                    <i class="bi
-                                        {% if current_user.role == 'DIRECTOR' %}bi-person-fill
-                                        {% elif current_user.role == 'MANAGER' %}bi-person-check-fill
-                                        {% elif current_user.role == 'TUTOR' %}bi-pencil-square
-                                        {% elif current_user.role == 'STUDENT' %}bi-person-vcard-fill
-                                        {% elif current_user.role == 'GUEST' %}bi-person-fill
-                                        {% elif current_user.role == 'HR' %}bi-person-badge-fill
-                                        {% elif current_user.role == 'PARENT' %}bi-person-lines-fill
-                                        {% else %}bi-person{% endif %}"></i>
-                                    {{ current_user.role|role_ru }}
-                                </span>
+                            <span class="role-badge role-badge--{{ current_user.role|lower }}">
+                                <i class="bi
+                                    {% if current_user.role == 'DIRECTOR' %}bi-person-fill
+                                    {% elif current_user.role == 'MANAGER' %}bi-person-check-fill
+                                    {% elif current_user.role == 'TUTOR' %}bi-pencil-square
+                                    {% elif current_user.role == 'STUDENT' %}bi-person-vcard-fill
+                                    {% elif current_user.role == 'GUEST' %}bi-person-fill
+                                    {% elif current_user.role == 'HR' %}bi-person-badge-fill
+                                    {% elif current_user.role == 'PARENT' %}bi-person-lines-fill
+                                    {% else %}bi-person{% endif %}"></i>
+                                {{ current_user.role|role_ru }}
                             </span>
+                            <small class="user-id">{{ current_user.display_id }}</small>
                         {% else %}
                             <b>Гость</b>
                             <span>
@@ -256,9 +254,36 @@
 
         <div class="main">
             <div class="topbar">
-                <h1 class="topbar__title">
-                    <span>{% block page_title %}Дашборд{% endblock %}</span>
-                </h1>
+                {% set page_notes = {
+                    'dashboard.index': 'Сводка кабинета на сегодня',
+                    'leads.list_leads': 'Заявки до перевода в ученики',
+                    'leads.lead_detail': 'Карточка заявки и пробный урок',
+                    'leads.create_lead': 'Новая заявка с площадки',
+                    'leads.edit_lead': 'Правка заявки до фиксации',
+                    'students.list_students': 'Ученики и их предметы',
+                    'students.view_student': 'Карточка ученика',
+                    'students.create_student': 'Новый ученик',
+                    'lessons.calendar': 'Расписание: клик по пустому часу создаёт занятие',
+                    'wallet.index': 'Балансы и движение денег',
+                    'wallet.invoices': 'Счета клиентам',
+                    'wallet.income': 'Начисления за проведённые часы',
+                    'tutors.list_tutors': 'Штат репетиторов, загрузка и выплаты',
+                    'tutors.payouts': 'Часы к заданию в Консоль.Про',
+                    'tutors.tutor_detail': 'Карточка репетитора',
+                    'tutors.tutor_rates': 'Карта ставок',
+                    'console_desk.index': 'Задания и акты Консоль.Про',
+                    'tasks.list_tasks': 'Поручения и их статусы',
+                    'tasks.view_task': 'Карточка задачи',
+                    'analytics.dashboard': 'Деньги и воронка за месяц',
+                    'profile.index': 'Профиль и часовой пояс',
+                    'profile.manager_requests': 'Запросы, которые ждут решения',
+                    'hr.list_tutors': 'Репетиторы, которых ведёт HR',
+                    'instruction': 'Как устроена работа в кабинете'
+                } %}
+                <p class="topbar__status">
+                    <i class="bi bi-circle-fill"></i>
+                    <span>{% block page_status %}{{ page_notes.get(request.endpoint, 'Рабочий экран TutorDesk') }}{% endblock %}</span>
+                </p>
 
                 {% if current_user.is_authenticated %}
                 <div class="topbar__clock">
@@ -492,6 +517,21 @@
             var savedTheme = localStorage.getItem('theme') || 'light';
             if (typeof window.updateThemeLabel === 'function') {
                 window.updateThemeLabel(savedTheme);
+            }
+            var hashLinks = document.querySelectorAll('[data-nav-hash]');
+            function markHash() {
+                if (location.pathname.indexOf('/console') === -1) {
+                    hashLinks.forEach(function (link) { link.classList.remove('active'); });
+                    return;
+                }
+                var hash = (location.hash || '#console-tasks').replace('#', '');
+                hashLinks.forEach(function (link) {
+                    link.classList.toggle('active', link.getAttribute('data-nav-hash') === hash);
+                });
+            }
+            if (hashLinks.length) {
+                markHash();
+                window.addEventListener('hashchange', markHash);
             }
         });
 

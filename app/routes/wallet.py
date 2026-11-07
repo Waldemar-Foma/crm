@@ -255,7 +255,12 @@ def index():
             managers = User.query.filter_by(role=Role.MANAGER.value, is_active=True).all()
 
         payout = None
+        invoices = []
         if role == Role.DIRECTOR.value:
+            from app.models.invoice import Invoice
+            from app.services.dds_schema import ensure_dds_schema
+            ensure_dds_schema()
+            invoices = Invoice.query.order_by(Invoice.created_at.desc()).limit(200).all()
             from app.services.console_service import ConsoleService
             payout = ConsoleService.payout_readiness()
 
@@ -271,7 +276,8 @@ def index():
             total_withdrawn=total_withdrawn,
             total_revenue=total_revenue,
             pending_txns=pending_txns,
-            managers=managers
+            managers=managers,
+            invoices=invoices,
         )
 
     # Остальные
@@ -282,12 +288,5 @@ def index():
 @wallet_bp.route('/invoices')
 @login_required
 def invoices():
-    """Реестр счетов. Суммы видит руководитель."""
-    if current_user.role != Role.DIRECTOR.value:
-        flash('Реестр счетов доступен руководителю', 'danger')
-        return redirect(url_for('dashboard.index'))
-    from app.models.invoice import Invoice
-    from app.services.dds_schema import ensure_dds_schema
-    ensure_dds_schema()
-    rows = Invoice.query.order_by(Invoice.created_at.desc()).limit(200).all()
-    return render_template('wallet/invoices.html', title='Счета', invoices=rows)
+    """Счета живут в том же разделе, что и кошельки."""
+    return redirect(url_for('wallet.index') + '#invoices')

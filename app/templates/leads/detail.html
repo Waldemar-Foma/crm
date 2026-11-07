@@ -103,50 +103,43 @@
 <!-- ============================================================ -->
 <!-- МОДАЛЬНОЕ ОКНО ПРИГЛАШЕНИЯ (одно, вне card)                  -->
 <!-- ============================================================ -->
-<div class="modal-overlay" id="guestModal" style="display:none;">
-    <div class="modal" style="max-width: 600px;">
+<div class="modal-overlay" id="guestModal">
+    <div class="modal modal-md" role="dialog" aria-modal="true" aria-labelledby="guestModalTitle">
         <div class="modal-header">
-            <h3><i class="bi bi-person-walking"></i> Приглашение для гостя</h3>
-            <button type="button" onclick="closeGuestModal()" class="modal-close">✕</button>
+            <h3 id="guestModalTitle"><i class="bi bi-person-walking"></i> Приглашение на пробный урок</h3>
+            <button type="button" class="modal-close" onclick="closeGuestModal()" aria-label="Закрыть">
+                <i class="bi bi-x-lg"></i>
+            </button>
         </div>
-        <div class="modal-body" style="padding: 24px;">
-            <!-- Код приглашения -->
-            <div style="margin-bottom: 20px;">
-                <label style="font-size: 13px; color: var(--text-muted); display: block; margin-bottom: 8px;">
-                    <i class="bi bi-key-fill"></i> Код приглашения
-                </label>
-                <div style="display: flex; gap: 8px; align-items: center;">
-                    <input type="text" id="guestCode" class="form-control" value="Загрузка..." readonly 
-                           style="font-size: 24px; font-weight: 700; letter-spacing: 4px; text-align: center;">
-                    <button type="button" onclick="copyToClipboard('guestCode', this)" class="btn btn-sm btn-primary">
+        <div class="modal-body">
+            <div class="form-group">
+                <label for="guestCode">Код приглашения</label>
+                <div class="field-row">
+                    <input type="text" id="guestCode" class="form-control guest-code" value="" readonly>
+                    <button type="button" class="btn btn-icon btn-primary" onclick="copyToClipboard('guestCode', this)" aria-label="Скопировать код">
                         <i class="bi bi-clipboard"></i>
                     </button>
                 </div>
             </div>
-            
-            <!-- Ссылка -->
-            <div style="margin-bottom: 20px;">
-                <label style="font-size: 13px; color: var(--text-muted); display: block; margin-bottom: 8px;">
-                    <i class="bi bi-link-45deg"></i> Ссылка для входа
-                </label>
-                <div style="display: flex; gap: 8px; align-items: center;">
-                    <input type="text" id="guestLink" class="form-control" value="Загрузка..." readonly>
-                    <button type="button" onclick="copyToClipboard('guestLink', this)" class="btn btn-sm btn-primary">
+            <div class="form-group">
+                <label for="guestLink">Ссылка для входа</label>
+                <div class="field-row">
+                    <input type="text" id="guestLink" class="form-control" value="" readonly>
+                    <button type="button" class="btn btn-icon btn-primary" onclick="copyToClipboard('guestLink', this)" aria-label="Скопировать ссылку">
                         <i class="bi bi-clipboard"></i>
                     </button>
                 </div>
             </div>
-            
-            <!-- Пример сообщения -->
-            <div style="margin-bottom: 20px;">
-                <label style="font-size: 13px; color: var(--text-muted); display: block; margin-bottom: 8px;">
-                    <i class="bi bi-chat-left-text-fill"></i> Пример сообщения
-                </label>
-                <textarea id="guestMessage" class="form-control" rows="5" readonly>Загрузка...</textarea>
-                <button type="button" onclick="copyToClipboard('guestMessage', this)" class="btn btn-sm btn-secondary" style="margin-top: 8px;">
-                    <i class="bi bi-clipboard"></i> Скопировать сообщение
-                </button>
+            <div class="form-group">
+                <label for="guestMessage">Сообщение для клиента</label>
+                <textarea id="guestMessage" class="form-control" rows="4" readonly></textarea>
             </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeGuestModal()">Закрыть</button>
+            <button type="button" class="btn btn-primary" onclick="copyToClipboard('guestMessage', this)">
+                <i class="bi bi-clipboard"></i> Скопировать сообщение
+            </button>
         </div>
     </div>
 </div>
@@ -154,20 +147,12 @@
 <script>
     function showGuestModal() {
         const modal = document.getElementById('guestModal');
-        // добавляем класс, который включает видимость по CSS
         modal.classList.add('active');
-        modal.classList.add('show');
-    
-        // на всякий случай — форсим инлайном с !important
-        modal.style.setProperty('display', 'flex', 'important');
-        modal.style.setProperty('visibility', 'visible', 'important');
-        modal.style.setProperty('opacity', '1', 'important');
-        modal.style.setProperty('z-index', '99999', 'important');
-    
-        // загрузка данных приглашения
-        document.getElementById('guestCode').value = 'Загрузка...';
-        document.getElementById('guestLink').value = 'Загрузка...';
-        document.getElementById('guestMessage').value = 'Загрузка...';
+        modal.style.removeProperty('display');
+
+        document.getElementById('guestCode').value = '';
+        document.getElementById('guestLink').value = '';
+        document.getElementById('guestMessage').value = '';
     
         fetch(`/api/guest/leads/{{ lead.id }}/guest-link`, {
             method: 'GET',
@@ -196,16 +181,13 @@
     
     function closeGuestModal() {
         const modal = document.getElementById('guestModal');
+        if (!modal) return;
         modal.classList.remove('active');
         modal.classList.remove('show');
-        modal.style.setProperty('display', 'none', 'important');
-        modal.style.setProperty('visibility', 'hidden', 'important');
-        modal.style.setProperty('opacity', '0', 'important');
+        modal.style.removeProperty('display');
+        modal.style.removeProperty('visibility');
+        modal.style.removeProperty('opacity');
     }
-
-function closeGuestModal() {
-    document.getElementById('guestModal').style.display = 'none';
-}
 
 function copyToClipboard(elementId, btn) {
     const input = document.getElementById(elementId);

@@ -33,7 +33,7 @@
     <div class="income-note">{{ error }}</div>
     {% endfor %}
 
-    <div class="card">
+    <div class="card" id="console-new">
         <div class="card-header">
             <h3><i class="bi bi-plus-circle"></i> Новое задание</h3>
             <span class="badge">черновик</span>
@@ -83,7 +83,7 @@
         </form>
     </div>
 
-    <div class="card">
+    <div class="card" id="console-tasks">
         <div class="card-header">
             <h3><i class="bi bi-list-task"></i> Задания</h3>
             <form method="get" action="{{ url_for('console_desk.index') }}">
@@ -151,7 +151,7 @@
         </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="console-acts">
         <div class="card-header">
             <h3><i class="bi bi-file-earmark-text"></i> Акты</h3>
         </div>
@@ -296,7 +296,7 @@
 
     document.querySelectorAll('.ds-select').forEach(function (root) {
         var native = root.querySelector('select');
-        if (!native) return;
+        if (!native || root.querySelector('.ds-select__trigger')) return;
         var trigger = document.createElement('button');
         trigger.type = 'button';
         trigger.className = 'ds-select__trigger';

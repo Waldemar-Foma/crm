@@ -55,7 +55,7 @@
             К выдаче сейчас {{ payout.to_issue_amount|format_number }} ₽.
         </p>
         <a class="btn btn-primary" href="{{ url_for('tutors.payouts') }}">Открыть выплаты</a>
-        <a class="btn btn-secondary" href="{{ url_for('wallet.invoices') }}">Реестр счетов</a>
+        <a class="btn btn-secondary" href="#invoices">Реестр счетов</a>
     </div>
     {% endif %}
 
@@ -157,6 +157,62 @@
         </div>
         {% endif %}
     </div>
+
+    {% if current_user.role == 'DIRECTOR' %}
+    <div class="wallet-section" id="invoices">
+        <div class="wallet-section__header">
+            <h2 class="wallet-section__title">
+                <i class="bi bi-receipt"></i> Счета клиентов
+            </h2>
+            <span class="wallet-section__badge">{{ invoices|length }}</span>
+        </div>
+        <div class="table-wrap">
+            <table class="wallet-table">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Репетитор</th>
+                        <th>Ученик</th>
+                        <th>Состав</th>
+                        <th class="text-right">Сумма</th>
+                        <th>Статус</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for invoice in invoices %}
+                    <tr>
+                        <td>{{ invoice.created_at|date_short }}</td>
+                        <td>{{ invoice.tutor.full_name if invoice.tutor else '—' }}</td>
+                        <td>{{ invoice.student.full_name if invoice.student else '—' }}</td>
+                        <td>
+                            {% for item in invoice.items %}
+                                {{ item.student_subject.subject.full_name if item.student_subject and item.student_subject.subject else 'Предмет' }}
+                                {{ item.hours }} ч{% if not loop.last %}, {% endif %}
+                            {% else %}
+                                —
+                            {% endfor %}
+                        </td>
+                        <td class="text-right">{{ invoice.total_amount|format_number }} ₽</td>
+                        <td>
+                            {% if invoice.status == 'PAID' %}
+                                <span class="badge badge--success">Оплачен</span>
+                            {% elif invoice.status == 'EXPIRED' %}
+                                <span class="badge badge--danger">Просрочен</span>
+                            {% elif invoice.status == 'REISSUED' %}
+                                <span class="badge badge--muted">Перевыставлен</span>
+                            {% else %}
+                                <span class="badge badge--info">Создан</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6">Счетов пока нет</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
 
 </div>
 {% endblock %}

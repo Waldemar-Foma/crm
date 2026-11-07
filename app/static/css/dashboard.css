@@ -9,7 +9,7 @@
    .dashboard {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-md);
+    gap: 32px;
 }
 
 .dashboard__greeting {
@@ -44,8 +44,8 @@
 .grid-3,
 .grid-4 {
     display: grid;
-    gap: 16px;
-    margin-bottom: 24px;
+    gap: 24px;
+    margin-bottom: 0;
 }
 
 .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
@@ -331,7 +331,7 @@
    8. ТАБЫ (для дашборда директора)
    ============================================================ */
 .tabs-container {
-    margin-bottom: 24px;
+    margin-bottom: 0;
     border-bottom: 1px solid var(--border-light);
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
@@ -383,7 +383,9 @@
 }
 
 .tab-content.active {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
 }
 
 @keyframes fadeIn {
@@ -923,4 +925,72 @@
 
 [data-theme="dark"] .funnel-item:hover {
     background: var(--primary-bg);
+}
+
+.bento {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(260px, 0.8fr);
+    gap: 32px;
+}
+.bento-hero,
+.notice-rail {
+    border-radius: 14px;
+    padding: 24px;
+    min-height: 180px;
+}
+.bento-hero {
+    background: linear-gradient(145deg, var(--primary) 0%, #8B7FE8 100%);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+}
+.bento-hero__kicker {
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0.85;
+}
+.bento-hero__title {
+    margin: 8px 0 0;
+    font-size: 28px;
+    line-height: 1.2;
+}
+.bento-hero__meta {
+    font-size: 14px;
+    opacity: 0.9;
+}
+.notice-rail {
+    background: var(--surface-card);
+    border: 1px solid var(--border-light);
+    box-shadow: var(--shadow-sm);
+}
+.notice-rail h3 {
+    margin: 0 0 16px;
+    font-size: 15px;
+}
+.notice-rail__item {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 0;
+    border-top: 1px solid var(--border-light);
+    font-size: 14px;
+}
+.meter-row { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.meter-row__label { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; }
+.meter {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--gray-100);
+    overflow: hidden;
+}
+.meter > span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--primary);
+}
+@media (max-width: 880px) {
+    .bento { grid-template-columns: 1fr; }
 }

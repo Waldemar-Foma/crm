@@ -236,9 +236,87 @@
         container.appendChild(toast);
 
         setTimeout(function() {
-            if (toast.parentElement) toast.remove();
-        }, 5000);
+            if (!toast.parentElement) return;
+            toast.classList.add('is-leaving');
+            setTimeout(function () { toast.remove(); }, 280);
+        }, 2600);
     };
+
+    window.enhanceSelects = function (scope) {
+        var root = scope || document;
+        root.querySelectorAll('select').forEach(function (native) {
+            if (native.multiple || native.size > 1 || native.dataset.dsSkip === '1') return;
+            if (native.classList.contains('f') || native.classList.contains('pf-input') || native.id === 'tutorFilter') return;
+            if (native.closest('.calhead, .calwrap, #calPanel, #calGrid, .wkgrid, .daygrid')) return;
+            var wrap = native.closest('.ds-select');
+            if (!wrap) {
+                wrap = document.createElement('div');
+                wrap.className = 'ds-select';
+                native.parentNode.insertBefore(wrap, native);
+                wrap.appendChild(native);
+            }
+            if (wrap.querySelector('.ds-select__trigger')) return;
+            native.classList.add('ds-select__native');
+            var trigger = document.createElement('button');
+            trigger.type = 'button';
+            trigger.className = 'ds-select__trigger';
+            trigger.setAttribute('aria-haspopup', 'listbox');
+            trigger.setAttribute('aria-expanded', 'false');
+            trigger.innerHTML = '<span class="ds-select__value"></span><i class="bi bi-chevron-down"></i>';
+            var valueEl = trigger.querySelector('.ds-select__value');
+            var menu = document.createElement('div');
+            menu.className = 'ds-select__menu';
+            menu.setAttribute('role', 'listbox');
+            wrap.appendChild(trigger);
+            wrap.appendChild(menu);
+
+            function paint() {
+                var current = native.options[native.selectedIndex];
+                valueEl.textContent = current ? current.text : '';
+                menu.innerHTML = '';
+                Array.prototype.forEach.call(native.options, function (option) {
+                    var item = document.createElement('button');
+                    item.type = 'button';
+                    item.className = 'ds-select__option' + (option.selected ? ' is-selected' : '');
+                    item.setAttribute('role', 'option');
+                    item.dataset.value = option.value;
+                    item.innerHTML = '<span></span><i class="bi bi-check2"></i>';
+                    item.querySelector('span').textContent = option.text;
+                    item.addEventListener('click', function () {
+                        native.value = option.value;
+                        wrap.classList.remove('is-open');
+                        trigger.setAttribute('aria-expanded', 'false');
+                        native.dispatchEvent(new Event('change', { bubbles: true }));
+                        paint();
+                        if (wrap.dataset.submit === '1' && native.form) native.form.submit();
+                    });
+                    menu.appendChild(item);
+                });
+            }
+            trigger.addEventListener('click', function (event) {
+                event.stopPropagation();
+                var willOpen = !wrap.classList.contains('is-open');
+                document.querySelectorAll('.ds-select.is-open').forEach(function (node) {
+                    if (node !== wrap) node.classList.remove('is-open');
+                });
+                wrap.classList.toggle('is-open', willOpen);
+                trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            });
+            paint();
+        });
+    };
+    document.addEventListener('click', function (event) {
+        if (!event.target.closest('.ds-select')) {
+            document.querySelectorAll('.ds-select.is-open').forEach(function (node) {
+                node.classList.remove('is-open');
+            });
+        }
+    });
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { window.enhanceSelects(); });
+    } else {
+        window.enhanceSelects();
+    }
 
     window.crmConfirm = function (message, options) {
         return openCrmDialog(Object.assign({

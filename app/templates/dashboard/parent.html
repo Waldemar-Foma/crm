@@ -3,14 +3,31 @@
 {% block page_title %}Дашборд родителя{% endblock %}
 
 {% block content %}
-<div style="margin-bottom:20px;">
-    <h2 style="font-size:24px; font-weight:700; margin:0;">
-        <i class="bi bi-person-lines-fill" style="color:var(--primary);"></i>
-        Привет, {{ current_user.full_name }}!
-    </h2>
-    <p style="color:var(--text-muted); margin-top:4px;">
-        Вы смотрите дашборд ученика: <strong>{{ data.name|default('—') }}</strong>
-    </p>
+{% set current = data.today_lessons[0] if data.today_lessons else none %}
+<div class="bento">
+    <section class="bento-hero">
+        <div>
+            <div class="bento-hero__kicker">Текущий урок · {{ data.name|default('ученик') }}</div>
+            {% if current %}
+            <h2 class="bento-hero__title">{{ current.scheduled_at.strftime('%H:%M') }}</h2>
+            <div class="bento-hero__meta">{{ current.student_subject.subject.full_name if current.student_subject and current.student_subject.subject else 'Занятие' }}</div>
+            {% else %}
+            <h2 class="bento-hero__title">Сегодня занятий нет</h2>
+            {% endif %}
+        </div>
+        <a class="btn btn-secondary" href="{{ url_for('lessons.calendar') }}" style="align-self:flex-start; background:#fff; color:var(--primary); border-color:#fff;">Расписание</a>
+    </section>
+    <aside class="notice-rail">
+        <h3>Лента</h3>
+        {% for lesson in data.today_lessons %}
+        <div class="notice-rail__item">
+            <span>{{ lesson.student_subject.subject.full_name if lesson.student_subject and lesson.student_subject.subject else 'Занятие' }}</span>
+            <b>{{ lesson.scheduled_at.strftime('%H:%M') }}</b>
+        </div>
+        {% else %}
+        <div class="notice-rail__item"><span>Новых событий нет</span></div>
+        {% endfor %}
+    </aside>
 </div>
 
 <div class="card" style="margin-bottom:16px;">

@@ -5,12 +5,32 @@
 {% block content %}
 <div class="dashboard" id="tutorDashboard">
 
-    <!-- ═══ ПРИВЕТСТВИЕ ═══ -->
-    <div class="dashboard__greeting">
-        <h2>
-            <i class="bi bi-person-badge-fill"></i>
-            Привет, {{ current_user.full_name.split(' ')[0] }}!
-        </h2>
+    {% set current = data.today_lessons[0] if data.today_lessons else none %}
+    <div class="bento">
+        <section class="bento-hero">
+            <div>
+                <div class="bento-hero__kicker">Текущий урок</div>
+                {% if current %}
+                <h2 class="bento-hero__title">{{ current.student }}</h2>
+                <div class="bento-hero__meta">{{ current.time }} · {{ current.subject }}</div>
+                {% else %}
+                <h2 class="bento-hero__title">Сегодня свободно</h2>
+                <div class="bento-hero__meta">Ближайшие занятия — в ленте справа</div>
+                {% endif %}
+            </div>
+            <a class="btn btn-secondary" href="{{ url_for('lessons.calendar') }}" style="align-self:flex-start; background:#fff; color:var(--primary); border-color:#fff;">Открыть расписание</a>
+        </section>
+        <aside class="notice-rail">
+            <h3>Лента</h3>
+            {% for lesson in data.today_lessons[:4] %}
+            <div class="notice-rail__item"><span>{{ lesson.student }}</span><b>{{ lesson.time }}</b></div>
+            {% else %}
+            <div class="notice-rail__item"><span>На сегодня занятий нет</span></div>
+            {% endfor %}
+            {% for lesson in data.upcoming_lessons[:3] %}
+            <div class="notice-rail__item"><span>{{ lesson.student }}</span><b>{{ lesson.date }} {{ lesson.time }}</b></div>
+            {% endfor %}
+        </aside>
     </div>
 
     <!-- ═══ ФИЛЬТР ПО ПРЕДМЕТАМ ═══ -->
@@ -81,61 +101,17 @@
             <span class="badge">{{ data.subjects|length }}</span>
         </div>
 
-        <div class="table-wrap">
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>Предмет</th>
-                        <th class="text-center">Учеников</th>
-                        <th class="text-center">Часов за месяц</th>
-                        <th class="text-center">Δ к прошлому</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for s in data.subjects %}
-                    <tr class="subject-row-link" data-subject-id="{{ s.id }}" style="cursor:pointer;">
-                        <td>
-                            <span class="dotp" style="background:{{ s.color }};"></span>
-                            <strong>{{ s.name }}</strong>
-                            {% if s.is_primary %}
-                                <span class="badge badge--primary" style="font-size:10px; margin-left:6px;">
-                                    <i class="bi bi-star-fill" style="font-size:8px;"></i> основной
-                                </span>
-                            {% endif %}
-                        </td>
-                        <td class="text-center">{{ s.students_count }}</td>
-                        <td class="text-center">{{ s.hours_this_month }} ч</td>
-                        <td class="text-center">
-                            {% set delta = s.hours_this_month - s.hours_last_month %}
-                            {% if delta > 0 %}
-                                <span style="color:var(--success); font-weight:600;">+{{ delta }}</span>
-                            {% elif delta < 0 %}
-                                <span style="color:var(--danger); font-weight:600;">{{ delta }}</span>
-                            {% else %}
-                                <span style="color:var(--text-muted);">—</span>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-                <tfoot>
-                    <tr style="border-top:2px solid var(--border); font-weight:700;">
-                        <td>Итого</td>
-                        <td class="text-center">{{ data.students_count }}</td>
-                        <td class="text-center">{{ data.hours_this_month }} ч</td>
-                        <td class="text-center">
-                            {% set total_delta = data.hours_this_month - data.hours_last_month %}
-                            {% if total_delta > 0 %}
-                                <span style="color:var(--success);">+{{ total_delta }}</span>
-                            {% elif total_delta < 0 %}
-                                <span style="color:var(--danger);">{{ total_delta }}</span>
-                            {% else %}
-                                —
-                            {% endif %}
-                        </td>
-                    </tr>
-                </tfoot>
-            </table>
+        <div class="card-body">
+            {% for s in data.subjects %}
+            {% set width = (s.hours_this_month / 60 * 100) if s.hours_this_month < 60 else 100 %}
+            <div class="meter-row">
+                <div class="meter-row__label">
+                    <span>{{ s.name }} · {{ s.students_count }} уч.</span>
+                    <b>{{ s.hours_this_month }} ч</b>
+                </div>
+                <div class="meter"><span style="width: {{ width }}%; background: {{ s.color }};"></span></div>
+            </div>
+            {% endfor %}
         </div>
     </div>
     {% endif %}
