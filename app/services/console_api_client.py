@@ -20,6 +20,21 @@ class ConsoleApiError(Exception):
         self.response_text = response_text
 
 
+def _first_contractor(data):
+    """GET /v2/contractors отдаёт список, иногда объект с items/data."""
+    if isinstance(data, list):
+        items = data
+    elif isinstance(data, dict):
+        nested = data.get('items') or data.get('data') or data.get('contractors') or []
+        items = nested if isinstance(nested, list) else [nested]
+    else:
+        return None
+    for item in items:
+        if isinstance(item, dict):
+            return item
+    return None
+
+
 class ConsoleApiClient:
 
     RATE_LIMIT_PER_SEC = 10
@@ -75,7 +90,9 @@ class ConsoleApiClient:
         backoff = 0.5
         last_exc: Optional[Exception] = None
 
-        while attempt <= self.MAX_RETRIES_ON_429:
+        timeout = getattr(self, 'request_timeout', None) or self.DEFAULT_TIMEOUT
+        max_retries = getattr(self, 'max_retries', self.MAX_RETRIES_ON_429)
+        while attempt <= max_retries:
             self._throttle()
             ConsoleApiClient._last_request_ts = time.monotonic()
 
@@ -86,7 +103,7 @@ class ConsoleApiClient:
                     headers=headers,
                     params=params,
                     json=json_body,
-                    timeout=self.DEFAULT_TIMEOUT,
+                    timeout=timeout,
                 )
             except requests.RequestException as e:
                 last_exc = e
@@ -94,7 +111,7 @@ class ConsoleApiClient:
                     'Console API network error (%s %s): %s', method, url, e
                 )
                 attempt += 1
-                if attempt > self.MAX_RETRIES_ON_429:
+                if attempt > max_retries:
                     raise ConsoleApiError(
                         f'Сетевая ошибка при вызове {method} {url}: {e}'
                     ) from e
@@ -108,7 +125,7 @@ class ConsoleApiClient:
                     method, url, attempt + 1, backoff
                 )
                 attempt += 1
-                if attempt > self.MAX_RETRIES_ON_429:
+                if attempt > max_retries:
                     raise ConsoleApiError(
                         'Console API: превышен лимит запросов (429) после повторов',
                         status_code=429,
@@ -132,6 +149,9 @@ class ConsoleApiClient:
             try:
                 return resp.json()
             except ValueError:
+                text = (resp.text or '').strip()
+                if text.startswith('http'):
+                    return {'url': text}
                 raise ConsoleApiError(
                     f'Console API вернул не JSON на {method} {url}: {resp.text[:200]}'
                 )
@@ -159,10 +179,7 @@ class ConsoleApiClient:
             f'{self.base_acts}/contractors',
             params={'phone': phone},
         )
-        items = data.get('items') or data.get('data') or data.get('contractors') or []
-        if not items:
-            return None
-        return items[0]
+        return _first_contractor(data)
 
     # ============================================================
     # 2. Задания (bus/alpha)
@@ -306,6 +323,29 @@ class ConsoleApiClient:
             f'{self.base_acts}/acts/autopay',
             json_body={'ids': [str(act_id)]},
         )
+
+    def filter_tasks(self, state_code: str = None) -> dict:
+        """POST /bus/alpha/workflow/tasks/filter — список заданий компании."""
+        body: dict[str, Any] = {}
+        if state_code:
+            body['state_code'] = state_code
+        return self._request(
+            'POST',
+            f'{self.base_tasks}/workflow/tasks/filter',
+            json_body=body,
+        )
+
+    def annul_act(self, act_id: str, comment: str) -> dict:
+        """POST /v2/acts/annul — аннулирование акта, комментарий обязателен."""
+        return self._request(
+            'POST',
+            f'{self.base_acts}/acts/annul',
+            json_body={'ids': [str(act_id)], 'comment': comment},
+        )
+
+    def get_act_url(self, act_id: str) -> dict:
+        """GET /v2/acts/{id}/url — ссылка на PDF акта."""
+        return self._request('GET', f'{self.base_acts}/acts/{act_id}/url')
 
     def list_acts(
         self,
