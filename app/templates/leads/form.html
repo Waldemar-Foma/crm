@@ -162,7 +162,7 @@
         <div class="form-group" style="margin-bottom:16px;">
             <label for="trial_date">Дата и время пробного занятия</label>
             <input type="datetime-local" id="trial_date" name="trial_date" class="form-control"
-                   value="{{ lead.trial_date.strftime('%Y-%m-%dT%H:%M') if is_edit and lead.trial_date else '' }}">
+                   value="{{ lead.trial_date|local_input if is_edit and lead.trial_date else '' }}">
         </div>
 
         <!-- ===== КОММЕНТАРИЙ ===== -->
@@ -286,7 +286,7 @@
         const parentPhone = document.getElementById('parent_phone').value.trim();
         if (!studentPhone && !parentPhone) {
             e.preventDefault();
-            alert('❌ Необходим хотя бы один контакт: телефон ученика или родителя.');
+            window.showToast('Нужен хотя бы один контакт: телефон ученика или родителя.', 'warning');
         }
     });
 

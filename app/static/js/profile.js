@@ -60,13 +60,23 @@
     }
 
     function formatNotifTime(iso) {
-        const d = new Date(iso), now = new Date(), diff = Math.floor((now - d) / 1000);
+        const d = (window.parseUtc ? window.parseUtc(iso) : new Date(iso));
+        if (!d) return '';
+        const now = new Date(), diff = Math.floor((now - d) / 1000);
         if (diff < 60) return 'только что';
         if (diff < 3600) return Math.floor(diff / 60) + ' мин назад';
         if (diff < 86400) return Math.floor(diff / 3600) + ' ч назад';
         if (diff < 172800) return 'вчера';
         if (diff < 604800) return Math.floor(diff / 86400) + ' дн назад';
-        return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+        try {
+            return new Intl.DateTimeFormat('ru-RU', {
+                timeZone: window.USER_TIMEZONE || 'Europe/Moscow',
+                day: 'numeric',
+                month: 'short'
+            }).format(d);
+        } catch (e) {
+            return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+        }
     }
 
     function escapeHtml(str) {
@@ -678,7 +688,8 @@
     };
 
     window.unbindTelegram = function () {
-        if (!confirm('Вы уверены, что хотите отвязать Telegram?\n\nПосле отвязки вы перестанете получать уведомления в Telegram.')) return;
+        window.crmConfirm('Отвязать Telegram?\n\nПосле отвязки уведомления в Telegram приходить не будут.', { danger: true, okText: 'Отвязать' }).then(function (ok) {
+        if (!ok) return;
         fetch('/api/telegram/unbind', {
             method: 'POST',
             headers: { 'X-CSRFToken': getCsrfToken() },
@@ -695,6 +706,7 @@
                 }
             })
             .catch(function () { showToast('❌ Ошибка при отвязке', 'error'); });
+        });
     };
 
     window.sendTestNotification = function () {
@@ -758,7 +770,8 @@
     };
 
     window.unbindMax = function () {
-        if (!confirm('Вы уверены, что хотите отвязать MAX?\n\nПосле отвязки вы перестанете получать уведомления в MAX.')) return;
+        window.crmConfirm('Отвязать MAX?\n\nПосле отвязки уведомления в MAX приходить не будут.', { danger: true, okText: 'Отвязать' }).then(function (ok) {
+        if (!ok) return;
         fetch('/api/max/unbind', {
             method: 'POST',
             headers: { 'X-CSRFToken': getCsrfToken() },
@@ -775,6 +788,7 @@
                 }
             })
             .catch(function () { showToast('❌ Ошибка при отвязке', 'error'); });
+        });
     };
 
     window.sendTestMaxNotification = function () {

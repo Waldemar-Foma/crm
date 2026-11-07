@@ -7,6 +7,7 @@ from app.models.enums import StudentStatus, LessonOutcome, PayoutStatus, TochkaP
 from app.services.rate_service import RateService
 from decimal import Decimal
 from datetime import datetime
+from app.utils.datetime_utils import DateTimeUtils
 
 
 class BalanceService:
@@ -225,7 +226,7 @@ class BalanceService:
             total += int(round(price))
             detail.append({
                 'lesson_id': l.id,
-                'date': l.scheduled_at.strftime('%d.%m.%Y'),
+                'date': DateTimeUtils.format_date(DateTimeUtils.to_user_timezone(l.scheduled_at, DateTimeUtils.viewer_timezone())),
                 'subject': l.student_subject.subject.full_name
                     if l.student_subject.subject else '—',
                 'hours': float(l.duration_hours),

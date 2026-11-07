@@ -59,9 +59,9 @@
 // =============================================
 
 document.addEventListener('DOMContentLoaded', function() {
-    const today = new Date();
-    const start = today.toISOString().slice(0, 10) + 'T00:00:00';
-    const end = today.toISOString().slice(0, 10) + 'T23:59:59';
+    const bounds = window.userDayBoundsIso ? window.userDayBoundsIso() : { start: '', end: '' };
+    const start = bounds.start;
+    const end = bounds.end;
 
     // --- 1. Занятия сегодня ---
     fetch(`/api/calendar/lessons?start=${start}&end=${end}`)
@@ -78,10 +78,11 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             container.innerHTML = data.lessons.map(l => {
-                const start = new Date(l.start);
-                const end = new Date(start.getTime() + l.duration * 60 * 60 * 1000);
-                const timeStr = `${String(start.getHours()).padStart(2,'0')}:${String(start.getMinutes()).padStart(2,'0')} – ${String(end.getHours()).padStart(2,'0')}:${String(end.getMinutes()).padStart(2,'0')}`;
-                const isPast = new Date(l.start) < new Date();
+                const when = l.scheduled_at || l.start;
+                const startAt = window.parseUtc ? window.parseUtc(when) : new Date(when);
+                const endAt = new Date(startAt.getTime() + l.duration * 60 * 60 * 1000);
+                const timeStr = `${window.formatUserClock(when)} – ${window.formatUserClock(endAt)}`;
+                const isPast = startAt < new Date();
                 return `
                     <div class="lesson-item" style="${isPast ? 'text-decoration:line-through; opacity:0.6;' : ''}">
                         <div class="lesson-time">
@@ -95,7 +96,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             </div>
                             <div class="subject">${l.tutor}</div>
                         </div>
-                        <button class="btn btn-sm btn-secondary" onclick="alert('Подробнее: ${l.student} · ${l.subject}')">
+                        <button class="btn btn-sm btn-secondary" onclick="window.showToast('Подробнее: ${l.student_name || l.student || ''} · ${l.subject_name || l.subject || ''}', 'info')">
                             Подробнее
                         </button>
                     </div>
@@ -182,7 +183,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         </div>
                         <div style="display:flex; gap:8px; align-items:center;">
                             <span class="status-badge ${st.class}">${st.label}</span>
-                            ${isActionNeeded ? `<button class="btn btn-sm btn-primary" onclick="alert('Выполнить: ${h.id}')">Выполнить</button>` : ''}
+                            ${isActionNeeded ? `<button class="btn btn-sm btn-primary" onclick="window.showToast('Задание ${h.id}', 'info')">Выполнить</button>` : ''}
                         </div>
                     </div>
                 `;

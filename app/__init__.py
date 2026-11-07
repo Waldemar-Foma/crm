@@ -209,17 +209,45 @@ def create_app():
             'PARENT': 'Родитель'
         }.get(role, role)
     
+    def _viewer_clock(value):
+        """Наивный datetime в базе — UTC. На экране он в поясе зрителя. date не сдвигаем."""
+        if not isinstance(value, datetime):
+            return value
+        from app.utils.datetime_utils import DateTimeUtils
+        shown = DateTimeUtils.to_user_timezone(value, DateTimeUtils.viewer_timezone())
+        if shown is None:
+            return value
+        return shown.replace(tzinfo=None)
+
     @app.template_filter('format_date')
     def format_date(value, format='%d.%m.%Y'):
         if value is None:
             return ''
+        value = _viewer_clock(value)
         return value.strftime(format)
     
     @app.template_filter('format_datetime')
     def format_datetime(value):
         if value is None:
             return ''
+        value = _viewer_clock(value)
         return value.strftime('%d.%m.%Y %H:%M')
+
+    @app.template_filter('local_input')
+    def local_input(value):
+        """Значение для input datetime-local в поясе зрителя."""
+        if value is None:
+            return ''
+        value = _viewer_clock(value)
+        return value.strftime('%Y-%m-%dT%H:%M')
+
+    @app.template_filter('local_date')
+    def local_date(value):
+        """Календарная дата в поясе зрителя, формат поля date."""
+        if value is None:
+            return ''
+        value = _viewer_clock(value)
+        return value.strftime('%Y-%m-%d')
     
     @app.template_filter('date_short')
     def date_short(value):
@@ -230,6 +258,7 @@ def create_app():
                 value = datetime.strptime(value, '%Y-%m-%d')
             except:
                 return value
+        value = _viewer_clock(value)
         return value.strftime('%d.%m.%y')
     
     @app.template_filter('datetime_short')
@@ -244,6 +273,7 @@ def create_app():
                     value = datetime.strptime(value, '%Y-%m-%dT%H:%M:%S')
                 except:
                     return value
+        value = _viewer_clock(value)
         return value.strftime('%d.%m.%y %H:%M')
     
     @app.template_filter('date_long')
@@ -255,6 +285,7 @@ def create_app():
                 value = datetime.strptime(value, '%Y-%m-%d')
             except:
                 return value
+        value = _viewer_clock(value)
         
         months = [
             'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',

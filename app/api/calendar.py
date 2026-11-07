@@ -57,7 +57,7 @@ def create_lesson():
         return jsonify({'error': 'Укажите предмет и время'}), 400
     
     try:
-        scheduled_dt = parse_datetime(scheduled_at.replace('Z', '+00:00'))
+        scheduled_dt = DateTimeUtils.parse_wall(scheduled_at)
     except ValueError:
         return jsonify({'error': 'Неверный формат времени'}), 400
     
@@ -99,7 +99,7 @@ def get_lesson(lesson_id):
         'subject_name': lesson.student_subject.subject.full_name if lesson.student_subject and lesson.student_subject.subject else 'Предмет',
         'tutor_id': lesson.tutor_id,
         'tutor_name': lesson.tutor.full_name if lesson.tutor else 'Репетитор',
-        'scheduled_at': lesson.scheduled_at.isoformat(),
+        'scheduled_at': DateTimeUtils.utc_iso(lesson.scheduled_at),
         'duration_hours': float(lesson.duration_hours),
         'is_trial': lesson.is_trial,
         'outcome': lesson.outcome,
@@ -119,7 +119,7 @@ def move_lesson(lesson_id):
         return jsonify({'error': 'Укажите новое время'}), 400
     
     try:
-        new_dt = parse_datetime(new_time.replace('Z', '+00:00'))
+        new_dt = DateTimeUtils.parse_wall(new_time)
     except ValueError:
         return jsonify({'error': 'Неверный формат времени'}), 400
     

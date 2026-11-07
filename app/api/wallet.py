@@ -15,6 +15,7 @@ from app.services.console_service import ConsoleService
 from app.services.offer_service import OfferService
 from app.services.notification_service import NotificationService
 from decimal import Decimal
+from app.utils.datetime_utils import DateTimeUtils
 
 wallet_api_bp = Blueprint('wallet_api', __name__)
 
@@ -142,9 +143,9 @@ def get_client_transactions():
             'operation_type': t.operation_type,
             'status': t.status,
             'payment_link': t.payment_link,
-            'created_at': t.created_at.isoformat() if t.created_at else None,
-            'paid_at': t.paid_at.isoformat() if t.paid_at else None,
-            'expires_at': t.expires_at.isoformat() if t.expires_at else None,
+            'created_at': DateTimeUtils.utc_iso(t.created_at) or None,
+            'paid_at': DateTimeUtils.utc_iso(t.paid_at) or None,
+            'expires_at': DateTimeUtils.utc_iso(t.expires_at) or None,
         } for t in txns]
     })
 
@@ -240,7 +241,7 @@ def get_tutor_earnings():
     return jsonify({
         'earnings': [{
             'id': l.id,
-            'date': l.scheduled_at.strftime('%d.%m.%Y'),
+            'date': DateTimeUtils.format_date(DateTimeUtils.to_user_timezone(l.scheduled_at, DateTimeUtils.viewer_timezone())),
             'subject': l.student_subject.subject.full_name
                 if l.student_subject and l.student_subject.subject
                 else '—',

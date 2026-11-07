@@ -8,7 +8,7 @@
         <a href="{{ url_for('lessons.calendar') }}" class="btn btn-sm btn-secondary">‹ Назад</a>
         <b>История занятия #{{ lesson.id }}</b>
         <span class="spacer"></span>
-        <span class="small dim">{{ lesson.student.full_name }} · {{ lesson.scheduled_at.strftime('%d.%m.%Y %H:%M') }}</span>
+        <span class="small dim">{{ lesson.student.full_name }} · {{ lesson.scheduled_at|format_datetime }}</span>
     </div>
 
     {% if logs %}
@@ -26,7 +26,7 @@
         <tbody>
             {% for log in logs %}
             <tr>
-                <td class="small">{{ log.created_at.strftime('%d.%m.%Y %H:%M:%S') }}</td>
+                <td class="small">{{ log.created_at|format_datetime }}</td>
                 <td>{{ log.user.full_name if log.user else '—' }}</td>
                 <td>
                     <span class="badge badge-{{ log.action }}">

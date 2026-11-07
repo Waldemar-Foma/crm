@@ -191,51 +191,43 @@ function moveRate(id, direction) {
     }).then(function (response) { return response.json(); })
       .then(function (result) {
           if (result.success) location.reload();
-          else alert(result.error || 'Не удалось изменить порядок');
+          else window.showToast(result.error || 'Не удалось изменить порядок', 'danger');
       });
 }
 
 function deleteRate(id) {
-    if (!confirm('Удалить эту ставку?')) {
-        return;
-    }
-    
-    fetch(`/tutors/rates/${id}/delete`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': getCsrfToken()
-        }
-    })
-    .then(response => response.json())
-    .then(result => {
-        if (result.success) {
-            location.reload();
-        } else {
-            alert(result.error);
-        }
+    window.crmConfirm('Удалить эту ставку?', { danger: true, okText: 'Удалить' }).then(function (ok) {
+        if (!ok) return;
+        fetch('/tutors/rates/' + id + '/delete', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            }
+        })
+        .then(function (response) { return response.json(); })
+        .then(function (result) {
+            if (result.success) location.reload();
+            else window.showToast(result.error || 'Не удалось удалить ставку', 'danger');
+        });
     });
 }
 
 function applyToAll() {
-    if (!confirm('Применить текущую карту ставок ко всем ученикам репетитора?')) {
-        return;
-    }
-    
-    fetch(`/tutors/{{ tutor.id }}/rates/apply-all`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': getCsrfToken()
-        }
-    })
-    .then(response => response.json())
-    .then(result => {
-        if (result.success) {
-            alert(result.message);
-        } else {
-            alert(result.error);
-        }
+    window.crmConfirm('Применить текущую карту ставок ко всем ученикам репетитора?', { okText: 'Применить' }).then(function (ok) {
+        if (!ok) return;
+        fetch('/tutors/{{ tutor.id }}/rates/apply-all', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            }
+        })
+        .then(function (response) { return response.json(); })
+        .then(function (result) {
+            if (result.success) window.showToast(result.message, 'success');
+            else window.showToast(result.error || 'Не удалось применить карту', 'danger');
+        });
     });
 }
 

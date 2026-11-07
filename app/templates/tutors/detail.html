@@ -288,12 +288,12 @@ function saveTutor(event) {
         if (result.success) {
             location.reload();
         } else {
-            alert('Ошибка: ' + (result.error || 'Неизвестная ошибка'));
+            window.showToast('Ошибка: ' + (result.error || 'Неизвестная ошибка'), 'danger');
         }
     })
     .catch(error => {
         console.error('Ошибка:', error);
-        alert('Произошла ошибка при сохранении');
+        window.showToast('Произошла ошибка при сохранении', 'danger');
     });
 }
 

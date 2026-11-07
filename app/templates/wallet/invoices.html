@@ -25,7 +25,7 @@
                 <tbody>
                     {% for invoice in invoices %}
                     <tr>
-                        <td>{{ invoice.created_at.strftime('%d.%m.%y') if invoice.created_at else '—' }}</td>
+                        <td>{{ invoice.created_at|date_short }}</td>
                         <td>{{ invoice.tutor.full_name if invoice.tutor else '—' }}</td>
                         <td>{{ invoice.student.full_name if invoice.student else '—' }}</td>
                         <td>

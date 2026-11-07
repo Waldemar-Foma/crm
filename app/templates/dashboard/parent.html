@@ -53,9 +53,9 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const today = new Date();
-    const start = today.toISOString().slice(0, 10) + 'T00:00:00';
-    const end = today.toISOString().slice(0, 10) + 'T23:59:59';
+    const bounds = window.userDayBoundsIso ? window.userDayBoundsIso() : { start: '', end: '' };
+    const start = bounds.start;
+    const end = bounds.end;
     
     fetch(`/api/calendar/lessons?start=${start}&end=${end}`)
         .then(res => res.json())
@@ -66,9 +66,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             container.innerHTML = data.lessons.map(l => {
-                const start = new Date(l.start);
-                const end = new Date(start.getTime() + l.duration * 60 * 60 * 1000);
-                const timeStr = `${String(start.getHours()).padStart(2,'0')}:${String(start.getMinutes()).padStart(2,'0')} – ${String(end.getHours()).padStart(2,'0')}:${String(end.getMinutes()).padStart(2,'0')}`;
+                const when = l.scheduled_at || l.start;
+                const startAt = window.parseUtc ? window.parseUtc(when) : new Date(when);
+                const endAt = new Date(startAt.getTime() + l.duration * 60 * 60 * 1000);
+                const timeStr = `${window.formatUserClock(when)} – ${window.formatUserClock(endAt)}`;
                 return `
                     <div class="lesson-item">
                         <div class="lesson-time"><span style="font-size:16px; font-weight:700;">${timeStr}</span></div>

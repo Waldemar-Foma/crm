@@ -6,7 +6,7 @@
         {{ lesson.student }}
     </div>
     <div class="panel-sub">{{ lesson.subject }} · {{ lesson.tutor }}</div>
-    <div class="panel-sub">{{ lesson.start_dt.strftime('%d.%m.%Y %H:%M') }} · {{ lesson.duration }} ч</div>
+    <div class="panel-sub">{{ lesson.start_dt|format_datetime }} · {{ lesson.duration }} ч</div>
 
     {% if lesson.outcome %}
     <div class="panel-badge outcome-{{ lesson.outcome|lower }}">
@@ -56,7 +56,7 @@
             <div>
                 <label class="pf-label">Дата</label>
                 <input type="date" name="date" class="pf-input"
-                       value="{{ lesson.start_dt.strftime('%Y-%m-%d') }}" required>
+                       value="{{ lesson.start_dt|local_date }}" required>
             </div>
             <div>
                 <label class="pf-label">Время</label>
@@ -78,7 +78,7 @@
 
     <form method="POST" action="{{ url_for('lessons.cancel_lesson', lesson_id=lesson.id) }}"
           class="panel-form"
-          onsubmit="return confirm('Отменить занятие? Это действие нельзя откатить.');">
+          onsubmit="return window.crmConfirmSubmit(event, 'Отменить занятие? Это действие нельзя откатить.');">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="_mode" value="{{ mode }}">
         <input type="hidden" name="_date" value="{{ cur.isoformat() }}">

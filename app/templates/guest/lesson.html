@@ -11,7 +11,7 @@
             Пробное занятие
         </h1>
         <p style="color:var(--text-muted); margin-bottom:24px;">
-            {{ lesson.scheduled_at.strftime('%d.%m.%Y в %H:%M') }}
+            {{ lesson.scheduled_at|format_datetime }}
         </p>
 
         {% if lesson.meeting_link %}

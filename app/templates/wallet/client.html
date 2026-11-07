@@ -276,7 +276,7 @@ document.addEventListener('DOMContentLoaded', function() {
 window.submitReplenish = async function() {
     const amount = parseInt(document.getElementById('replenishAmount').value);
     if (!amount || amount < 500) {
-        alert('Минимальная сумма: 500 ₽');
+        window.showToast('Минимальная сумма: 500 ₽', 'warning');
         return;
     }
 
@@ -296,10 +296,10 @@ window.submitReplenish = async function() {
         if (data.success) {
             window.location.href = data.payment_link;
         } else {
-            alert('Ошибка: ' + (data.error || 'Неизвестная ошибка'));
+            window.showToast('Ошибка: ' + (data.error || 'Неизвестная ошибка'), 'danger');
         }
     } catch (e) {
-        alert('Ошибка сети: ' + e.message);
+        window.showToast('Ошибка сети: ' + e.message, 'danger');
     }
 };
 

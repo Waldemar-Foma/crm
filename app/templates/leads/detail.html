@@ -185,12 +185,12 @@
                 document.getElementById('guestMessage').value =
                     `Привет! Ссылка ниже твой личный кабинет для пробного урока (там материалы, расписание и домашнее задание): ${data.guest_link}`;
             } else {
-                alert('Ошибка: ' + (data.error || 'неизвестная ошибка'));
+                window.showToast('Ошибка: ' + (data.error || 'неизвестная ошибка'), 'danger');
             }
         })
         .catch(err => {
             console.error('Ошибка загрузки приглашения:', err);
-            alert('Ошибка загрузки приглашения: ' + err.message);
+            window.showToast('Ошибка загрузки приглашения: ' + err.message, 'danger');
         });
     }
     
@@ -243,9 +243,8 @@ document.addEventListener('DOMContentLoaded', function() {
 // ФИКСАЦИЯ ЗАЯВКИ
 // ============================================================
 function fixLead(id) {
-    if (!confirm('Зафиксировать заявку? После фиксации редактирование станет недоступным.')) {
-        return;
-    }
+    window.crmConfirm('Зафиксировать заявку? После фиксации редактирование станет недоступным.', { okText: 'Зафиксировать' }).then(function (ok) {
+    if (!ok) return;
     
     fetch(`/api/leads/${id}/fix`, {
         method: 'POST',
@@ -257,15 +256,16 @@ function fixLead(id) {
     .then(response => response.json())
     .then(data => {
         if (data.error) {
-            alert('Ошибка: ' + data.error);
+            window.showToast('Ошибка: ' + data.error, 'danger');
         } else {
-            alert(data.message);
+            window.showToast(data.message, 'success');
             location.reload();
         }
     })
     .catch(error => {
         console.error('Ошибка фиксации:', error);
-        alert('Произошла ошибка при фиксации заявки');
+        window.showToast('Произошла ошибка при фиксации заявки', 'danger');
+    });
     });
 }
 
@@ -273,9 +273,8 @@ function fixLead(id) {
 // КОНВЕРТАЦИЯ В УЧЕНИКА
 // ============================================================
 function convertToStudent(id) {
-    if (!confirm('Перенести заявку в ученики? Будет создан новый ученик.')) {
-        return;
-    }
+    window.crmConfirm('Перенести заявку в ученики? Будет создан новый ученик.', { okText: 'Перенести' }).then(function (ok) {
+    if (!ok) return;
     
     fetch(`/api/leads/${id}/convert`, {
         method: 'POST',
@@ -287,15 +286,16 @@ function convertToStudent(id) {
     .then(response => response.json())
     .then(data => {
         if (data.error) {
-            alert('Ошибка: ' + data.error);
+            window.showToast('Ошибка: ' + data.error, 'danger');
         } else {
-            alert(data.message);
+            window.showToast(data.message, 'success');
             window.location.href = `/students/${data.student_id}`;
         }
     })
     .catch(error => {
         console.error('Ошибка конвертации:', error);
-        alert('Произошла ошибка при переносе в ученики');
+        window.showToast('Произошла ошибка при переносе в ученики', 'danger');
+    });
     });
 }
 </script>

@@ -96,7 +96,7 @@
                 {% if student.activated_at %}
                 <div class="stat-row">
                     <span class="label">Активирован</span>
-                    <span class="value">{{ student.activated_at.strftime('%d.%m.%Y') }}</span>
+                    <span class="value">{{ student.activated_at|format_date }}</span>
                 </div>
                 {% endif %}
             </div>
@@ -203,7 +203,7 @@
                 <tbody>
                     {% for lesson in lessons %}
                     <tr class="{{ 'text-muted' if lesson.is_rolled_back else '' }}">
-                        <td>{{ lesson.scheduled_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                        <td>{{ lesson.scheduled_at|format_datetime }}</td>
                         <td>
                             {% if lesson.student_subject and lesson.student_subject.subject %}
                                 {{ lesson.student_subject.subject.full_name }}
@@ -328,7 +328,7 @@ function submitAddSubject() {
     const clientPrice = document.getElementById('client_price').value;
 
     if (!subjectId || !tutorId || !workType || !clientPrice) {
-        alert('Заполните все поля');
+        window.showToast('Заполните все поля', 'warning');
         return;
     }
 
@@ -348,28 +348,33 @@ function submitAddSubject() {
     .then(r => r.json())
     .then(data => {
         if (data.error) {
-            alert('Ошибка: ' + data.error);
+            window.showToast('Ошибка: ' + data.error, 'danger');
         } else {
             location.reload();
         }
     })
     .catch(error => {
         console.error('Ошибка:', error);
-        alert('Произошла ошибка при добавлении предмета');
+        window.showToast('Произошла ошибка при добавлении предмета', 'danger');
     });
 }
 
 function editSubject(id) {
-    alert('Редактирование предмета #' + id);
+    window.showToast('Редактирование предмета #' + id, 'info');
 }
 
 function rollbackLesson(id) {
-    const reason = prompt('Введите причину отката (минимум 30 символов):');
-    if (!reason || reason.length < 30) {
-        alert('Причина должна содержать минимум 30 символов');
-        return;
-    }
+    window.crmPrompt('Введите причину отката', {
+        placeholder: 'Минимум 30 символов',
+        minLength: 30,
+        okText: 'Откатить'
+    }).then(function (reason) {
+        if (reason === null) return;
+        sendRollback(id, reason);
+    });
+}
 
+function sendRollback(id, reason) {
     fetch(`/api/lessons/${id}/rollback`, {
         method: 'POST',
         headers: {
@@ -381,14 +386,14 @@ function rollbackLesson(id) {
     .then(r => r.json())
     .then(data => {
         if (data.error) {
-            alert('Ошибка: ' + data.error);
+            window.showToast('Ошибка: ' + data.error, 'danger');
         } else {
             location.reload();
         }
     })
     .catch(error => {
         console.error('Ошибка:', error);
-        alert('Произошла ошибка при откате занятия');
+        window.showToast('Произошла ошибка при откате занятия', 'danger');
     });
 }
 
@@ -400,7 +405,7 @@ document.querySelectorAll('[data-create-invoice]').forEach(function (btn) {
         if (window.InvoiceModal && window.InvoiceModal.open) {
             window.InvoiceModal.open(id, name);
         } else {
-            alert('Модалка счёта не загружена');
+            window.showToast('Модалка счёта не загружена', 'warning');
         }
     });
 });

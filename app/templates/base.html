@@ -360,6 +360,24 @@
         {% endwith %}
     </div>
 
+    <div id="crmDialog" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="crmDialogTitle">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3 id="crmDialogTitle"><i class="bi bi-info-circle" id="crmDialogIcon"></i> <span id="crmDialogHeading">Подтверждение</span></h3>
+                <button type="button" class="modal-close" data-crm-cancel aria-label="Закрыть">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="crmDialogText" class="crm-dialog__text"></p>
+                <input id="crmDialogInput" class="form-control" type="text" autocomplete="off" style="display:none; margin-top:12px;">
+                <p id="crmDialogHint" class="form-help" style="display:none;"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-crm-cancel>Отмена</button>
+                <button type="button" class="btn btn-primary" id="crmDialogOk">Подтвердить</button>
+            </div>
+        </div>
+    </div>
+
     {% if current_user.is_authenticated %}
     <!-- ============================================================
          КНОПКА ПОДДЕРЖКИ

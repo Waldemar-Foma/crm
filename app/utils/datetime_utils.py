@@ -87,6 +87,50 @@ class DateTimeUtils:
         return dt.strftime('%H:%M')
     
     @staticmethod
+    def viewer_timezone() -> str:
+        """Пояс текущего пользователя. Вне запроса — Москва."""
+        try:
+            from flask_login import current_user
+            tz = getattr(current_user, 'timezone', None)
+            if tz:
+                return tz
+        except Exception:
+            pass
+        return DateTimeUtils.DEFAULT_TIMEZONE
+
+    @staticmethod
+    def utc_iso(dt: Optional[datetime]) -> str:
+        """Наивный datetime в базе — это UTC. В JSON уходит с суффиксом Z."""
+        if dt is None:
+            return ''
+        if dt.tzinfo is None:
+            return dt.isoformat() + 'Z'
+        return dt.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z')
+
+    @staticmethod
+    def parse_wall(value, timezone_str: str = None) -> Optional[datetime]:
+        """
+        Время с экрана пользователя → наивный UTC.
+        Строка с Z или смещением уже абсолютная. Без пояса — местное время timezone_str.
+        """
+        if value is None or value == '':
+            return None
+        if isinstance(value, datetime):
+            dt = value
+        else:
+            text = str(value).strip().replace('Z', '+00:00')
+            dt = datetime.fromisoformat(text)
+        if dt.tzinfo is not None:
+            return dt.astimezone(timezone.utc).replace(tzinfo=None)
+        tz_name = timezone_str or DateTimeUtils.viewer_timezone()
+        try:
+            tz = pytz.timezone(tz_name)
+        except (pytz.UnknownTimeZoneError, ValueError):
+            tz = pytz.timezone(DateTimeUtils.DEFAULT_TIMEZONE)
+        local = tz.localize(dt)
+        return local.astimezone(pytz.UTC).replace(tzinfo=None)
+
+    @staticmethod
     def to_user_timezone(dt: Optional[datetime], timezone_str: str = None) -> Optional[datetime]:
         """Конвертирует datetime в часовой пояс пользователя."""
         if dt is None:

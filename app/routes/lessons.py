@@ -340,7 +340,7 @@ def create_lesson():
         return redirect(_back_url(request))
 
     try:
-        scheduled_at = datetime.strptime(f'{date_str} {time_str}', '%Y-%m-%d %H:%M')
+        scheduled_at = DateTimeUtils.parse_wall(f'{date_str} {time_str}')
     except ValueError:
         flash('Неверный формат даты/времени', 'danger')
         return redirect(_back_url(request))
@@ -401,7 +401,7 @@ def move_lesson(lesson_id):
     reason = request.form.get('reason', '')
 
     try:
-        new_dt = datetime.strptime(f'{date_str} {time_str}', '%Y-%m-%d %H:%M')
+        new_dt = DateTimeUtils.parse_wall(f'{date_str} {time_str}')
         LessonService.move_lesson(lesson_id, current_user, new_dt, reason)
         flash('Занятие перенесено', 'success')
     except (ValueError, PermissionError) as e:
@@ -462,7 +462,7 @@ def request_move(lesson_id):
         return redirect(_back_url(request))
 
     try:
-        new_dt = datetime.strptime(f'{date_str} {time_str}', '%Y-%m-%d %H:%M')
+        new_dt = DateTimeUtils.parse_wall(f'{date_str} {time_str}')
     except ValueError:
         flash('Неверный формат даты/времени', 'danger')
         return redirect(_back_url(request))

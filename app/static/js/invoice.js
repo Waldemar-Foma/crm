@@ -180,10 +180,8 @@
         if (hoursBox) hoursBox.textContent = (data.hours || 0) + ' ч';
 
         if (data.expires_at) {
-            var d = new Date(data.expires_at);
             document.getElementById('invoiceExpires').textContent =
-                d.toLocaleDateString('ru-RU') + ' ' +
-                d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+                (window.formatUserDateTime ? window.formatUserDateTime(data.expires_at) : data.expires_at);
         } else {
             document.getElementById('invoiceExpires').textContent = '—';
         }

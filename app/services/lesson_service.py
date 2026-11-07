@@ -7,6 +7,7 @@ from app.models.enums import LessonOutcome, Role, PayoutStatus
 from app.services.balance_service import BalanceService
 from app.services.audit_service import AuditService
 from datetime import datetime
+from app.utils.datetime_utils import DateTimeUtils
 from decimal import Decimal
 
 
@@ -306,7 +307,7 @@ class LessonService:
             ),
             'tutor_id': lesson.tutor_id,
             'tutor_name': lesson.tutor.full_name if lesson.tutor else 'Репетитор',
-            'scheduled_at': lesson.scheduled_at.isoformat(),
+            'scheduled_at': DateTimeUtils.utc_iso(lesson.scheduled_at),
             'duration_hours': float(lesson.duration_hours),
             'is_trial': lesson.is_trial,
             'is_offer_signed': lesson.is_offer_signed,

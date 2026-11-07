@@ -145,12 +145,16 @@ def index():
         from collections import defaultdict
         from datetime import datetime
         from app.services.dynamic_rate import quote_rate, context_for
+        from app.utils.datetime_utils import DateTimeUtils
 
         weeks = defaultdict(lambda: {'hours': 0.0, 'status': 'Проведён', 'start': None})
         for lesson in earnings:
             if not lesson.scheduled_at:
                 continue
-            day = lesson.scheduled_at.date()
+            shown = DateTimeUtils.to_user_timezone(
+                lesson.scheduled_at, DateTimeUtils.viewer_timezone()
+            )
+            day = shown.date() if shown else lesson.scheduled_at.date()
             monday = day - timedelta(days=day.weekday())
             bucket = weeks[monday]
             bucket['start'] = monday

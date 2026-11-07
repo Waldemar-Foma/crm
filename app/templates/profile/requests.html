@@ -320,7 +320,10 @@
     
     // Одобрить запрос
     window.approveRequest = function(requestId) {
-        var comment = prompt('Введите комментарий (необязательно):');
+        window.crmPrompt('Комментарий к одобрению', {
+            okText: 'Одобрить',
+            placeholder: 'Можно оставить пустым'
+        }).then(function (comment) {
         if (comment === null) return;
         
         fetch('/api/profile/manager/requests/' + requestId + '/approve', {
@@ -350,17 +353,17 @@
                 window.showToast('Ошибка обработки запроса', 'danger');
             }
         });
+        });
     };
     
     // Отклонить запрос
     window.rejectRequest = function(requestId) {
-        var comment = prompt('Укажите причину отклонения (минимум 10 символов):');
-        if (!comment || comment.length < 10) {
-            if (window.showToast) {
-                window.showToast('Причина должна быть не менее 10 символов', 'warning');
-            }
-            return;
-        }
+        window.crmPrompt('Укажите причину отклонения', {
+            okText: 'Отклонить',
+            placeholder: 'Минимум 10 символов',
+            minLength: 10
+        }).then(function (comment) {
+        if (comment === null) return;
         
         fetch('/api/profile/manager/requests/' + requestId + '/reject', {
             method: 'POST',
@@ -389,17 +392,17 @@
                 window.showToast('Ошибка обработки запроса', 'danger');
             }
         });
+        });
     };
     
     // Отправить липкое уведомление
     window.sendStickyNote = function(requestId) {
-        var message = prompt('Введите сообщение для ученика (минимум 10 символов):');
-        if (!message || message.length < 10) {
-            if (window.showToast) {
-                window.showToast('Сообщение должно быть не менее 10 символов', 'warning');
-            }
-            return;
-        }
+        window.crmPrompt('Сообщение для ученика', {
+            okText: 'Отправить',
+            placeholder: 'Минимум 10 символов',
+            minLength: 10
+        }).then(function (message) {
+        if (message === null) return;
         
         fetch('/api/profile/manager/requests/' + requestId + '/sticky', {
             method: 'POST',
@@ -427,11 +430,13 @@
                 window.showToast('Ошибка отправки уведомления', 'danger');
             }
         });
+        });
     };
     
     // Форматирование времени
     function formatTime(isoString) {
-        var date = new Date(isoString);
+        var date = window.parseUtc ? window.parseUtc(isoString) : new Date(isoString);
+        if (!date) return '';
         var now = new Date();
         var diff = Math.floor((now - date) / 1000);
         
@@ -441,7 +446,7 @@
         if (diff < 172800) return 'вчера';
         if (diff < 604800) return Math.floor(diff / 86400) + ' дн назад';
         
-        return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+        return window.formatUserDateTime ? window.formatUserDateTime(date) : date.toLocaleDateString('ru-RU');
     }
     
     function getCsrfToken() {

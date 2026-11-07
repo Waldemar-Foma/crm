@@ -6,6 +6,7 @@ from app.services.guest_service import GuestService
 from app.services.rate_service import RateService
 from app.models.enums import LeadStatus, LeadOutcome
 from datetime import datetime
+from app.utils.datetime_utils import DateTimeUtils
 
 leads_bp = Blueprint('leads', __name__)
 
@@ -99,7 +100,7 @@ def create_lead():
             client_price=int(client_price),
             tutor_rate_snapshot=tutor_rate,
             spread=int(client_price) - tutor_rate,
-            trial_date=datetime.fromisoformat(trial_date) if trial_date else None,
+            trial_date=DateTimeUtils.parse_wall(trial_date) if trial_date else None,
             trial_status=LeadStatus.NEW.value,
             outcome=LeadOutcome.PENDING.value,
             comment=comment
@@ -149,7 +150,7 @@ def edit_lead(lead_id):
         lead.client_price = request.form.get('client_price')
         lead.tariff = request.form.get('tariff')
         lead.tariff_cost = request.form.get('tariff_cost')
-        lead.trial_date = datetime.fromisoformat(request.form.get('trial_date')) if request.form.get('trial_date') else None
+        lead.trial_date = DateTimeUtils.parse_wall(request.form.get('trial_date')) if request.form.get('trial_date') else None
         
         tutor = User.query.get(lead.tutor_id)
         subject = SubjectCatalog.query.get(lead.subject_id)
