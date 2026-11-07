@@ -137,6 +137,8 @@ class Student(db.Model):
         lazy='dynamic'
     )
 
+    invoices = db.relationship('Invoice', back_populates='student', lazy='dynamic')
+
     # Журнал акцепта документов
     document_acceptances = db.relationship(
         'DocumentAcceptanceLog',
@@ -224,6 +226,22 @@ class StudentSubject(db.Model):
         back_populates='student_subject',
         lazy='dynamic'
     )
+    invoice_items = db.relationship(
+        'InvoiceItem',
+        back_populates='student_subject',
+        lazy='dynamic',
+    )
+    hour_balance = db.relationship(
+        'SubjectHourBalance',
+        back_populates='student_subject',
+        uselist=False,
+    )
 
     def __repr__(self):
         return f'<StudentSubject student={self.student_id} subject={self.subject_id}>'
+
+
+# Регистрация связанных моделей, чтобы связи счетов и часов резолвились
+# даже если пакет models импортирован не целиком.
+from app.models.invoice import Invoice, InvoiceItem  # noqa: E402,F401
+from app.models.subject_hours import SubjectHourBalance  # noqa: E402,F401

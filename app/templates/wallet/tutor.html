@@ -1,44 +1,32 @@
 {% extends "base.html" %}
 
-{% block title %}Мой доход · TutorDesk{% endblock %}
-{% block page_title %}Мой доход{% endblock %}
+{% block title %}Мои часы · TutorDesk{% endblock %}
+{% block page_title %}Мои часы{% endblock %}
 
 {% block content %}
 <div class="wallet-page">
 
     {# KPI-карточки #}
     <div class="wallet-kpi">
+        <div class="wallet-kpi__card">
+            <div class="wallet-kpi__label"><i class="bi bi-check2"></i> Проведён</div>
+            <div class="wallet-kpi__value">{{ hour_counts.conducted }} ч</div>
+            <div class="wallet-kpi__hint">Ждёт оплаты клиента</div>
+        </div>
         <div class="wallet-kpi__card wallet-kpi__card--frozen">
-            <div class="wallet-kpi__label">
-                <i class="bi bi-snow2"></i>
-                В заморозке за текущую неделю
-            </div>
-            <div class="wallet-kpi__value">{{ wallet.frozen_balance|format_number }} ₽</div>
-            <div class="wallet-kpi__hint">Разморозка в понедельник 00:00</div>
+            <div class="wallet-kpi__label"><i class="bi bi-cash"></i> Оплачен клиентом</div>
+            <div class="wallet-kpi__value">{{ hour_counts.paid }} ч</div>
+            <div class="wallet-kpi__hint">Готов к заданию</div>
         </div>
-
         <div class="wallet-kpi__card wallet-kpi__card--available">
-            <div class="wallet-kpi__label">
-                <i class="bi bi-cash-coin"></i>
-                Доступно к выводу
-            </div>
-            <div class="wallet-kpi__value">{{ wallet.available_balance|format_number }} ₽</div>
-            <div class="wallet-kpi__action">
-                <button class="btn btn-primary"
-                        onclick="window.withdrawFunds({{ wallet.available_balance }})"
-                        {% if not wallet.available_balance %}disabled{% endif %}>
-                    <i class="bi bi-credit-card"></i> Вывести деньги на карту
-                </button>
-            </div>
+            <div class="wallet-kpi__label"><i class="bi bi-list-check"></i> Задание</div>
+            <div class="wallet-kpi__value">{{ hour_counts.task }} ч</div>
+            <div class="wallet-kpi__hint">Примите задание в Консоль.Про</div>
         </div>
-
         <div class="wallet-kpi__card wallet-kpi__card--withdrawn">
-            <div class="wallet-kpi__label">
-                <i class="bi bi-check2-circle"></i>
-                Всего выведено
-            </div>
-            <div class="wallet-kpi__value">{{ wallet.total_withdrawn|format_number }} ₽</div>
-            <div class="wallet-kpi__hint">За всё время работы</div>
+            <div class="wallet-kpi__label"><i class="bi bi-check2-circle"></i> Выплачено</div>
+            <div class="wallet-kpi__value">{{ hour_counts.withdrawn }} ч</div>
+            <div class="wallet-kpi__hint">Сумму показывает Консоль.Про</div>
         </div>
     </div>
 
@@ -59,8 +47,7 @@
                         <th>Дата</th>
                         <th>Предмет</th>
                         <th>Длительность</th>
-                        <th class="text-right">Начислено</th>
-                        <th>Статус выплаты</th>
+                        <th>Статус</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -75,19 +62,15 @@
                             {% endif %}
                         </td>
                         <td>{{ l.duration_hours|hours }}</td>
-                        <td class="text-right text-mono"><b>{{ l.tutor_earned_rub|format_number }} ₽</b></td>
                         <td>
-                            {% set status_label = status_map.get(l.payout_status, l.payout_status) %}
-                            {% if l.payout_status == 'PENDING' %}
-                                <span class="payout-status payout-status--pending">{{ status_label }}</span>
-                            {% elif l.payout_status == 'FROZEN' %}
-                                <span class="payout-status payout-status--frozen"><i class="bi bi-snow2"></i> {{ status_label }}</span>
-                            {% elif l.payout_status == 'AVAILABLE' %}
-                                <span class="payout-status payout-status--available">{{ status_label }}</span>
-                            {% elif l.payout_status == 'PAID' %}
-                                <span class="payout-status payout-status--paid">{{ status_label }}</span>
+                            {% if l.payout_status == 'PAID' %}
+                                <span class="payout-status payout-status--paid">Выплачено</span>
+                            {% elif l.weekly_task_id %}
+                                <span class="payout-status payout-status--available">Задание</span>
+                            {% elif l.is_paid %}
+                                <span class="payout-status payout-status--frozen">Оплачен клиентом</span>
                             {% else %}
-                                <span class="payout-status">{{ status_label }}</span>
+                                <span class="payout-status payout-status--pending">Проведён</span>
                             {% endif %}
                         </td>
                     </tr>
@@ -105,71 +88,4 @@
     </div>
 
 </div>
-
-{# Модалка вывода средств #}
-<div id="withdrawModal" class="modal-overlay" style="display:none;">
-    <div class="modal" style="max-width:440px;">
-        <div class="modal-header">
-            <h3><i class="bi bi-cash-coin"></i> Вывод средств</h3>
-            <button onclick="closeWithdrawModal()" class="modal-close">✕</button>
-        </div>
-        <div class="modal-body">
-            <div class="withdraw-modal__card">
-                <i class="bi bi-cash-stack"></i>
-                <div class="withdraw-modal__label">Доступно к выводу</div>
-                <div class="withdraw-modal__amount" id="withdrawAvailable">0 ₽</div>
-            </div>
-
-            <div class="withdraw-modal__hint">
-                <i class="bi bi-info-circle-fill"></i>
-                Средства поступят на карту самозанятого в течение 1 рабочего дня.
-            </div>
-
-            <button class="btn btn-primary" style="width:100%;" onclick="confirmWithdraw()">
-                <i class="bi bi-check2-circle"></i> Подтвердить вывод
-            </button>
-        </div>
-    </div>
-</div>
-
-<script>
-window.withdrawFunds = function(amount) {
-    if (!amount) return;
-    document.getElementById('withdrawAvailable').textContent =
-        amount.toLocaleString('ru-RU') + ' ₽';
-    document.getElementById('withdrawModal').style.display = 'flex';
-};
-
-window.closeWithdrawModal = function() {
-    document.getElementById('withdrawModal').style.display = 'none';
-};
-
-window.confirmWithdraw = async function() {
-    try {
-        const res = await fetch('/api/wallet/tutor/withdraw', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content
-            },
-            body: JSON.stringify({})
-        });
-        const data = await res.json();
-        if (data.success) {
-            location.reload();
-        } else {
-            alert('Ошибка: ' + (data.error || 'Неизвестная ошибка'));
-        }
-    } catch (e) {
-        alert('Ошибка сети: ' + e.message);
-    }
-};
-
-// Закрытие модалки по клику на фон
-document.addEventListener('click', function(e) {
-    if (e.target.id === 'withdrawModal') {
-        closeWithdrawModal();
-    }
-});
-</script>
 {% endblock %}

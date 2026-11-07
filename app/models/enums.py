@@ -130,3 +130,11 @@ class TochkaPaymentStatus(str, Enum):
     PAID = "PAID"
     FAILED = "FAILED"
     EXPIRED = "EXPIRED"
+
+
+class InvoiceStatus(str, Enum):
+    """Статус счёта клиенту."""
+    CREATED = "CREATED"
+    PAID = "PAID"
+    EXPIRED = "EXPIRED"
+    REISSUED = "REISSUED"

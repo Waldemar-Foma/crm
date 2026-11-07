@@ -273,19 +273,20 @@ def get_student_debt(student_id):
     if not has_relation:
         return jsonify({'error': 'Этот ученик не ваш'}), 403
 
-    debt = BalanceService.get_student_debt(
+    subjects = BalanceService.billable_subjects(
         student_id=student_id,
         tutor_id=current_user.id,
     )
     pending = BalanceService.get_pending_invoice(student_id)
+    total_hours = round(sum(row['hours'] for row in subjects), 2)
 
     return jsonify({
         'success': True,
-        'debt': debt,
+        'subjects': subjects,
+        'total_hours': total_hours,
         'has_pending_invoice': pending is not None,
         'pending_invoice': {
             'transaction_id': pending.id,
-            'amount': float(pending.amount),
             'payment_link': pending.payment_link,
             'expires_at': pending.expires_at.isoformat()
                 if pending.expires_at else None,
@@ -310,6 +311,7 @@ def create_invoice_for_student():
     data = request.get_json() or {}
     student_id = data.get('student_id')
     force_new = bool(data.get('force_new', False))
+    items = data.get('items') or []
 
     if not student_id:
         return jsonify({'error': 'Укажите student_id'}), 400
@@ -323,11 +325,19 @@ def create_invoice_for_student():
         return jsonify({'error': 'Этот ученик не ваш'}), 403
 
     try:
-        result = TochkaService.create_invoice_for_student(
-            student_id=student_id,
-            tutor_id=current_user.id,
-            force_new=force_new,
-        )
+        if items:
+            result = TochkaService.create_invoice_from_hours(
+                student_id=student_id,
+                tutor_id=current_user.id,
+                items=items,
+                force_new=force_new,
+            )
+        else:
+            result = TochkaService.create_invoice_for_student(
+                student_id=student_id,
+                tutor_id=current_user.id,
+                force_new=force_new,
+            )
         db.session.commit()
     except ValueError as e:
         db.session.rollback()
@@ -340,9 +350,10 @@ def create_invoice_for_student():
         'transaction_id': result['transaction_id'],
         'payment_id': result['payment_id'],
         'payment_link': result['payment_link'],
-        'amount': result['amount'],
+        'hours': result.get('hours'),
+        'lines': result.get('lines'),
         'expires_at': result['expires_at'],
-        'debt': result['debt'],
+        'sandbox': result.get('sandbox', False),
     }), 201
 
 
@@ -453,6 +464,48 @@ def simulate_payment():
         'success': True,
         'result': result,
     })
+
+
+# ============================================================
+# ДИРЕКТОР: задания и выплаты
+# ============================================================
+
+@wallet_api_bp.route('/director/payouts', methods=['GET'])
+@login_required
+def director_payouts():
+    if current_user.role != Role.DIRECTOR.value:
+        return jsonify({'error': 'Доступ только для руководителя'}), 403
+    return jsonify({'success': True, **ConsoleService.payout_readiness()})
+
+
+@wallet_api_bp.route('/director/issue-tasks', methods=['POST'])
+@api_protected
+def director_issue_tasks():
+    if current_user.role != Role.DIRECTOR.value:
+        return jsonify({'error': 'Доступ только для руководителя'}), 403
+    try:
+        result = ConsoleService.issue_tasks_for_paid_hours(current_user.id)
+    except ValueError as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 400
+    return jsonify({'success': True, **result})
+
+
+@wallet_api_bp.route('/director/pay-tutors', methods=['POST'])
+@api_protected
+def director_pay_tutors():
+    if current_user.role != Role.DIRECTOR.value:
+        return jsonify({'error': 'Доступ только для руководителя'}), 403
+    data = request.get_json() or {}
+    reason = data.get('reason') or (
+        'Выплата репетиторам за уже проведённые и оплаченные клиентами часы'
+    )
+    try:
+        result = ConsoleService.pay_issued_tasks(current_user.id, reason)
+    except ValueError as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 400
+    return jsonify({'success': True, **result})
 
 
 # ============================================================

@@ -175,15 +175,27 @@ class ConsoleApiClient:
         title: str,
         since_date: str,
         upto_date: str,
-        price: int,
+        price: int = None,
         estimated_amount: int,
         unit: str = 'час',
         remote_work: bool = True,
+        duties: list = None,
+        quantity: int = None,
+        company_comment: str = None,
     ) -> dict:
         """
         POST /bus/alpha/workflow/platform/tasks
         Создаёт задание (черновик). Возвращает ответ API (dict с 'id').
         """
+        if not duties:
+            duty = {
+                'title': title,
+                'unit': unit,
+                'price': int(price or 0),
+            }
+            if quantity:
+                duty['quantity'] = int(quantity)
+            duties = [duty]
         payload = {
             'title': title,
             'remote_work': remote_work,
@@ -192,15 +204,10 @@ class ConsoleApiClient:
             'payment_type': 'postpay',
             'contractor_ids': [str(contractor_id)],
             'estimated_amount': int(estimated_amount),
-            'duties': [
-                {
-                    'title': title,
-                    'unit': unit,
-                    'price': int(price),
-                    # quantity НЕ передаём — используем estimated_amount
-                }
-            ],
+            'duties': duties,
         }
+        if company_comment:
+            payload['company_comment'] = company_comment[:500]
         return self._request(
             'POST',
             f'{self.base_tasks}/workflow/platform/tasks',

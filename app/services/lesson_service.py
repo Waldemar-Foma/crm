@@ -119,7 +119,12 @@ class LessonService:
             lesson.curriculum_plan = curriculum_plan
 
         # Начисляем репетитору (если урок проведён и не пробный)
-        if outcome in [LessonOutcome.CONDUCTED.value, LessonOutcome.CHARGED.value]:
+        paid_outcomes = [
+            LessonOutcome.CONDUCTED.value,
+            LessonOutcome.CHARGED.value,
+            LessonOutcome.CUSTOM.value,
+        ]
+        if outcome in paid_outcomes:
             if not lesson.is_trial and lesson.student_subject:
                 ss = lesson.student_subject
                 earned = int(
@@ -128,6 +133,9 @@ class LessonService:
                 lesson.tutor_earned_rub = earned
 
         db.session.flush()
+        if outcome in paid_outcomes and not lesson.is_trial:
+            from app.services.balance_service import BalanceService
+            BalanceService.consume_prepaid_on_close(lesson)
         return lesson
 
     # ============================================================
@@ -146,6 +154,9 @@ class LessonService:
         if not lesson.outcome:
             raise ValueError('Занятие не закрыто')
 
+        if lesson.payout_status == PayoutStatus.PAID.value:
+            raise ValueError('Час уже выплачен репетитору, откат через Консоль невозможен')
+
         if user.role not in [Role.DIRECTOR.value, Role.MANAGER.value]:
             raise PermissionError('Только директор/менеджер может откатывать')
 
@@ -158,12 +169,18 @@ class LessonService:
         lesson.outcome = None
         lesson.tutor_earned_rub = 0
 
-        # Списываем с заморозки репетитора
-        if old_earned and old_earned > 0:
-            wallet = lesson.tutor.tutor_wallet
-            if wallet and wallet.frozen_balance >= old_earned:
-                wallet.frozen_balance -= old_earned
-                wallet.available_balance += old_earned  # возвращаем
+        # Оплаченный клиентом час возвращается предоплатой, из выплаты уходит
+        if lesson.is_paid and lesson.student_subject_id:
+            from app.services.balance_service import BalanceService
+            if old_earned and old_earned > 0:
+                wallet = lesson.tutor.tutor_wallet
+                if wallet:
+                    wallet.frozen_balance = max(0, int(wallet.frozen_balance or 0) - int(old_earned))
+            BalanceService.add_prepaid_hours(lesson.student_subject_id, lesson.duration_hours)
+            lesson.is_paid = False
+            lesson.paid_at = None
+            lesson.payout_status = PayoutStatus.PENDING.value
+            lesson.weekly_task_id = None
 
         # Аудит
         AuditService.log_rollback_lesson(

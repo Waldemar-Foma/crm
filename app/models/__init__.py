@@ -27,6 +27,8 @@ from app.models.tutor_wallet import TutorWallet
 from app.models.tochka_transaction import TochkaTransaction
 from app.models.document_acceptance_log import DocumentAcceptanceLog
 from app.models.console_payout import ConsoleWeeklyTask, ConsolePayoutBatch
+from app.models.invoice import Invoice, InvoiceItem
+from app.models.subject_hours import SubjectHourBalance
 from app.models.audit_log import AuditLog
 from app.models.manager_code import ManagerInviteCode
 from app.models.tutor_subject import TutorSubject
@@ -51,6 +53,7 @@ __all__ = [
     'SystemSettings', 'FunnelDaily',
     'ChangeRequest', 'SupportTicket',
     'ClientWallet', 'TutorWallet', 'TochkaTransaction',
+    'Invoice', 'InvoiceItem', 'SubjectHourBalance',
     'DocumentAcceptanceLog',
     'ConsoleWeeklyTask', 'ConsolePayoutBatch',
     'AuditLog', 'ManagerInviteCode', 'TutorSubject',

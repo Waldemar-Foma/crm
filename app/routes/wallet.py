@@ -93,18 +93,35 @@ def index():
 
         # Статусы для отображения
         status_map = {
-            PayoutStatus.PENDING.value: 'Ожидает',
-            PayoutStatus.FROZEN.value: 'В заморозке',
-            PayoutStatus.AVAILABLE.value: 'Готово к выводу',
+            PayoutStatus.PENDING.value: 'Проведён',
+            PayoutStatus.FROZEN.value: 'Оплачен клиентом',
+            PayoutStatus.AVAILABLE.value: 'Задание',
             PayoutStatus.PAID.value: 'Выплачено',
         }
+        hour_counts = {
+            'conducted': 0.0,
+            'paid': 0.0,
+            'task': 0.0,
+            'withdrawn': 0.0,
+        }
+        for lesson in earnings:
+            hours = float(lesson.duration_hours or 0)
+            if lesson.payout_status == PayoutStatus.PAID.value:
+                hour_counts['withdrawn'] += hours
+            elif lesson.weekly_task_id:
+                hour_counts['task'] += hours
+            elif lesson.is_paid:
+                hour_counts['paid'] += hours
+            else:
+                hour_counts['conducted'] += hours
 
         return render_template(
             'wallet/tutor.html',
-            title='Мой доход',
+            title='Мои часы',
             wallet=wallet,
             earnings=earnings,
-            status_map=status_map
+            status_map=status_map,
+            hour_counts=hour_counts,
         )
 
     # ============================================================
@@ -134,9 +151,15 @@ def index():
         if role == Role.DIRECTOR.value:
             managers = User.query.filter_by(role=Role.MANAGER.value, is_active=True).all()
 
+        payout = None
+        if role == Role.DIRECTOR.value:
+            from app.services.console_service import ConsoleService
+            payout = ConsoleService.payout_readiness()
+
         return render_template(
             'wallet/index.html',
             title='Кошельки',
+            payout=payout,
             client_wallets=client_wallets,
             total_client_balance=total_client_balance,
             tutor_wallets=tutor_wallets,

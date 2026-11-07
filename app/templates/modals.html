@@ -285,6 +285,9 @@
 
         <!-- СОСТОЯНИЕ 1: превью долга + кнопка "Создать и отправить" -->
         <div class="pkm-modal-body" id="invoiceStepPreview">
+            <p style="font-size:13px; color:var(--text-muted); margin-top:0;">
+                Вы видите только часы. Сумму по ценам менеджера посчитает система, клиент увидит её по ссылке.
+            </p>
             <div id="invoiceDebtInfo">
                 <div style="text-align:center; padding:20px; color:var(--text-muted);">
                     <i class="bi bi-arrow-repeat" style="font-size:24px; animation:spin 1s linear infinite;"></i>
@@ -323,8 +326,8 @@
 
             <div style="display:flex; gap:8px; margin-top:8px;">
                 <div style="flex:1;">
-                    <label style="font-size:13px; color:var(--text-muted);">Сумма</label>
-                    <div style="font-size:20px; font-weight:700;" id="invoiceAmount">—</div>
+                    <label style="font-size:13px; color:var(--text-muted);">Часы в счёте</label>
+                    <div style="font-size:20px; font-weight:700;" id="invoiceHours">—</div>
                 </div>
                 <div style="flex:1;">
                     <label style="font-size:13px; color:var(--text-muted);">Действует до</label>
@@ -353,7 +356,7 @@
                 <i class="bi bi-x-circle"></i> Закрыть
             </button>
             <button type="button" class="btn btn-primary" id="invoiceCreateBtn" onclick="window.InvoiceModal.createAndSend()">
-                <i class="bi bi-send"></i> Создать и отправить
+                <i class="bi bi-link-45deg"></i> Сформировать ссылку
             </button>
         </div>
     </div>

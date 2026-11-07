@@ -15,7 +15,14 @@ class BalanceService:
     - ClientWallet (рублёвый баланс клиента)
     - TutorWallet (заморозка/доступно у репетитора)
     - StudentSubject (снимок ставки и цены)
+    - SubjectHourBalance (предоплаченные часы по предмету)
     """
+
+    PAID_OUTCOMES = (
+        LessonOutcome.CONDUCTED.value,
+        LessonOutcome.CHARGED.value,
+        LessonOutcome.CUSTOM.value,
+    )
 
     # ============================================================
     # Создание ClientWallet
@@ -205,10 +212,7 @@ class BalanceService:
             Lesson.student_id == student_id,
             Lesson.tutor_id == tutor_id,
             Lesson.is_paid == False,
-            Lesson.outcome.in_([
-                LessonOutcome.CONDUCTED.value,
-                LessonOutcome.CHARGED.value,
-            ]),
+            Lesson.outcome.in_(BalanceService.PAID_OUTCOMES),
             Lesson.is_rolled_back == False,
         ).order_by(Lesson.scheduled_at.asc()).all()
 
@@ -285,10 +289,7 @@ class BalanceService:
         query = Lesson.query.filter(
             Lesson.student_id == student_id,
             Lesson.is_paid == False,
-            Lesson.outcome.in_([
-                LessonOutcome.CONDUCTED.value,
-                LessonOutcome.CHARGED.value,
-            ]),
+            Lesson.outcome.in_(BalanceService.PAID_OUTCOMES),
             Lesson.is_rolled_back == False,
         )
         if tutor_id:
@@ -350,3 +351,206 @@ class BalanceService:
                 for tid, amt in tutor_credits.items()
             ],
         }
+
+    # ============================================================
+    # ЧАСЫ: долг, предоплата, погашение счёта
+    # ============================================================
+
+    @staticmethod
+    def _unpaid_lessons(student_id: int, tutor_id: int = None, student_subject_id: int = None):
+        from app.models import Lesson
+
+        query = Lesson.query.filter(
+            Lesson.student_id == student_id,
+            Lesson.is_paid == False,
+            Lesson.is_trial == False,
+            Lesson.outcome.in_(BalanceService.PAID_OUTCOMES),
+            Lesson.is_rolled_back == False,
+        )
+        if tutor_id:
+            query = query.filter(Lesson.tutor_id == tutor_id)
+        if student_subject_id:
+            query = query.filter(Lesson.student_subject_id == student_subject_id)
+        return query.order_by(Lesson.scheduled_at.asc()).all()
+
+    @staticmethod
+    def billable_subjects(student_id: int, tutor_id: int) -> list:
+        """Часы к оплате по предметам. Без рублей — это видит репетитор."""
+        grouped = {}
+        for lesson in BalanceService._unpaid_lessons(student_id, tutor_id):
+            ss = lesson.student_subject
+            if not ss:
+                continue
+            bucket = grouped.setdefault(ss.id, {
+                'student_subject_id': ss.id,
+                'subject': ss.subject.full_name if ss.subject else 'Предмет',
+                'hours': 0.0,
+            })
+            bucket['hours'] = round(bucket['hours'] + float(lesson.duration_hours), 2)
+        subjects = list(grouped.values())
+        return subjects
+
+    @staticmethod
+    def quote_hours(student_id: int, tutor_id: int, items: list) -> dict:
+        """
+        Считает сумму счёта по часам, которые выбрал репетитор.
+        Часы больше уже проведённого долга — предоплата будущих занятий.
+        """
+        from app.models import StudentSubject
+
+        if not items:
+            raise ValueError('Выберите часы хотя бы по одному предмету')
+
+        lines = []
+        total_hours = Decimal('0')
+        total_amount = 0
+        for raw in items:
+            ss_id = int(raw.get('student_subject_id') or 0)
+            hours = Decimal(str(raw.get('hours') or 0))
+            if hours <= 0:
+                continue
+            ss = StudentSubject.query.get(ss_id)
+            if not ss or ss.student_id != student_id or ss.tutor_id != tutor_id or not ss.is_active:
+                raise ValueError('Предмет не относится к этому ученику и репетитору')
+            amount = int(round(hours * Decimal(ss.client_price)))
+            if amount <= 0:
+                raise ValueError('Сумма позиции должна быть больше нуля')
+            subject_name = ss.subject.full_name if ss.subject else 'Занятие'
+            lines.append({
+                'student_subject_id': ss.id,
+                'subject': subject_name,
+                'hours': float(hours),
+                'price_per_hour': int(ss.client_price),
+                'tutor_rate': int(ss.tutor_rate_snapshot),
+                'amount': amount,
+            })
+            total_hours += hours
+            total_amount += amount
+
+        if not lines:
+            raise ValueError('Укажите количество часов больше нуля')
+        if total_amount < 1:
+            raise ValueError('Сумма счёта должна быть больше нуля')
+
+        return {
+            'lines': lines,
+            'total_hours': float(total_hours),
+            'total_amount': total_amount,
+        }
+
+    @staticmethod
+    def mark_lesson_client_paid(lesson) -> int:
+        """Помечает занятие оплаченным клиентом и замораживает начисление репетитору."""
+        if lesson.is_paid or lesson.is_trial or lesson.is_rolled_back:
+            return 0
+        ss = lesson.student_subject
+        if not ss:
+            return 0
+        earned = int(round(
+            Decimal(str(ss.tutor_rate_snapshot)) * Decimal(str(lesson.duration_hours))
+        ))
+        lesson.tutor_earned_rub = earned
+        lesson.is_paid = True
+        lesson.paid_at = datetime.utcnow()
+        lesson.payout_status = PayoutStatus.FROZEN.value
+        if earned > 0:
+            wallet = BalanceService.create_tutor_wallet(lesson.tutor_id)
+            wallet.frozen_balance = (wallet.frozen_balance or 0) + earned
+        return earned
+
+    @staticmethod
+    def add_prepaid_hours(student_subject_id: int, hours) -> None:
+        from app.models.subject_hours import SubjectHourBalance
+
+        hours = Decimal(str(hours))
+        if hours <= 0:
+            return
+        row = SubjectHourBalance.query.filter_by(
+            student_subject_id=student_subject_id
+        ).first()
+        if not row:
+            row = SubjectHourBalance(
+                student_subject_id=student_subject_id,
+                prepaid_hours=Decimal('0'),
+            )
+            db.session.add(row)
+        row.prepaid_hours = Decimal(str(row.prepaid_hours or 0)) + hours
+        db.session.flush()
+
+    @staticmethod
+    def consume_prepaid_on_close(lesson) -> bool:
+        """Если по предмету есть предоплата, закрытый час сразу становится оплаченным."""
+        from app.models.subject_hours import SubjectHourBalance
+
+        if lesson.is_trial or lesson.is_paid or not lesson.student_subject_id:
+            return False
+        if lesson.outcome not in BalanceService.PAID_OUTCOMES:
+            return False
+        row = SubjectHourBalance.query.filter_by(
+            student_subject_id=lesson.student_subject_id
+        ).first()
+        if not row:
+            return False
+        duration = Decimal(str(lesson.duration_hours or 0))
+        prepaid = Decimal(str(row.prepaid_hours or 0))
+        if prepaid + Decimal('0.001') < duration:
+            return False
+        row.prepaid_hours = prepaid - duration
+        BalanceService.mark_lesson_client_paid(lesson)
+        db.session.flush()
+        return True
+
+    @staticmethod
+    def settle_invoice_lines(student_id: int, lines: list) -> dict:
+        """
+        Гасит проведённые часы по строкам счёта.
+        Остаток часов кладёт в предоплату предмета.
+        """
+        lessons_paid = 0
+        tutor_credits = {}
+        prepaid = []
+
+        for line in lines:
+            ss_id = int(line['student_subject_id'])
+            hours_left = Decimal(str(line['hours']))
+            lessons = BalanceService._unpaid_lessons(
+                student_id, student_subject_id=ss_id
+            )
+            for lesson in lessons:
+                duration = Decimal(str(lesson.duration_hours or 0))
+                if hours_left + Decimal('0.001') < duration:
+                    break
+                earned = BalanceService.mark_lesson_client_paid(lesson)
+                hours_left -= duration
+                lessons_paid += 1
+                if earned:
+                    tutor_credits[lesson.tutor_id] = tutor_credits.get(lesson.tutor_id, 0) + earned
+            if hours_left > Decimal('0.001'):
+                BalanceService.add_prepaid_hours(ss_id, hours_left)
+                prepaid.append({
+                    'student_subject_id': ss_id,
+                    'hours': float(hours_left),
+                })
+
+        db.session.flush()
+        return {
+            'lessons_paid': lessons_paid,
+            'tutor_credits': [
+                {'tutor_id': tid, 'amount': amt}
+                for tid, amt in tutor_credits.items()
+            ],
+            'prepaid': prepaid,
+        }
+
+    @staticmethod
+    def activate_student_on_first_payment(student_id: int) -> bool:
+        student = Student.query.get(student_id)
+        if not student:
+            return False
+        if student.status == StudentStatus.NEW.value:
+            student.status = StudentStatus.ACTIVE.value
+            if not student.activated_at:
+                student.activated_at = datetime.utcnow()
+            db.session.flush()
+            return True
+        return False

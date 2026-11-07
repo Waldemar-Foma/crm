@@ -113,10 +113,12 @@ const InvoicesAPI = {
     async getDebt(studentId) {
         return apiFetch(`/api/wallet/tutor/debt/${studentId}`);
     },
-    async create(studentId, forceNew = false) {
+    async create(studentId, forceNew = false, items = null) {
+        const body = { student_id: studentId, force_new: forceNew };
+        if (items) body.items = items;
         return apiFetch('/api/wallet/tutor/create-invoice', {
             method: 'POST',
-            body: JSON.stringify({ student_id: studentId, force_new: forceNew })
+            body: JSON.stringify(body)
         });
     },
     async send(studentId, transactionId) {

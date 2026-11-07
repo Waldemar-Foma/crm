@@ -82,63 +82,59 @@
     }
 
     function renderDebt(data) {
-        var debt = data.debt || { amount: 0, lessons: [], lessons_count: 0 };
+        var subjects = data.subjects || [];
+        state.subjects = subjects;
 
-        if (debt.amount <= 0) {
+        if (!subjects.length) {
             document.getElementById('invoiceDebtInfo').innerHTML =
                 '<div style="text-align:center; padding:20px; color:var(--success);">' +
                     '<i class="bi bi-check-circle-fill" style="font-size:32px;"></i>' +
-                    '<p style="margin-top:8px; font-weight:600;">Задолженности нет</p>' +
-                    '<p style="font-size:13px; color:var(--text-muted);">У ученика нет неоплаченных занятий</p>' +
+                    '<p style="margin-top:8px; font-weight:600;">Неоплаченных часов нет</p>' +
+                    '<p style="font-size:13px; color:var(--text-muted);">Можно выставить предоплату: укажите будущие часы, если они появятся в списке предметов карточки</p>' +
                 '</div>';
             document.getElementById('invoiceCreateBtn').disabled = true;
             return;
         }
 
         document.getElementById('invoiceCreateBtn').disabled = false;
-
-        var lessonsHtml = (debt.lessons || []).map(function (l) {
-            return '<div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border-light, #F0F1F3); font-size:13px;">' +
-                '<div>' +
-                    '<div style="font-weight:600;">' + l.date + ' · ' + l.subject + '</div>' +
-                    '<div style="color:var(--text-muted); font-size:12px;">' + l.hours + ' ч × ' + formatMoney(l.client_price) + '</div>' +
-                '</div>' +
-                '<div style="font-weight:600; white-space:nowrap;">' + formatMoney(l.amount) + '</div>' +
-            '</div>';
+        var rows = subjects.map(function (s) {
+            return '<label style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid var(--border-light, #F0F1F3);">' +
+                '<span style="font-weight:600;">' + s.subject + '</span>' +
+                '<span style="display:flex; align-items:center; gap:6px;">' +
+                    '<input type="number" min="0" step="0.5" class="form-control invoice-hours" ' +
+                        'data-subject-id="' + s.student_subject_id + '" value="' + s.hours + '" style="width:90px;">' +
+                    '<span style="color:var(--text-muted);">ч</span>' +
+                '</span>' +
+            '</label>';
         }).join('');
 
         document.getElementById('invoiceDebtInfo').innerHTML =
-            '<div style="background:var(--gray-50, #F9FAFB); border-radius:8px; padding:16px;">' +
-                '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
-                    '<span style="font-size:13px; color:var(--text-muted);">Задолженность</span>' +
-                    '<span style="font-size:22px; font-weight:700; color:var(--danger, #DC2626);">' +
-                        formatMoney(debt.amount) +
-                    '</span>' +
-                '</div>' +
-                '<div style="font-size:13px; color:var(--text-muted);">' +
-                    'Неоплаченных занятий: <b>' + debt.lessons_count + '</b>' +
-                '</div>' +
-            '</div>' +
-            (lessonsHtml ? '<div style="margin-top:12px;">' + lessonsHtml + '</div>' : '');
+            '<div style="font-size:13px; color:var(--text-muted); margin-bottom:8px;">Проведено и не оплачено: <b>' +
+                (data.total_hours || 0) + ' ч</b>. Можно уменьшить или увеличить часы.</div>' + rows;
 
-        // Есть ли живая PENDING-транзакция
+        var warn = document.getElementById('invoicePendingWarning');
         if (data.has_pending_invoice) {
-            var p = data.pending_invoice;
-            var warn = document.getElementById('invoicePendingWarning');
-            var text = document.getElementById('invoicePendingWarningText');
-            var sameAmount = Math.round(p.amount) === Math.round(debt.amount);
-
-            if (sameAmount) {
-                text.textContent = 'У ученика уже есть активный счёт на эту сумму. Будет использован он же.';
-            } else {
-                text.textContent = 'Задолженность изменилась: старая ссылка на ' +
-                    formatMoney(p.amount) + ', новая — на ' + formatMoney(debt.amount) +
-                    '. Старая будет аннулирована.';
-            }
+            document.getElementById('invoicePendingWarningText').textContent =
+                'У ученика уже есть активная ссылка. Новая заменит её, если состав часов другой.';
             warn.style.display = 'block';
         } else {
-            document.getElementById('invoicePendingWarning').style.display = 'none';
+            warn.style.display = 'none';
         }
+    }
+
+    function selectedItems() {
+        var inputs = document.querySelectorAll('#invoiceDebtInfo .invoice-hours');
+        var items = [];
+        inputs.forEach(function (input) {
+            var hours = parseFloat(input.value);
+            if (hours > 0) {
+                items.push({
+                    student_subject_id: parseInt(input.getAttribute('data-subject-id'), 10),
+                    hours: hours
+                });
+            }
+        });
+        return items;
     }
 
     function createAndSend() {
@@ -148,22 +144,20 @@
         btn.disabled = true;
         btn.innerHTML = '<i class="bi bi-arrow-repeat" style="animation:spin 1s linear infinite;"></i> Создание...';
 
-        InvoicesAPI.create(state.studentId, false)
+        var items = selectedItems();
+        if (!items.length) {
+            showToast('Укажите часы хотя бы по одному предмету', 'danger');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-link-45deg"></i> Сформировать ссылку';
+            return;
+        }
+        InvoicesAPI.create(state.studentId, false, items)
             .then(function (data) {
                 // Счёт создан. Теперь отправляем уведомление.
                 state.transactionId = data.transaction_id;
                 state.paymentLink = data.payment_link;
 
-                return InvoicesAPI.send(state.studentId, data.transaction_id)
-                    .then(function () {
-                        return data;
-                    })
-                    .catch(function (sendErr) {
-                        // Если отправка упала — всё равно показываем счёт,
-                        // но сообщаем, что уведомление не ушло.
-                        console.warn('send-invoice error:', sendErr);
-                        return Object.assign(data, { _sendFailed: true });
-                    });
+                return data;
             })
             .then(function (data) {
                 renderDone(data);
@@ -172,7 +166,7 @@
                 console.error('createAndSend error:', err);
                 showToast('Ошибка: ' + (err.message || 'Не удалось создать счёт'), 'danger');
                 btn.disabled = false;
-                btn.innerHTML = '<i class="bi bi-send"></i> Создать и отправить';
+                btn.innerHTML = '<i class="bi bi-link-45deg"></i> Сформировать ссылку';
             });
     }
 
@@ -182,7 +176,8 @@
         document.getElementById('invoiceCreateBtn').style.display = 'none';
 
         document.getElementById('invoicePaymentLink').value = data.payment_link || '';
-        document.getElementById('invoiceAmount').textContent = formatMoney(data.amount);
+        var hoursBox = document.getElementById('invoiceHours');
+        if (hoursBox) hoursBox.textContent = (data.hours || 0) + ' ч';
 
         if (data.expires_at) {
             var d = new Date(data.expires_at);
@@ -193,18 +188,9 @@
             document.getElementById('invoiceExpires').textContent = '—';
         }
 
-        if (data._sendFailed) {
-            document.getElementById('invoiceDoneTitle').textContent = 'Счёт создан';
-            document.getElementById('invoiceDoneMessage').innerHTML =
-                '<span style="color:var(--warning-dark, #92400E);">' +
-                    '<i class="bi bi-exclamation-triangle-fill"></i> ' +
-                    'Уведомление не отправилось, но ссылка активна.' +
-                '</span>';
-        } else {
-            document.getElementById('invoiceDoneTitle').textContent = 'Счёт создан и отправлен';
-            document.getElementById('invoiceDoneMessage').textContent =
-                'Ученик получил уведомление со ссылкой на оплату.';
-        }
+        document.getElementById('invoiceDoneTitle').textContent = 'Ссылка готова';
+        document.getElementById('invoiceDoneMessage').textContent =
+            'Скопируйте ссылку и отправьте её клиенту в своём мессенджере.';
 
         // Показываем блок песочницы (если бэкенд в sandbox-режиме)
         var sandboxBlock = document.getElementById('invoiceSandboxBlock');
@@ -244,9 +230,7 @@
                 showToast('Оплата симулирована!', 'success');
 
                 var r = data.result || {};
-                var msg = 'Уроков погашено: ' + (r.lessons_paid || 0) +
-                    ', списано: ' + formatMoney(r.total_spent || 0) +
-                    ', остаток: ' + formatMoney(r.remaining_balance || 0);
+                var msg = 'Часов погашено занятиями: ' + (r.lessons_paid || 0);
 
                 document.getElementById('invoiceDoneMessage').innerHTML =
                     '<span style="color:var(--success);"><i class="bi bi-check-circle-fill"></i> ' +

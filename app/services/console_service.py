@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import logging
+import uuid
 from datetime import date, datetime, timedelta
 from typing import Optional
 
@@ -705,6 +706,329 @@ class ConsoleService:
     # ============================================================
     # 7. Ручной вывод — отключён
     # ============================================================
+
+    # ============================================================
+    # 8. Выдача заданий только на оплаченные часы (кнопка руководителя)
+    # ============================================================
+
+    @staticmethod
+    def _client_or_mock():
+        """Без токена работаем локально: Консоль в этом контуре недоступна."""
+        from flask import current_app
+        token = current_app.config.get('CONSOLE_API_TOKEN') or ''
+        if not token:
+            return None
+        return ConsoleApiClient()
+
+    @staticmethod
+    def payout_readiness() -> dict:
+        """Сводка для кабинета руководителя: что выдать и что уже в задании."""
+        from collections import defaultdict
+        from app.services.balance_service import BalanceService
+
+        lessons = Lesson.query.filter(
+            Lesson.is_paid == True,
+            Lesson.is_trial == False,
+            Lesson.is_rolled_back == False,
+            Lesson.weekly_task_id.is_(None),
+            Lesson.payout_status == PayoutStatus.FROZEN.value,
+            Lesson.outcome.in_(BalanceService.PAID_OUTCOMES),
+        ).all()
+
+        grouped = defaultdict(lambda: {'hours': 0.0, 'amount': 0, 'lessons': 0, 'subjects': set()})
+        for lesson in lessons:
+            bucket = grouped[lesson.tutor_id]
+            bucket['hours'] += float(lesson.duration_hours or 0)
+            bucket['amount'] += int(lesson.tutor_earned_rub or 0)
+            bucket['lessons'] += 1
+            if lesson.student_subject and lesson.student_subject.subject:
+                bucket['subjects'].add(lesson.student_subject.subject.full_name)
+
+        rows = []
+        for tutor_id, bucket in grouped.items():
+            tutor = User.query.get(tutor_id)
+            rows.append({
+                'tutor_id': tutor_id,
+                'tutor_name': tutor.full_name if tutor else f'#{tutor_id}',
+                'hours': round(bucket['hours'], 2),
+                'amount': bucket['amount'],
+                'lessons': bucket['lessons'],
+                'subjects': ', '.join(sorted(bucket['subjects'])) or '—',
+                'state': 'к выдаче',
+            })
+
+        open_tasks = ConsoleWeeklyTask.query.filter(
+            ConsoleWeeklyTask.status.notin_([
+                ConsoleTaskStatus.PAID.value,
+                ConsoleTaskStatus.CANCELLED.value,
+            ])
+        ).all()
+        waiting = []
+        for task in open_tasks:
+            tutor = User.query.get(task.tutor_id)
+            waiting.append({
+                'task_id': task.id,
+                'tutor_name': tutor.full_name if tutor else f'#{task.tutor_id}',
+                'hours': task.conducted_lessons_count,
+                'amount': task.total_payout_amount,
+                'status': task.status,
+                'console_task_id': task.reserve_task_id,
+            })
+
+        return {
+            'to_issue': rows,
+            'to_issue_amount': sum(r['amount'] for r in rows),
+            'to_issue_hours': round(sum(r['hours'] for r in rows), 2),
+            'waiting_payment': waiting,
+            'waiting_amount': sum(w['amount'] for w in waiting),
+        }
+
+    @staticmethod
+    def issue_tasks_for_paid_hours(director_id: int) -> dict:
+        """
+        Задания только по часам «проведён и оплачен клиентом».
+
+        Консоль не принимает задание задним числом: период задания — со следующего
+        дня. В комментарии и в CRM-неделе зафиксированы уже проведённые занятия.
+        """
+        from collections import defaultdict
+        from app.services.balance_service import BalanceService
+
+        client = ConsoleService._client_or_mock()
+        lessons = Lesson.query.filter(
+            Lesson.is_paid == True,
+            Lesson.is_trial == False,
+            Lesson.is_rolled_back == False,
+            Lesson.weekly_task_id.is_(None),
+            Lesson.payout_status == PayoutStatus.FROZEN.value,
+            Lesson.outcome.in_(BalanceService.PAID_OUTCOMES),
+        ).order_by(Lesson.scheduled_at.asc()).all()
+
+        by_tutor = defaultdict(list)
+        for lesson in lessons:
+            by_tutor[lesson.tutor_id].append(lesson)
+
+        created = []
+        skipped = []
+        period_start = date.today() + timedelta(days=1)
+        period_end = period_start + timedelta(days=1)
+
+        for tutor_id, tutor_lessons in by_tutor.items():
+            tutor = User.query.get(tutor_id)
+            amount = sum(int(l.tutor_earned_rub or 0) for l in tutor_lessons)
+            hours = sum(float(l.duration_hours or 0) for l in tutor_lessons)
+            if amount < 100:
+                skipped.append({
+                    'tutor_id': tutor_id,
+                    'reason': f'Сумма {amount} ₽ меньше минимума Консоли 100 ₽',
+                })
+                continue
+
+            duties_map = defaultdict(lambda: {'hours': 0.0, 'names': set()})
+            for lesson in tutor_lessons:
+                ss = lesson.student_subject
+                rate = int(ss.tutor_rate_snapshot) if ss else int(tutor.hourly_rate or 0)
+                name = ss.subject.full_name if ss and ss.subject else 'занятие'
+                duties_map[rate]['hours'] += float(lesson.duration_hours or 0)
+                duties_map[rate]['names'].add(name)
+
+            duties = []
+            for rate, info in list(duties_map.items())[:4]:
+                qty = max(1, int(round(info['hours'])))
+                subjects = ', '.join(sorted(info['names']))
+                duties.append({
+                    'title': f'Услуга по проведению индивидуальных онлайн-занятий ({subjects})',
+                    'unit': 'час',
+                    'price': int(rate),
+                    'quantity': qty,
+                })
+
+            week_dates = [l.scheduled_at.date() for l in tutor_lessons if l.scheduled_at]
+            week_start = min(week_dates) - timedelta(days=min(week_dates).weekday()) if week_dates else date.today()
+            week_end = week_start + timedelta(days=6)
+            comment = (
+                f'Оплата уже проведённых и оплаченных клиентом занятий '
+                f'за неделю {week_start.isoformat()} — {week_end.isoformat()}. '
+                f'Часов: {hours:g}. Сумма исполнителю: {amount} ₽.'
+            )
+
+            if client is None:
+                task_id = f'mock-{tutor_id}-{week_start.isoformat()}-{uuid.uuid4().hex[:8]}'
+            else:
+                contractor_id = ConsoleService._get_contractor_id(client, tutor)
+                if not contractor_id:
+                    skipped.append({
+                        'tutor_id': tutor_id,
+                        'reason': 'Исполнитель не найден в Консоли или статус «Мой налог» не ok',
+                    })
+                    continue
+                try:
+                    resp = client.create_task(
+                        contractor_id=contractor_id,
+                        title='Услуга по проведению индивидуальных онлайн-занятий',
+                        since_date=period_start.isoformat(),
+                        upto_date=period_end.isoformat(),
+                        estimated_amount=amount,
+                        duties=duties,
+                        company_comment=comment,
+                    )
+                    client.submit_task(str(resp.get('id') or resp.get('task_id')))
+                except ConsoleApiError as e:
+                    skipped.append({'tutor_id': tutor_id, 'reason': str(e)})
+                    continue
+                task_id = str(resp.get('id') or resp.get('task_id') or '')
+
+            task = ConsoleWeeklyTask(
+                tutor_id=tutor_id,
+                week_start=week_start,
+                week_end=week_end,
+                status=ConsoleTaskStatus.CONFIRMED.value if client is None else ConsoleTaskStatus.RESERVED.value,
+                reserve_task_id=task_id,
+                conducted_lessons_count=len(tutor_lessons),
+                total_payout_amount=amount,
+            )
+            db.session.add(task)
+            db.session.flush()
+            for lesson in tutor_lessons:
+                lesson.weekly_task_id = task.id
+            created.append({
+                'tutor_id': tutor_id,
+                'tutor_name': tutor.full_name if tutor else '',
+                'task_id': task.id,
+                'console_task_id': task_id,
+                'hours': round(hours, 2),
+                'amount': amount,
+                'mock': client is None,
+            })
+
+        db.session.commit()
+        return {'created': created, 'skipped': skipped, 'mock': client is None}
+
+    @staticmethod
+    def pay_issued_tasks(director_id: int, reason: str) -> dict:
+        """
+        Кнопка «Выплатить репетиторам».
+        Сначала черновик перевода с расчётного счёта ИП на номинальный счёт,
+        затем оплата актов. Без токена Консоли статусы закрываются локально.
+        """
+        from app.services.tochka_service import TochkaService
+
+        if not reason or len(reason.strip()) < 30:
+            raise ValueError('Причина выплаты должна быть не менее 30 символов')
+
+        tasks = ConsoleWeeklyTask.query.filter(
+            ConsoleWeeklyTask.status.notin_([
+                ConsoleTaskStatus.PAID.value,
+                ConsoleTaskStatus.CANCELLED.value,
+            ])
+        ).all()
+        if not tasks:
+            raise ValueError('Нет заданий, готовых к выплате. Сначала выдайте задания.')
+
+        total = sum(int(t.total_payout_amount or 0) for t in tasks)
+        topup = {}
+        try:
+            topup = TochkaService.create_nominal_topup(
+                total,
+                purpose='Пополнение номинального счёта компании',
+            )
+        except ValueError as e:
+            topup = {'created': False, 'reason': str(e)}
+
+        client = ConsoleService._client_or_mock()
+        paid = []
+        errors = []
+
+        director = User.query.get(director_id)
+        batch = ConsolePayoutBatch(
+            director_id=director_id,
+            week_start=min(t.week_start for t in tasks),
+            week_end=max(t.week_end for t in tasks),
+            total_amount=total,
+            tutors_count=len({t.tutor_id for t in tasks}),
+            status=ConsoleBatchStatus.APPROVED.value,
+            approved_at=datetime.utcnow(),
+        )
+        db.session.add(batch)
+        db.session.flush()
+
+        for task in tasks:
+            task.batch_id = batch.id
+            if client is not None and task.reserve_task_id and not str(task.reserve_task_id).startswith('mock-'):
+                try:
+                    ConsoleService._finalize_and_pay_remote(client, task)
+                except (ConsoleApiError, ValueError) as e:
+                    errors.append({'task_id': task.id, 'error': str(e)})
+                    continue
+
+            ConsoleService._mark_task_paid(task)
+            paid.append({
+                'task_id': task.id,
+                'tutor_id': task.tutor_id,
+                'amount': task.total_payout_amount,
+            })
+
+        if paid:
+            batch.status = ConsoleBatchStatus.PAID.value
+        batch.console_batch_id = f'batch_{batch.id}'
+
+        AuditService.log_payout_batch_start(
+            user_id=director_id,
+            batch_id=batch.id,
+            reason=reason.strip(),
+            total_amount=sum(p['amount'] for p in paid),
+            tutors_count=len(paid),
+        )
+        db.session.commit()
+        return {
+            'batch_id': batch.id,
+            'paid': paid,
+            'errors': errors,
+            'total_paid': sum(p['amount'] for p in paid),
+            'nominal_topup': topup,
+            'mock': client is None,
+            'director': director.full_name if director else None,
+        }
+
+    @staticmethod
+    def _mark_task_paid(task: ConsoleWeeklyTask) -> None:
+        task.status = ConsoleTaskStatus.PAID.value
+        lessons = Lesson.query.filter_by(weekly_task_id=task.id).all()
+        for lesson in lessons:
+            if lesson.payout_status == PayoutStatus.PAID.value:
+                continue
+            earned = int(lesson.tutor_earned_rub or 0)
+            wallet = TutorWallet.query.filter_by(tutor_id=lesson.tutor_id).first()
+            if wallet and earned:
+                wallet.frozen_balance = max(0, int(wallet.frozen_balance or 0) - earned)
+                wallet.total_withdrawn = int(wallet.total_withdrawn or 0) + earned
+            lesson.payout_status = PayoutStatus.PAID.value
+
+    @staticmethod
+    def _finalize_and_pay_remote(client: ConsoleApiClient, task: ConsoleWeeklyTask) -> None:
+        details = client.get_task_details(task.reserve_task_id)
+        if details.get('contract_signing_status') not in (None, 'signed'):
+            if details.get('contract_signing_status') != 'signed':
+                raise ValueError(
+                    'Договор ещё не подписан обеими сторонами. '
+                    'Компания подписывает договор в кабинете Консоли.'
+                )
+        duties = details.get('duties') or []
+        if duties:
+            duty_id = str(duties[0].get('id') or '')
+            if duty_id:
+                client.update_duty_quantity(duty_id, quantity=max(1, task.conducted_lessons_count or 1))
+        client.accept_task(task.reserve_task_id)
+        act_resp = client.finalize_task(task.reserve_task_id, act_date=date.today().isoformat())
+        act_id = str(act_resp.get('id') or act_resp.get('act_id') or '')
+        items = act_resp.get('items') or act_resp.get('acts') or []
+        if items and not act_id:
+            act_id = str(items[0].get('id') or '')
+        if not act_id:
+            raise ValueError('Консоль не вернула id акта')
+        task.additional_task_id = f'act_{act_id}'
+        client.sign_act(act_id)
+        client.pay_act(act_id)
 
     @staticmethod
     def withdraw_tutor_funds(tutor_id: int, amount: int = None) -> dict:
