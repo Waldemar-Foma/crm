@@ -3,7 +3,7 @@
 {% block page_title %}Расписание{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/calendar-module.css') }}?v=9">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/calendar-module.css') }}?v=10">
 {% endblock %}
 
 {% block content %}
@@ -14,5 +14,5 @@
 <script>
 window.CAL_MODULE = {{ module|tojson }};
 </script>
-<script src="{{ url_for('static', filename='js/calendar-module.js') }}?v=9"></script>
+<script src="{{ url_for('static', filename='js/calendar-module.js') }}?v=10"></script>
 {% endblock %}

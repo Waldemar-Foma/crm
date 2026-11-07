@@ -40,6 +40,12 @@ class NotificationService:
             except Exception as e:
                 logger.error(f"Ошибка отправки внешней нотификации в Telegram (user_id={user_id}): {e}")
 
+        try:
+            from app.services.push_service import PushService
+            PushService.send(user_id, title, message, link)
+        except Exception as e:
+            logger.error(f"Ошибка Web Push (user_id={user_id}): {e}")
+
     @staticmethod
     def send(user_id, title, message, type='info', is_sticky=False, link=None):
         """Отправить уведомление пользователю (в БД и мессенджеры)"""

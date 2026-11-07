@@ -225,7 +225,8 @@
                         (u.parent_messenger ? fact('bi-chat', 'Messenger родителя', escapeHtml(u.parent_messenger)) : '') +
                     '</div>' +
                 '</div>' +
-            '</div>';
+            '</div>' +
+            (IS_STUDENT ? renderStudentChangeSection() : '');
     }
 
     // ============================================
@@ -279,6 +280,7 @@
                 '<div class="profile-grid">' +
                     '<div class="profile-section">' +
                         '<div class="profile-section-title"><i class="bi bi-gear-fill"></i> Настройки</div>' +
+                        '<div data-push-slot="profile"></div>' +
                         renderTelegramCard(t) +
                         renderMaxCard(m) +
                         '<div class="form-group" style="margin-top:16px;">' +
@@ -300,6 +302,7 @@
                     (IS_STUDENT ? renderStudentChangeSection() : renderInfoSection(s.profile || {})) +
                 '</div>' +
             '</form>';
+        if (window.PushNotifications) window.PushNotifications.fillSlots();
     }
 
     function renderTelegramCard(t) {
@@ -419,7 +422,7 @@
     }
 
     function renderStudentChangeSection() {
-        return '<div class="profile-section">' +
+        return '<div class="profile-section" style="margin-top:16px;">' +
             '<div class="profile-section-title"><i class="bi bi-pencil-square"></i> Запрос на изменение</div>' +
             '<p style="color:var(--text-muted);font-size:13px;margin-bottom:12px;">' +
                 'Отправьте запрос менеджеру на изменение <strong>телефона, класса, ФИО или данных родителей</strong>.' +
@@ -504,18 +507,14 @@
         }
 
         const items = ProfileCache.requests || [];
-        if (!items.length) {
-            content.innerHTML = emptyState('bi-inbox', 'Запросов нет');
-            return;
-        }
-
         const statusMap = {
             pending: { label: 'Ожидает', cls: 'pending' },
             approved: { label: 'Одобрено', cls: 'approved' },
             rejected: { label: 'Отклонено', cls: 'rejected' }
         };
 
-        content.innerHTML = '<div class="pf-list">' + items.map(function (r) {
+        const list = items.length
+            ? '<div class="pf-list">' + items.map(function (r) {
             const st = statusMap[r.status] || { label: r.status, cls: 'pending' };
             return '<article class="request-item">' +
                 '<div class="request-info">' +
@@ -526,7 +525,9 @@
                 '</div>' +
                 '<span class="status-badge ' + st.cls + '">' + st.label + '</span>' +
             '</article>';
-        }).join('') + '</div>';
+        }).join('') + '</div>'
+            : emptyState('bi-inbox', 'Запросов пока нет. Отправьте первый менеджеру.');
+        content.innerHTML = renderStudentChangeSection() + list;
     }
 
     // ============================================

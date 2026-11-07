@@ -1,4 +1,4 @@
-from flask import Flask, redirect, url_for, render_template
+from flask import Flask, redirect, url_for, render_template, send_from_directory
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, login_required
 from flask_migrate import Migrate
@@ -39,8 +39,10 @@ def create_app():
     from app.api.max_api import max_api_bp
     from app.routes.max_webhook import max_webhook_bp
     from app.api.homework import homework_api_bp
+    from app.api.push import push_api_bp
 
     app.register_blueprint(homework_api_bp, url_prefix='/api/homework')
+    app.register_blueprint(push_api_bp, url_prefix='/api/push')
     app.register_blueprint(tutors_api_bp, url_prefix='/api/tutors')
     app.register_blueprint(wallet_api_bp, url_prefix='/api/wallet')
     app.register_blueprint(pkm_api_bp, url_prefix='/api/pkm')
@@ -105,6 +107,23 @@ def create_app():
             'datetime_utils': DateTimeUtils
         }
     
+    public_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'public'))
+
+    @app.route('/manifest.json')
+    def pwa_manifest():
+        return send_from_directory(public_dir, 'manifest.json', mimetype='application/manifest+json')
+
+    @app.route('/sw.js')
+    def service_worker():
+        response = send_from_directory(public_dir, 'sw.js', mimetype='application/javascript')
+        response.headers['Service-Worker-Allowed'] = '/'
+        response.headers['Cache-Control'] = 'no-cache'
+        return response
+
+    @app.route('/icons/<path:name>')
+    def pwa_icon(name):
+        return send_from_directory(os.path.join(public_dir, 'icons'), name)
+
     @app.route('/')
     def index():
         return redirect(url_for('dashboard.index'))
@@ -318,6 +337,13 @@ def create_app():
             'csrf_input': csrf_input
         }
     
+
+    with app.app_context():
+        try:
+            from app.services.push_service import ensure_table
+            ensure_table()
+        except Exception:
+            pass
 
     return app
 

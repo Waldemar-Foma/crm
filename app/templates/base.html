@@ -4,7 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#6C5CE7">
+    <meta name="theme-color" content="#5B4FD6">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="TutorDesk">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='images/favicon-32x32.png') }}">
@@ -40,6 +45,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/logo.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/stories.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/engage.css') }}?v=3">
     {% block extra_css %}{% endblock %}
 </head>
 
@@ -76,7 +82,7 @@
                 {% endif %}
 
                 {% if current_user.role in ['MANAGER', 'DIRECTOR', 'TUTOR'] %}
-                <a href="{{ url_for('students.list_students') }}" class="nav-item {% if request.endpoint in ['students.list_students', 'students.view_student', 'students.create_student'] %}active{% endif %}">
+                <a href="{{ url_for('students.list_students') }}" data-onboarding="clients-nav" class="nav-item {% if request.endpoint in ['students.list_students', 'students.view_student', 'students.create_student'] %}active{% endif %}">
                     <i class="bi bi-people-fill"></i>
                     <span>Ученики</span>
                 </a>
@@ -156,7 +162,7 @@
 
                 {% if current_user.role in ['TUTOR', 'MANAGER'] %}
                 <div class="nav-divider"></div>
-                <a href="{{ url_for('instruction') }}" class="nav-item {% if request.endpoint == 'instruction' %}active{% endif %}">
+                <a href="{{ url_for('instruction') }}" data-onboarding="help-docs" class="nav-item {% if request.endpoint == 'instruction' %}active{% endif %}">
                     <i class="bi bi-question-circle"></i>
                     <span>Инструкция</span>
                 </a>
@@ -164,6 +170,7 @@
                 <div class="nav-divider"></div>
                 <a href="javascript:void(0)"
                     class="nav-item"
+                    {% if current_user.role not in ['TUTOR', 'MANAGER'] %}data-onboarding="help-docs"{% endif %}
                     onclick="window.Stories.open(); return false;">
                     <i class="bi bi-stars"></i>
                     <span>О TutorDesk</span>
@@ -172,7 +179,7 @@
             {% endif %}
 
             <div class="userbox">
-                <div class="userbox-inner" onclick="window.toggleUserMenu()">
+                <div class="userbox-inner" data-onboarding="user-profile" onclick="window.toggleUserMenu()">
                     <div class="ava" id="userAvatar">
                         {% if current_user.is_authenticated %}
                             {% if current_user.avatar %}
@@ -233,6 +240,10 @@
                     </a>
                     {% endif %}
                     <div class="user-menu-divider"></div>
+                    <div class="user-menu-item" onclick="if (window.Onboarding) window.Onboarding.restart(); window.toggleUserMenu();">
+                        <i class="bi bi-question-circle" style="color:var(--primary);"></i>
+                        <span>Инструкция</span>
+                    </div>
                     <div class="user-menu-item" onclick="window.toggleSupportModal(); window.toggleUserMenu();">
                         <i class="bi bi-headset" style="color:var(--primary);"></i>
                         <span>Поддержка</span>
@@ -303,6 +314,7 @@
                     {% if current_user.is_authenticated %}
                         <button class="topbar__notify"
                                 id="notificationsBtn"
+                                data-onboarding="bots-integration"
                                 onclick="window.toggleNotifications()"
                                 aria-label="Уведомления">
                             <i class="bi bi-bell-fill"></i>
@@ -494,10 +506,15 @@
     <script src="{{ url_for('static', filename='js/main.js') }}?v=2"></script>
     <script src="{{ url_for('static', filename='js/stories.js') }}"></script>
     <script src="{{ url_for('static', filename='js/pkm-menu.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/profile.js') }}?v=3"></script>
+    <script src="{{ url_for('static', filename='js/profile.js') }}?v=5"></script>
     <script src="{{ url_for('static', filename='js/csrf.js') }}"></script>
     <script src="{{ url_for('static', filename='js/time.js') }}"></script>
     <script src="{{ url_for('static', filename='js/invoice.js') }}"></script>
+    {% if current_user.is_authenticated %}
+    <script>window.CRM_AUTH = true;</script>
+    <script src="{{ url_for('static', filename='js/push-notifications.js') }}?v=2"></script>
+    <script src="{{ url_for('static', filename='js/onboarding.js') }}?v=2"></script>
+    {% endif %}
 
     <script>
         window.USER_TIMEZONE = '{{ current_user.timezone if current_user.is_authenticated else "Europe/Moscow" }}';

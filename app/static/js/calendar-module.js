@@ -203,7 +203,7 @@
         root.innerHTML =
             '<header class="cm-toolbar" data-cm-toolbar></header>' +
             '<div class="cm-workspace">' +
-                '<div class="cm-grid" data-cm-grid></div>' +
+                '<div class="cm-grid" data-cm-grid data-onboarding="calendar-grid"></div>' +
                 '<aside class="cm-side"><div class="cm-panel" data-cm-panel></div></aside>' +
             '</div>';
         root.style.setProperty('--cm-row', settings.rowHeight + 'px');
@@ -280,7 +280,7 @@
             (state.canCreate
                 ? '<button type="button" class="cm-add" data-cm-add><span>Добавить</span><span class="cm-add__plus">+</span></button>'
                 : '');
-        bar.innerHTML = '<div class="cm-toolbar__left">' + seg + nav + '</div><div class="cm-toolbar__right">' + tools + '</div>';
+        bar.innerHTML = '<div class="cm-toolbar__left">' + seg + nav + '</div><div class="cm-toolbar__right" data-onboarding="add-event-btn">' + tools + '</div>';
     }
 
     function renderGrid() {
@@ -434,6 +434,7 @@
         else if (state.side === 'pile') panel.innerHTML = pileHtml();
         else panel.innerHTML = miniHtml();
         if (window.enhanceSelects) window.enhanceSelects(panel);
+        if (window.PushNotifications) window.PushNotifications.fillSlots();
     }
 
     function paletteHtml(name, current) {
@@ -575,7 +576,8 @@
             '<label class="cm-field"><span>Масштаб <b data-cm-scale-label>' + settings.rowHeight + ' px</b></span>' +
                 '<input class="cm-range" data-cm-scale type="range" min="40" max="120" step="4" value="' + settings.rowHeight + '"></label>' +
             '<div class="cm-field"><span>Цвет дела по умолчанию</span>' + paletteHtml('task', settings.taskColor) + '</div>' +
-            '<div class="cm-field"><span>Цвет занятий по умолчанию</span>' + paletteHtml('lesson', settings.lessonColor) + '</div>';
+            '<div class="cm-field"><span>Цвет занятий по умолчанию</span>' + paletteHtml('lesson', settings.lessonColor) + '</div>' +
+            '<div data-push-slot="calendar"></div>';
     }
 
     function pileHtml() {

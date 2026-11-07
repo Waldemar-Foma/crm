@@ -36,6 +36,7 @@ from app.models.tutor_subject import TutorSubject
 # Токены
 from app.models.telegram_token import TelegramToken
 from app.models.max_token import MAXToken
+from app.models.push_subscription import PushSubscription
 
 
 __all__ = [
@@ -59,5 +60,5 @@ __all__ = [
     'AuditLog', 'ManagerInviteCode', 'TutorSubject',
 
     # Токены
-    'TelegramToken', 'MAXToken',
+    'TelegramToken', 'MAXToken', 'PushSubscription',
 ]
