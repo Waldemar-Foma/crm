@@ -51,8 +51,9 @@ def index():
         unpaid_lessons = Lesson.query.filter(
             Lesson.student_id == student.id,
             Lesson.is_paid == False,
-            Lesson.outcome.in_(['CONDUCTED', 'CHARGED']),
-            Lesson.is_rolled_back == False
+            Lesson.outcome.in_(['CONDUCTED', 'CHARGED', 'CUSTOM']),
+            Lesson.is_rolled_back == False,
+            Lesson.is_trial == False,
         ).order_by(Lesson.scheduled_at.asc()).all()
 
         # Считаем сумму к оплате
@@ -64,6 +65,29 @@ def index():
                     float(lesson.duration_hours)
                 )
 
+        from app.services.dds_schema import ensure_dds_schema
+        ensure_dds_schema()
+        subject_rows = []
+        for item in student.subjects:
+            prepaid = float(item.hour_balance.prepaid_hours or 0) if item.hour_balance else 0
+            debt = sum(
+                float(lesson.duration_hours or 0)
+                for lesson in unpaid_lessons
+                if lesson.student_subject_id == item.id
+            )
+            subject_rows.append({
+                'name': item.subject.full_name if item.subject else 'Предмет',
+                'prepaid': round(prepaid, 2),
+                'debt': round(debt, 2),
+                'left': round(prepaid - debt, 2),
+            })
+        charges = Lesson.query.filter(
+            Lesson.student_id == student.id,
+            Lesson.is_trial == False,
+            Lesson.is_rolled_back == False,
+            Lesson.outcome.in_(['CONDUCTED', 'CHARGED', 'CUSTOM']),
+        ).order_by(Lesson.scheduled_at.desc()).limit(30).all()
+
         return render_template(
             'wallet/client.html',
             title='Мой баланс',
@@ -71,7 +95,9 @@ def index():
             transactions=transactions,
             unpaid_lessons=unpaid_lessons,
             unpaid_amount=int(unpaid_amount),
-            student=student
+            student=student,
+            subject_rows=subject_rows,
+            charges=charges,
         )
 
     # ============================================================
@@ -141,15 +167,60 @@ def index():
         rate_hint = quote_rate('PROGRESS', weekly_hours=weekly, active_days=0, minutes=60, summer=summer)
         rate_hint['weekly_hours'] = weekly
 
+        money = {'ready': 0, 'task': 0, 'paid': 0}
+        for lesson in earnings:
+            amount = int(lesson.tutor_earned_rub or 0)
+            if lesson.payout_status == PayoutStatus.PAID.value:
+                money['paid'] += amount
+            elif lesson.weekly_task_id:
+                money['task'] += amount
+            elif lesson.is_paid:
+                money['ready'] += amount
+
         return render_template(
             'wallet/tutor.html',
-            title='Мои часы',
+            title='Мой доход',
             wallet=wallet,
             earnings=earnings,
             status_map=status_map,
             hour_counts=hour_counts,
             week_rows=week_rows,
             rate_hint=rate_hint,
+            money=money,
+        )
+
+    if role in (Role.MANAGER.value, Role.HR.value):
+        from datetime import datetime
+        from app.models.lead import Lead
+        from app.models.task import Task
+        month_start = datetime.utcnow().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        if role == Role.MANAGER.value:
+            done_count = Lead.query.filter(
+                Lead.manager_id == current_user.id,
+                Lead.is_fixed == True,
+                Lead.trial_status == 'TRIAL_CONDUCTED',
+                Lead.trial_date >= month_start,
+            ).count()
+            fixed = int(current_user.fixed_salary or 0)
+            bonus = int(current_user.bonus_per_trial or 0)
+            bonus_label = 'За проведённый пробный'
+        else:
+            done_count = Task.query.filter(
+                Task.to_user_id == current_user.id,
+                Task.status == 'DONE',
+                Task.done_at >= month_start,
+            ).count()
+            fixed = int(current_user.hr_fixed_salary or 0)
+            bonus = int(current_user.hr_bonus_per_task or 0)
+            bonus_label = 'За выполненную задачу'
+        return render_template(
+            'wallet/income.html',
+            title='Мой доход',
+            fixed=fixed,
+            bonus=bonus,
+            bonus_label=bonus_label,
+            done_count=done_count,
+            total=fixed + bonus * done_count,
         )
 
     # ============================================================

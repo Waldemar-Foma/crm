@@ -5,6 +5,7 @@ from app.models import Student, User, SubjectCatalog, StudentSubject, Lesson
 from app.services.rate_service import RateService
 from app.models.enums import StudentStatus
 from decimal import Decimal
+from datetime import datetime
 
 students_bp = Blueprint('students', __name__)
 
@@ -28,11 +29,36 @@ def list_students():
     else:
         students = []
     
-    # Добавляем категорию спреда для каждого предмета
+    from app.services.dds_schema import ensure_dds_schema
+    ensure_dds_schema()
+    now = datetime.utcnow()
     for student in students:
+        last_at = db.session.query(db.func.max(Lesson.scheduled_at)).filter(
+            Lesson.student_id == student.id,
+            Lesson.is_rolled_back == False,
+            Lesson.outcome.isnot(None),
+        ).scalar()
+        student.idle_days = (now - last_at).days if last_at else None
+        names = []
+        labels = []
         for subject in student.subjects:
             subject.spread_category = get_spread_category(subject.spread)
-    
+            prepaid = float(subject.hour_balance.prepaid_hours or 0) if subject.hour_balance else 0
+            debt = db.session.query(db.func.coalesce(db.func.sum(Lesson.duration_hours), 0)).filter(
+                Lesson.student_subject_id == subject.id,
+                Lesson.is_paid == False,
+                Lesson.is_rolled_back == False,
+                Lesson.is_trial == False,
+                Lesson.outcome.in_(['CONDUCTED', 'CHARGED', 'CUSTOM']),
+            ).scalar()
+            subject.hour_left = round(prepaid - float(debt or 0), 2)
+            if subject.subject:
+                labels.append(subject.subject.abbreviation)
+            if subject.tutor and subject.tutor.full_name not in names:
+                names.append(subject.tutor.full_name)
+        student.subject_labels = ', '.join(labels)
+        student.tutor_names = ', '.join(names)
+
     return render_template('students/list.html', title='Ученики', students=students)
 
 @students_bp.route('/<int:student_id>')

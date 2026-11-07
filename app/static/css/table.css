@@ -29,6 +29,11 @@ tr:hover td {
     background: var(--surface-hover);
 }
 
+/* Строки одного ученика объединены через rowspan: подсветка на всю группу, не на одну ячейку ставки. */
+tbody.student-group:hover > tr > td {
+    background: var(--surface-hover);
+}
+
 tr.total td {
     border-top: 2px solid var(--border-dark);
     font-weight: 700;

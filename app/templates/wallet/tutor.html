@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
-{% block title %}Мои часы · TutorDesk{% endblock %}
-{% block page_title %}Мои часы{% endblock %}
+{% block title %}Мой доход · TutorDesk{% endblock %}
+{% block page_title %}Мой доход{% endblock %}
 
 {% block content %}
 <div class="wallet-page">
@@ -26,23 +26,72 @@
         <div class="wallet-kpi__card wallet-kpi__card--withdrawn">
             <div class="wallet-kpi__label"><i class="bi bi-check2-circle"></i> Выплачено</div>
             <div class="wallet-kpi__value">{{ hour_counts.withdrawn }} ч</div>
-            <div class="wallet-kpi__hint">Сумму показывает Консоль.Про</div>
+            <div class="wallet-kpi__hint">{{ money.paid|format_number }} ₽ уже выплачено</div>
+        </div>
+    </div>
+
+    <div class="wallet-section">
+        <div class="wallet-section__header">
+            <h2 class="wallet-section__title"><i class="bi bi-cash-stack"></i> Вывод</h2>
+            <span class="wallet-section__badge">через Консоль.Про</span>
+        </div>
+        <div class="income-steps">
+            <div class="income-step income-step--wait">
+                <div class="income-step__label"><span class="income-step__index">1</span> К выплате</div>
+                <div class="income-step__value">{{ money.ready|format_number }} ₽</div>
+                <div class="income-step__hint">Клиент уже оплатил, задание ещё не выдано</div>
+            </div>
+            <div class="income-step income-step--task">
+                <div class="income-step__label"><span class="income-step__index">2</span> В задании</div>
+                <div class="income-step__value">{{ money.task|format_number }} ₽</div>
+                <div class="income-step__hint">Примите задание в Консоль.Про</div>
+            </div>
+            <div class="income-step income-step--done">
+                <div class="income-step__label"><span class="income-step__index">3</span> Выплачено</div>
+                <div class="income-step__value">{{ money.paid|format_number }} ₽</div>
+                <div class="income-step__hint">Деньги ушли на счёт самозанятого</div>
+            </div>
+        </div>
+        <div class="income-note">
+            <i class="bi bi-info-circle-fill"></i>
+            Перевод запускает руководитель. Отдельной кнопки «вывести» нет: сумма уходит с расчётного счёта после принятого задания.
         </div>
     </div>
 
     <div class="wallet-section">
         <div class="wallet-section__header">
             <h2 class="wallet-section__title"><i class="bi bi-graph-up"></i> Как считается ставка</h2>
+            <span class="wallet-section__badge">коридор 600–1000 ₽</span>
         </div>
-        <p style="margin:0; color:var(--text-muted);">
-            Нагрузка прошлого месяца: {{ rate_hint.weekly_hours }} ч/нед.
-            База {{ rate_hint.base }} ₽ + нагрузка {{ rate_hint.load_bonus }} ₽
-            + удержание по ученику (0–150 ₽)
-            = ставка в коридоре 600–1000 ₽.
-            Сейчас без удержания это <b>{{ rate_hint.rate }} ₽</b> за 60 минут.
-            Цену клиента и спред это окно не показывает.
-            Строка «проведён» открывает счёт: выбираются только часы.
-        </p>
+        <div class="rate-formula">
+            <div class="rate-part">
+                <div class="rate-part__label">База</div>
+                <div class="rate-part__value">{{ rate_hint.base|format_number }} ₽</div>
+                <div class="rate-part__hint">Зависит от вида работы</div>
+            </div>
+            <span class="rate-sign">+</span>
+            <div class="rate-part">
+                <div class="rate-part__label">Нагрузка</div>
+                <div class="rate-part__value">+{{ rate_hint.load_bonus|format_number }} ₽</div>
+                <div class="rate-part__hint">Прошлый месяц: {{ rate_hint.weekly_hours }} ч/нед</div>
+            </div>
+            <span class="rate-sign">+</span>
+            <div class="rate-part">
+                <div class="rate-part__label">Удержание</div>
+                <div class="rate-part__value">0–150 ₽</div>
+                <div class="rate-part__hint">Считается отдельно по каждому ученику</div>
+            </div>
+            <span class="rate-sign">=</span>
+            <div class="rate-part rate-part--result">
+                <div class="rate-part__label">Сейчас за час</div>
+                <div class="rate-part__value">{{ rate_hint.rate|format_number }} ₽</div>
+                <div class="rate-part__hint">Без удержания, за 60 минут</div>
+            </div>
+        </div>
+        <div class="income-note">
+            <i class="bi bi-info-circle-fill"></i>
+            Здесь только ваша ставка. Цену клиента и спред страница не показывает. Строка «проведён» открывает счёт в часах.
+        </div>
     </div>
 
     {# История начислений #}

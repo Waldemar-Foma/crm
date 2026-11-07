@@ -89,14 +89,14 @@
                 </a>
                 {% endif %}
 
-                {% if current_user.role in ['TUTOR', 'DIRECTOR', 'MANAGER', 'STUDENT', 'PARENT'] %}
+                {% if current_user.role in ['TUTOR', 'DIRECTOR', 'MANAGER', 'HR', 'STUDENT', 'PARENT'] %}
                 <a href="{{ url_for('wallet.index') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('wallet.') %}active{% endif %}">
                     <i class="bi bi-wallet-fill"></i>
                     <span>
                         {% if current_user.role in ['STUDENT', 'PARENT'] %}
                             Мой баланс
-                        {% elif current_user.role == 'TUTOR' %}
-                            Мои часы
+                        {% elif current_user.role in ['TUTOR', 'MANAGER', 'HR'] %}
+                            Мой доход
                         {% else %}
                             Кошельки
                         {% endif %}

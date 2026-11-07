@@ -33,9 +33,15 @@ def list_tutors():
         hours = db.session.query(db.func.sum(Lesson.duration_hours)).filter(
             Lesson.tutor_id == tutor.id,
             Lesson.scheduled_at >= month_start,
-            Lesson.outcome == LessonOutcome.CONDUCTED.value
+            Lesson.is_rolled_back == False,
+            Lesson.is_trial == False,
+            Lesson.outcome.in_([
+                LessonOutcome.CONDUCTED.value,
+                LessonOutcome.CHARGED.value,
+                LessonOutcome.CUSTOM.value,
+            ]),
         ).scalar() or 0
-        
+
         tutor.hours = float(hours)
     
     return render_template('tutors/list.html', title='Репетиторы', tutors=tutors)
@@ -94,6 +100,7 @@ def tutor_rates(tutor_id):
         return redirect(url_for('tutors.list_tutors'))
     
     if request.method == 'POST':
+        rate_card_id = request.form.get('rate_card_id', type=int)
         work_type = request.form.get('work_type')
         subject_id = request.form.get('subject_id')
         rate = request.form.get('rate')
@@ -116,14 +123,37 @@ def tutor_rates(tutor_id):
             subject_id_value = int(subject_id)
         
         try:
-            RateService.create_rate_card(
-                tutor_id=tutor.id,
-                work_type=work_type_value,
-                subject_id=subject_id_value,
-                rate=int(rate),
-                position=position
-            )
-            flash('Ставка добавлена', 'success')
+            if rate_card_id:
+                card = RateCard.query.get_or_404(rate_card_id)
+                if card.tutor_id != tutor.id:
+                    flash('Строка не принадлежит этому репетитору', 'danger')
+                    return redirect(url_for('tutors.tutor_rates', tutor_id=tutor.id))
+                old = f'{card.work_type}/{card.subject_id}/{card.rate}'
+                card.work_type = work_type_value
+                card.subject_id = subject_id_value
+                card.rate = int(rate)
+                if position:
+                    card.position = position
+                db.session.add(ChangeRequest(
+                    user_id=current_user.id,
+                    field_name='tutor_rate',
+                    field_name_ru='Ставка репетитора',
+                    current_value=old,
+                    requested_value=f'{work_type_value}/{subject_id_value}/{rate}',
+                    reason=f'Правка строки карты ставок репетитора {tutor.full_name}',
+                    status='approved',
+                ))
+                db.session.commit()
+                flash('Ставка обновлена', 'success')
+            else:
+                RateService.create_rate_card(
+                    tutor_id=tutor.id,
+                    work_type=work_type_value,
+                    subject_id=subject_id_value,
+                    rate=int(rate),
+                    position=position
+                )
+                flash('Ставка добавлена', 'success')
         except Exception as e:
             flash(f'Ошибка: {str(e)}', 'danger')
         
@@ -150,11 +180,17 @@ def edit_rate_card(rate_card_id):
     if current_user.role == 'MANAGER' and rate_card.tutor.manager_id != current_user.id:
         return jsonify({'error': 'Доступ запрещён'}), 403
     
-    data = request.get_json()
-    
+    data = request.get_json(silent=True) or {}
+
     if 'rate' in data:
         old_rate = rate_card.rate
         rate_card.rate = int(data['rate'])
+        if data.get('work_type'):
+            rate_card.work_type = data['work_type']
+        if 'subject_id' in data:
+            rate_card.subject_id = int(data['subject_id']) if data['subject_id'] else None
+        if data.get('position'):
+            rate_card.position = int(data['position'])
         
         # Запись в аудит
         audit = ChangeRequest(
@@ -199,8 +235,34 @@ def delete_rate_card(rate_card_id):
     
     rate_card.is_active = False
     db.session.commit()
-    
+
     return jsonify({'success': True, 'message': 'Ставка удалена'})
+
+
+@tutors_bp.route('/rates/<int:rate_card_id>/move', methods=['POST'])
+@login_required
+def move_rate_card(rate_card_id):
+    """Меняет приоритет строки: первое совпадение сверху вниз."""
+    if current_user.role not in ['DIRECTOR', 'MANAGER']:
+        return jsonify({'error': 'Доступ запрещён'}), 403
+    card = RateCard.query.get_or_404(rate_card_id)
+    if current_user.role == 'MANAGER' and card.tutor.manager_id != current_user.id:
+        return jsonify({'error': 'Доступ запрещён'}), 403
+    direction = (request.get_json(silent=True) or {}).get('direction')
+    cards = RateService.get_cards_for_tutor(card.tutor_id)
+    index = next((i for i, item in enumerate(cards) if item.id == card.id), None)
+    if index is None:
+        return jsonify({'error': 'Строка не найдена'}), 404
+    swap_with = index - 1 if direction == 'up' else index + 1
+    if swap_with < 0 or swap_with >= len(cards):
+        return jsonify({'success': True})
+    other = cards[swap_with]
+    card.position, other.position = other.position, card.position
+    if card.position == other.position:
+        card.position = index + 1
+        other.position = swap_with + 1
+    db.session.commit()
+    return jsonify({'success': True})
 
 @tutors_bp.route('/<int:tutor_id>/rates/apply-all', methods=['POST'])
 @login_required

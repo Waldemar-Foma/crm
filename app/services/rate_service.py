@@ -14,29 +14,16 @@ class RateService:
         cards = RateCard.query.filter_by(
             tutor_id=tutor_id,
             is_active=True
-        ).order_by(RateCard.position.asc()).all()
-        
-        # Ищем точное совпадение по work_type и subject_id
+        ).order_by(RateCard.position.asc(), RateCard.id.asc()).all()
+
+        # Первое совпадение сверху вниз. Более точная строка ниже широкой не перебивает её.
         for card in cards:
-            if card.work_type == work_type and card.subject_id == subject_id:
+            work_ok = card.work_type in ('ANY', work_type)
+            subject_ok = card.subject_id is None or card.subject_id == subject_id
+            if work_ok and subject_ok:
                 return card.rate
-        
-        # Ищем совпадение по work_type, любой предмет
-        for card in cards:
-            if card.work_type == work_type and card.subject_id is None:
-                return card.rate
-        
-        # Ищем совпадение по subject_id, любой вид работы
-        for card in cards:
-            if card.subject_id == subject_id and card.work_type == 'ANY':
-                return card.rate
-        
-        # Ищем ANY + ANY
-        for card in cards:
-            if card.work_type == 'ANY' and card.subject_id is None:
-                return card.rate
-        
-        return 0  # Ставка не найдена
+
+        return 0
     
     @staticmethod
     def create_rate_card(tutor_id, work_type, subject_id, rate, position=None):

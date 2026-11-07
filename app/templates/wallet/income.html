@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Мой доход · TutorDesk{% endblock %}
+{% block page_title %}Мой доход{% endblock %}
+
+{% block content %}
+<div class="wallet-page">
+    <div class="wallet-kpi">
+        <div class="wallet-kpi__card wallet-kpi__card--available wallet-kpi__card--wide">
+            <div class="wallet-kpi__label"><i class="bi bi-wallet2"></i> К выплате в этом месяце</div>
+            <div class="wallet-kpi__value">{{ total|format_number }} ₽</div>
+            <div class="wallet-kpi__hint">Перевод делает руководитель через Консоль.Про</div>
+        </div>
+        <div class="wallet-kpi__card">
+            <div class="wallet-kpi__label"><i class="bi bi-calendar-month"></i> Фикс</div>
+            <div class="wallet-kpi__value">{{ fixed|format_number }} ₽</div>
+            <div class="wallet-kpi__hint">Ставка за месяц</div>
+        </div>
+        <div class="wallet-kpi__card">
+            <div class="wallet-kpi__label"><i class="bi bi-plus-circle"></i> {{ bonus_label }}</div>
+            <div class="wallet-kpi__value">{{ bonus|format_number }} ₽</div>
+            <div class="wallet-kpi__hint">В этом месяце: {{ done_count }} × {{ bonus|format_number }} ₽</div>
+        </div>
+    </div>
+
+    <div class="wallet-section">
+        <div class="wallet-section__header">
+            <h2 class="wallet-section__title"><i class="bi bi-cash-stack"></i> Вывод</h2>
+            <span class="wallet-section__badge">через Консоль.Про</span>
+        </div>
+        <div class="income-steps">
+            <div class="income-step income-step--wait">
+                <div class="income-step__label"><span class="income-step__index">1</span> Начислено</div>
+                <div class="income-step__value">{{ total|format_number }} ₽</div>
+                <div class="income-step__hint">Сумма этого месяца уже посчитана</div>
+            </div>
+            <div class="income-step income-step--task">
+                <div class="income-step__label"><span class="income-step__index">2</span> Задание</div>
+                <div class="income-step__value">Ждёт</div>
+                <div class="income-step__hint">Руководитель выдаёт задание в Консоль.Про</div>
+            </div>
+            <div class="income-step income-step--done">
+                <div class="income-step__label"><span class="income-step__index">3</span> Выплата</div>
+                <div class="income-step__value">Счёт</div>
+                <div class="income-step__hint">После принятия деньги уходят самозанятому</div>
+            </div>
+        </div>
+        <div class="income-note">
+            <i class="bi bi-info-circle-fill"></i>
+            Кнопки «вывести» нет. Перевод с расчётного счёта запускает руководитель, когда задание принято.
+        </div>
+    </div>
+
+    <div class="wallet-section">
+        <div class="wallet-section__header">
+            <h2 class="wallet-section__title"><i class="bi bi-graph-up"></i> Как считается ставка</h2>
+            <span class="wallet-section__badge">этот месяц</span>
+        </div>
+        <div class="rate-formula">
+            <div class="rate-part">
+                <div class="rate-part__label">Фикс</div>
+                <div class="rate-part__value">{{ fixed|format_number }} ₽</div>
+                <div class="rate-part__hint">Ставка за месяц</div>
+            </div>
+            <span class="rate-sign">+</span>
+            <div class="rate-part">
+                <div class="rate-part__label">{{ bonus_label }}</div>
+                <div class="rate-part__value">{{ bonus|format_number }} ₽</div>
+                <div class="rate-part__hint">За одну единицу</div>
+            </div>
+            <span class="rate-sign">×</span>
+            <div class="rate-part">
+                <div class="rate-part__label">В этом месяце</div>
+                <div class="rate-part__value">{{ done_count }}</div>
+                <div class="rate-part__hint">{{ (done_count * bonus)|format_number }} ₽ переменная часть</div>
+            </div>
+            <span class="rate-sign">=</span>
+            <div class="rate-part rate-part--result">
+                <div class="rate-part__label">К выплате</div>
+                <div class="rate-part__value">{{ total|format_number }} ₽</div>
+                <div class="rate-part__hint">Фикс и переменная часть вместе</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
