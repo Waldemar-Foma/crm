@@ -60,3 +60,8 @@
 2026-11-07 19:30:35,002 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:35] "GET /static/images/stories/stories_5.webp HTTP/1.1" 200 -
 2026-11-07 19:30:45,170 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:45] "GET /api/notifications/count HTTP/1.1" 200 -
 2026-11-07 19:30:45,178 - INFO - 127.0.0.1 - - [07/Nov/2026 19:30:45] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 19:31:15,147 - INFO - 127.0.0.1 - - [07/Nov/2026 19:31:15] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 19:31:15,155 - INFO - 127.0.0.1 - - [07/Nov/2026 19:31:15] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 19:31:15,161 - INFO - 127.0.0.1 - - [07/Nov/2026 19:31:15] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 19:31:45,158 - INFO - 127.0.0.1 - - [07/Nov/2026 19:31:45] "GET /api/notifications/count HTTP/1.1" 200 -
+2026-11-07 19:31:45,164 - INFO - 127.0.0.1 - - [07/Nov/2026 19:31:45] "GET /api/notifications/count HTTP/1.1" 200 -
