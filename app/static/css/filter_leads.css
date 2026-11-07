@@ -1,0 +1,153 @@
+.filters-bar {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    align-items: center;
+}
+
+.filters-bar select {
+    min-width: 150px;
+}
+
+/* Стили для выпадающих меню статусов */
+.status-dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+.status-trigger {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 20px;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.status-trigger:hover {
+    transform: scale(1.05);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.status-trigger::after {
+    content: '▾';
+    font-size: 10px;
+    margin-left: 4px;
+}
+
+.status-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 1000;
+    background: #fff;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 180px;
+    padding: 8px 0;
+}
+
+.status-menu.show {
+    display: block;
+}
+
+.status-menu-item {
+    padding: 8px 16px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.status-menu-item:hover {
+    background: var(--gray-50);
+}
+
+.status-menu-item.selected {
+    font-weight: 600;
+}
+
+.status-menu-item .check {
+    margin-left: auto;
+    color: var(--primary);
+}
+
+/* Цвета статусов */
+.status-trigger.trial-pending {
+    color: #6c757d;
+    background: #e2e3e5;
+}
+
+.status-trigger.trial-conducted {
+    color: #155724;
+    background: #d4edda;
+}
+
+.status-trigger.trial-not-conducted {
+    color: #721c24;
+    background: #f8d7da;
+}
+
+.status-trigger.outcome-pending {
+    color: #856404;
+    background: #fff3cd;
+}
+
+.status-trigger.outcome-agreed {
+    color: #155724;
+    background: #d4edda;
+}
+
+.status-trigger.outcome-refused {
+    color: #721c24;
+    background: #f8d7da;
+}
+
+.status-trigger.locked {
+    opacity: 0.8;
+    cursor: not-allowed;
+}
+
+.status-trigger.locked::after {
+    content: '🔒';
+    font-size: 12px;
+}
+
+.lead-row {
+    transition: background 0.2s;
+}
+
+.lead-row:hover {
+    background: var(--gray-50);
+}
+
+.pagination {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.pagination button {
+    padding: 6px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--border-color);
+    background: #fff;
+    cursor: pointer;
+}
+
+.pagination button.active {
+    background: var(--primary);
+    color: #fff;
+}

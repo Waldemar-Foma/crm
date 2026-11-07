@@ -1,0 +1,157 @@
+/* ============================================
+   TABLE.CSS - ТАБЛИЦЫ
+   ============================================ */
+
+   table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+}
+
+thead th {
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 12px;
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 2px solid var(--border);
+    white-space: nowrap;
+}
+
+tbody td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border-light);
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+}
+
+tr:hover td {
+    background: var(--surface-hover);
+}
+
+tr.total td {
+    border-top: 2px solid var(--border-dark);
+    font-weight: 700;
+    background: none;
+}
+
+td.r, th.r {
+    text-align: right;
+}
+
+td.c, th.c {
+    text-align: center;
+}
+
+/* ----- PILLS ----- */
+.pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pill .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.pill-success {
+    background: var(--success-bg);
+    color: var(--success-dark);
+}
+
+.pill-warning {
+    background: var(--warning-bg);
+    color: var(--warning-dark);
+}
+
+.pill-danger {
+    background: var(--danger-bg);
+    color: var(--danger-dark);
+}
+
+.pill-info {
+    background: var(--info-bg);
+    color: var(--info-dark);
+}
+
+.pill-primary {
+    background: var(--primary-bg);
+    color: var(--primary);
+}
+
+.pill-muted {
+    background: var(--gray-100);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+}
+
+/* ----- ТОЧКИ ----- */
+.dotp {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+/* ----- ПРОГРЕСС-БАРЫ ----- */
+.bar {
+    height: 9px;
+    background: var(--gray-100);
+    border: 1px solid var(--border-light);
+    border-radius: 20px;
+    overflow: hidden;
+    min-width: 90px;
+}
+
+.bar > .fill {
+    display: block;
+    height: 100%;
+    background: var(--primary);
+    border-radius: 20px;
+}
+
+.stack {
+    display: flex;
+    height: 10px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--gray-100);
+    min-width: 110px;
+}
+
+.stack > .seg {
+    display: block;
+    height: 100%;
+}
+
+/* ----- ВСПОМОГАТЕЛЬНЫЕ ----- */
+.text-dim {
+    color: var(--text-muted);
+}
+
+.text-small {
+    font-size: 12px;
+}
+
+.text-strike {
+    text-decoration: line-through;
+    color: var(--text-light);
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+.table-wrap table {
+    min-width: 600px;
+}

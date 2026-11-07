@@ -1,0 +1,346 @@
+<!-- app/templates/leads/detail.html -->
+{% extends "base.html" %}
+
+{% block page_title %}Заявка #{{ lead.id }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 800px; margin: 0 auto;">
+    <div class="card-header">
+        <h3><i class="bi bi-file-earmark-text"></i> Заявка #{{ lead.id }}</h3>
+        <div>
+            <button type="button" class="btn btn-primary" onclick="showGuestModal()">
+                <i class="bi bi-person-walking"></i> Пригласить гостя
+            </button>
+            <span class="status-badge 
+                {% if lead.trial_status == 'TRIAL_CONDUCTED' %}success
+                {% elif lead.trial_status == 'TRIAL_SCHEDULED' %}warning
+                {% elif lead.trial_status == 'TRIAL_NOT_CONDUCTED' %}danger
+                {% else %}info{% endif %}">
+                {% if lead.trial_status == 'TRIAL_CONDUCTED' %}Проведено
+                {% elif lead.trial_status == 'TRIAL_SCHEDULED' %}Ожидают
+                {% elif lead.trial_status == 'TRIAL_NOT_CONDUCTED' %}Не проведено
+                {% else %}Ожидают{% endif %}
+            </span>
+            {% if lead.is_fixed %}
+            <span class="status-badge" style="background: #e2e3e5; color: #383d41;">🔒 Зафиксирована</span>
+            {% endif %}
+            <a href="{{ url_for('leads.list_leads') }}" class="btn btn-sm btn-secondary">
+                <i class="bi bi-arrow-left"></i> Назад
+            </a>
+        </div>
+    </div>
+    
+    <div class="grid grid-2">
+        <div>
+            <div class="stat-row"><span class="label">Ученик</span><span class="value">{{ lead.student_name }}</span></div>
+            <div class="stat-row"><span class="label">Телефон</span><span class="value">{{ lead.student_phone or '—' }}</span></div>
+            <div class="stat-row"><span class="label">Мессенджер</span><span class="value">{{ lead.student_messenger or '—' }}</span></div>
+            <div class="stat-row"><span class="label">Родитель</span><span class="value">{{ lead.parent_name or '—' }}</span></div>
+            <div class="stat-row"><span class="label">Телефон родителя</span><span class="value">{{ lead.parent_phone or '—' }}</span></div>
+            <div class="stat-row"><span class="label">Кто оплачивает</span><span class="value">{{ lead.who_pays or '—' }}</span></div>
+        </div>
+        <div>
+            <div class="stat-row"><span class="label">Предмет</span><span class="value">{{ lead.subject.full_name if lead.subject else '—' }}</span></div>
+            <div class="stat-row"><span class="label">Вид работы</span><span class="value">{{ lead.work_type }}</span></div>
+            <div class="stat-row"><span class="label">Репетитор</span><span class="value">{{ lead.tutor.full_name if lead.tutor else '—' }}</span></div>
+            <div class="stat-row"><span class="label">Цена клиента</span><span class="value">{{ lead.client_price }} ₽/час</span></div>
+            <div class="stat-row"><span class="label">Ставка</span><span class="value">{{ lead.tutor_rate_snapshot }} ₽/час</span></div>
+            <div class="stat-row"><span class="label">Спред</span><span class="value">{{ lead.spread }} ₽</span></div>
+        </div>
+    </div>
+    
+    <div class="stat-row"><span class="label">Тариф</span><span class="value">
+        {% if lead.tariff == 'RESPONSE' %}Отклик
+        {% elif lead.tariff == 'COMMISSION' %}Комиссия
+        {% else %}{{ lead.tariff }}{% endif %}
+    </span></div>
+    <div class="stat-row"><span class="label">Цена тарифа</span><span class="value">{{ lead.tariff_cost or '—' }} ₽</span></div>
+    <div class="stat-row"><span class="label">Пробное занятие</span><span class="value">{{ lead.trial_date|datetime_short if lead.trial_date else 'Не назначено' }}</span></div>
+    
+    <!-- Итог -->
+    <div class="stat-row"><span class="label">Итог</span>
+        <span class="value">
+            <span class="status-badge 
+                {% if lead.outcome == 'AGREED' %}success
+                {% elif lead.outcome == 'REFUSED' %}danger
+                {% else %}warning{% endif %}">
+                {% if lead.outcome == 'AGREED' %}Согласились
+                {% elif lead.outcome == 'REFUSED' %}Отказ
+                {% else %}Ожидание{% endif %}
+            </span>
+        </span>
+    </div>
+    
+    <div class="stat-row"><span class="label">Комментарий</span><span class="value">{{ lead.comment or '—' }}</span></div>
+    <div class="stat-row"><span class="label">Дата создания</span><span class="value">{{ lead.created_at|datetime_short }}</span></div>
+    
+    {% if lead.is_fixed %}
+    <div class="stat-row"><span class="label">Зафиксирована</span><span class="value">{{ lead.fixed_at|datetime_short }} · {{ lead.fixed_by_user.full_name if lead.fixed_by_user else '—' }}</span></div>
+    {% endif %}
+    
+    <div style="margin-top:16px;display:flex;gap:12px;">
+        <a href="{{ url_for('leads.list_leads') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Назад
+        </a>
+        
+        {% if not lead.is_fixed and current_user.role == 'MANAGER' %}
+        <a href="{{ url_for('leads.edit_lead', lead_id=lead.id) }}" class="btn btn-warning">
+            <i class="bi bi-pencil"></i> Редактировать
+        </a>
+        <button class="btn btn-success" onclick="fixLead({{ lead.id }})">
+            <i class="bi bi-lock-fill"></i> Зафиксировать
+        </button>
+        {% endif %}
+        
+        {% if lead.is_fixed and lead.trial_status == 'TRIAL_CONDUCTED' and lead.outcome == 'AGREED' and not lead.student %}
+        <button class="btn btn-primary" onclick="convertToStudent({{ lead.id }})">
+            <i class="bi bi-person-plus-fill"></i> Перенести в ученики
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- МОДАЛЬНОЕ ОКНО ПРИГЛАШЕНИЯ (одно, вне card)                  -->
+<!-- ============================================================ -->
+<div class="modal-overlay" id="guestModal" style="display:none;">
+    <div class="modal" style="max-width: 600px;">
+        <div class="modal-header">
+            <h3><i class="bi bi-person-walking"></i> Приглашение для гостя</h3>
+            <button type="button" onclick="closeGuestModal()" class="modal-close">✕</button>
+        </div>
+        <div class="modal-body" style="padding: 24px;">
+            <!-- Код приглашения -->
+            <div style="margin-bottom: 20px;">
+                <label style="font-size: 13px; color: var(--text-muted); display: block; margin-bottom: 8px;">
+                    <i class="bi bi-key-fill"></i> Код приглашения
+                </label>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <input type="text" id="guestCode" class="form-control" value="Загрузка..." readonly 
+                           style="font-size: 24px; font-weight: 700; letter-spacing: 4px; text-align: center;">
+                    <button type="button" onclick="copyToClipboard('guestCode', this)" class="btn btn-sm btn-primary">
+                        <i class="bi bi-clipboard"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Ссылка -->
+            <div style="margin-bottom: 20px;">
+                <label style="font-size: 13px; color: var(--text-muted); display: block; margin-bottom: 8px;">
+                    <i class="bi bi-link-45deg"></i> Ссылка для входа
+                </label>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <input type="text" id="guestLink" class="form-control" value="Загрузка..." readonly>
+                    <button type="button" onclick="copyToClipboard('guestLink', this)" class="btn btn-sm btn-primary">
+                        <i class="bi bi-clipboard"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Пример сообщения -->
+            <div style="margin-bottom: 20px;">
+                <label style="font-size: 13px; color: var(--text-muted); display: block; margin-bottom: 8px;">
+                    <i class="bi bi-chat-left-text-fill"></i> Пример сообщения
+                </label>
+                <textarea id="guestMessage" class="form-control" rows="5" readonly>Загрузка...</textarea>
+                <button type="button" onclick="copyToClipboard('guestMessage', this)" class="btn btn-sm btn-secondary" style="margin-top: 8px;">
+                    <i class="bi bi-clipboard"></i> Скопировать сообщение
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function showGuestModal() {
+        const modal = document.getElementById('guestModal');
+        // добавляем класс, который включает видимость по CSS
+        modal.classList.add('active');
+        modal.classList.add('show');
+    
+        // на всякий случай — форсим инлайном с !important
+        modal.style.setProperty('display', 'flex', 'important');
+        modal.style.setProperty('visibility', 'visible', 'important');
+        modal.style.setProperty('opacity', '1', 'important');
+        modal.style.setProperty('z-index', '99999', 'important');
+    
+        // загрузка данных приглашения
+        document.getElementById('guestCode').value = 'Загрузка...';
+        document.getElementById('guestLink').value = 'Загрузка...';
+        document.getElementById('guestMessage').value = 'Загрузка...';
+    
+        fetch(`/api/guest/leads/{{ lead.id }}/guest-link`, {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' },
+            credentials: 'same-origin'
+        })
+        .then(r => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .then(data => {
+            if (data.success) {
+                document.getElementById('guestCode').value = data.guest_code || '';
+                document.getElementById('guestLink').value = data.guest_link || '';
+                document.getElementById('guestMessage').value =
+                    `Привет! Ссылка ниже твой личный кабинет для пробного урока (там материалы, расписание и домашнее задание): ${data.guest_link}`;
+            } else {
+                alert('Ошибка: ' + (data.error || 'неизвестная ошибка'));
+            }
+        })
+        .catch(err => {
+            console.error('Ошибка загрузки приглашения:', err);
+            alert('Ошибка загрузки приглашения: ' + err.message);
+        });
+    }
+    
+    function closeGuestModal() {
+        const modal = document.getElementById('guestModal');
+        modal.classList.remove('active');
+        modal.classList.remove('show');
+        modal.style.setProperty('display', 'none', 'important');
+        modal.style.setProperty('visibility', 'hidden', 'important');
+        modal.style.setProperty('opacity', '0', 'important');
+    }
+
+function closeGuestModal() {
+    document.getElementById('guestModal').style.display = 'none';
+}
+
+function copyToClipboard(elementId, btn) {
+    const input = document.getElementById(elementId);
+    input.select();
+    input.setSelectionRange(0, 99999);
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(input.value).catch(() => {
+            document.execCommand('copy');
+        });
+    } else {
+        document.execCommand('copy');
+    }
+
+    const originalHTML = btn.innerHTML;
+    btn.innerHTML = '<i class="bi bi-check-circle"></i>';
+    setTimeout(() => {
+        btn.innerHTML = originalHTML;
+    }, 2000);
+}
+
+// Закрытие модалки по клику на оверлей
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('guestModal');
+    if (modal) {
+        modal.addEventListener('click', function(e) {
+            if (e.target === modal) {
+                closeGuestModal();
+            }
+        });
+    }
+});
+
+// ============================================================
+// ФИКСАЦИЯ ЗАЯВКИ
+// ============================================================
+function fixLead(id) {
+    if (!confirm('Зафиксировать заявку? После фиксации редактирование станет недоступным.')) {
+        return;
+    }
+    
+    fetch(`/api/leads/${id}/fix`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': window.getCsrfToken()
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.error) {
+            alert('Ошибка: ' + data.error);
+        } else {
+            alert(data.message);
+            location.reload();
+        }
+    })
+    .catch(error => {
+        console.error('Ошибка фиксации:', error);
+        alert('Произошла ошибка при фиксации заявки');
+    });
+}
+
+// ============================================================
+// КОНВЕРТАЦИЯ В УЧЕНИКА
+// ============================================================
+function convertToStudent(id) {
+    if (!confirm('Перенести заявку в ученики? Будет создан новый ученик.')) {
+        return;
+    }
+    
+    fetch(`/api/leads/${id}/convert`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': window.getCsrfToken()
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.error) {
+            alert('Ошибка: ' + data.error);
+        } else {
+            alert(data.message);
+            window.location.href = `/students/${data.student_id}`;
+        }
+    })
+    .catch(error => {
+        console.error('Ошибка конвертации:', error);
+        alert('Произошла ошибка при переносе в ученики');
+    });
+}
+</script>
+
+<style>
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+.modal {
+    background: #fff;
+    border-radius: 8px;
+    max-width: 90%;
+    max-height: 90%;
+    overflow-y: auto;
+}
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    border-bottom: 1px solid #e0e0e0;
+}
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    color: #666;
+}
+.modal-body {
+    padding: 20px 24px;
+}
+.grid { display: grid; gap: 12px; }
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 600px) {
+    .grid-2 { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}

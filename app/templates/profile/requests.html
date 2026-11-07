@@ -1,0 +1,466 @@
+{% extends "base.html" %}
+
+{% block title %}Запросы на изменение{% endblock %}
+
+{% block page_title %}Запросы на изменение данных{% endblock %}
+
+{% block content %}
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="filter-chip active" data-filter="pending" onclick="window.filterRequests('pending')">
+            <i class="bi bi-clock-history"></i> Ожидают <span class="badge" id="pendingCount" style="background:var(--primary); color:#fff; padding:0 8px; border-radius:10px; font-size:11px;">0</span>
+        </button>
+        <button class="filter-chip" data-filter="all" onclick="window.filterRequests('all')">
+            <i class="bi bi-list"></i> Все
+        </button>
+        <button class="filter-chip" data-filter="approved" onclick="window.filterRequests('approved')">
+            <i class="bi bi-check-circle"></i> Одобренные
+        </button>
+        <button class="filter-chip" data-filter="rejected" onclick="window.filterRequests('rejected')">
+            <i class="bi bi-x-circle"></i> Отклонённые
+        </button>
+    </div>
+    <div style="font-size:13px; color:var(--text-muted);">
+        <i class="bi bi-info-circle"></i> Всего: <span id="totalCount">0</span>
+    </div>
+</div>
+
+<div id="requestsList">
+    <div style="text-align:center; padding:40px; color:var(--text-muted);">
+        <i class="bi bi-arrow-repeat" style="font-size:32px; display:block; margin-bottom:8px; animation: spin 1s linear infinite;"></i>
+        <span>Загрузка...</span>
+    </div>
+</div>
+
+<style>
+    .request-card {
+        background: var(--surface-card);
+        border: 1px solid var(--border-light);
+        border-radius: var(--radius-lg);
+        padding: 20px 24px;
+        margin-bottom: 12px;
+        transition: var(--transition);
+    }
+    
+    .request-card:hover {
+        box-shadow: var(--shadow);
+        border-color: var(--primary-light);
+    }
+    
+    .request-card .request-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+    
+    .request-card .request-user {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .request-card .request-user .avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--primary-bg);
+        color: var(--primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 14px;
+        flex-shrink: 0;
+    }
+    
+    .request-card .request-user .name {
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+    
+    .request-card .request-user .email {
+        font-size: 12px;
+        color: var(--text-muted);
+    }
+    
+    .request-card .request-field {
+        font-size: 13px;
+        color: var(--text-muted);
+        margin: 4px 0;
+    }
+    
+    .request-card .request-field strong {
+        color: var(--text-primary);
+    }
+    
+    .request-card .request-change {
+        background: var(--surface);
+        border-radius: var(--radius-sm);
+        padding: 10px 14px;
+        margin: 8px 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    
+    .request-card .request-change .old {
+        color: var(--text-muted);
+        text-decoration: line-through;
+    }
+    
+    .request-card .request-change .new {
+        color: var(--primary);
+        font-weight: 700;
+    }
+    
+    .request-card .request-change .arrow {
+        color: var(--text-light);
+        font-size: 18px;
+    }
+    
+    .request-card .request-reason {
+        font-size: 13px;
+        color: var(--text-secondary);
+        padding: 8px 12px;
+        background: var(--gray-50);
+        border-radius: var(--radius-sm);
+        margin: 8px 0;
+        border-left: 3px solid var(--primary-light);
+    }
+    
+    .request-card .request-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border-light);
+    }
+    
+    .request-card .request-status {
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 14px;
+        border-radius: 20px;
+    }
+    
+    .request-card .request-status.pending {
+        background: var(--warning-bg);
+        color: var(--warning-dark);
+    }
+    
+    .request-card .request-status.approved {
+        background: var(--success-bg);
+        color: var(--success-dark);
+    }
+    
+    .request-card .request-status.rejected {
+        background: var(--danger-bg);
+        color: var(--danger-dark);
+    }
+    
+    .request-card .request-time {
+        font-size: 12px;
+        color: var(--text-light);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+    
+    .request-card .request-review {
+        margin-top: 8px;
+        padding: 8px 12px;
+        background: var(--gray-50);
+        border-radius: var(--radius-sm);
+        font-size: 13px;
+        border-left: 3px solid var(--gray-300);
+    }
+    
+    .request-card .request-review .label {
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+</style>
+
+<script>
+    var currentFilter = 'pending';
+    
+    // Загрузить запросы
+    function loadRequests(filter) {
+        filter = filter || currentFilter;
+        var list = document.getElementById('requestsList');
+        
+        list.innerHTML = `
+            <div style="text-align:center; padding:40px; color:var(--text-muted);">
+                <i class="bi bi-arrow-repeat" style="font-size:32px; display:block; margin-bottom:8px; animation: spin 1s linear infinite;"></i>
+                <span>Загрузка...</span>
+            </div>
+        `;
+        
+        fetch('/api/profile/manager/requests?status=' + filter)
+            .then(function(response) { return response.json(); })
+            .then(function(data) {
+                var requests = data.requests || [];
+                var pendingCount = requests.filter(function(r) { return r.status === 'pending'; }).length;
+                
+                document.getElementById('pendingCount').textContent = pendingCount;
+                document.getElementById('totalCount').textContent = requests.length;
+                
+                if (requests.length === 0) {
+                    list.innerHTML = `
+                        <div style="text-align:center; padding:60px 20px; color:var(--text-muted);">
+                            <i class="bi bi-inbox" style="font-size:48px; display:block; margin-bottom:12px; color:var(--text-light);"></i>
+                            <span style="font-size:16px;">Нет запросов</span>
+                            <div style="font-size:13px; margin-top:4px;">${filter === 'pending' ? 'Все запросы обработаны!' : 'Нет запросов с таким статусом'}</div>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                var html = '';
+                requests.forEach(function(r) {
+                    var statusMap = {
+                        'pending': '<span class="request-status pending">⏳ Ожидает</span>',
+                        'approved': '<span class="request-status approved">✅ Одобрено</span>',
+                        'rejected': '<span class="request-status rejected">❌ Отклонено</span>'
+                    };
+                    
+                    var initials = r.user_name ? r.user_name.split(' ').map(function(w) { return w[0]; }).join('').toUpperCase() : 'U';
+                    var time = r.created_at ? formatTime(r.created_at) : '';
+                    
+                    html += `
+                        <div class="request-card" data-id="${r.id}">
+                            <div class="request-header">
+                                <div class="request-user">
+                                    <div class="avatar">${initials}</div>
+                                    <div>
+                                        <div class="name">${r.user_name || 'Пользователь'}</div>
+                                        <div class="email">${r.user_email || ''}</div>
+                                    </div>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    ${statusMap[r.status] || r.status}
+                                    <span class="request-time"><i class="bi bi-clock"></i> ${time}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="request-field">
+                                <strong>Поле:</strong> ${r.field_name_ru || r.field_name}
+                            </div>
+                            
+                            <div class="request-change">
+                                <span class="old">${r.current_value || '—'}</span>
+                                <span class="arrow">→</span>
+                                <span class="new">${r.requested_value || '—'}</span>
+                            </div>
+                            
+                            ${r.reason ? `
+                            <div class="request-reason">
+                                <i class="bi bi-chat" style="color:var(--primary);"></i>
+                                ${r.reason}
+                            </div>
+                            ` : ''}
+                            
+                            ${r.review_comment ? `
+                            <div class="request-review">
+                                <div class="label"><i class="bi bi-chat"></i> Комментарий менеджера:</div>
+                                ${r.review_comment}
+                            </div>
+                            ` : ''}
+                            
+                            ${r.status === 'pending' ? `
+                            <div class="request-actions">
+                                <button onclick="window.approveRequest(${r.id})" class="btn btn-success btn-sm">
+                                    <i class="bi bi-check2"></i> Одобрить
+                                </button>
+                                <button onclick="window.rejectRequest(${r.id})" class="btn btn-danger btn-sm">
+                                    <i class="bi bi-x"></i> Отклонить
+                                </button>
+                                <button onclick="window.sendStickyNote(${r.id})" class="btn btn-secondary btn-sm">
+                                    <i class="bi bi-pin"></i> Уточнить
+                                </button>
+                            </div>
+                            ` : ''}
+                        </div>
+                    `;
+                });
+                
+                list.innerHTML = html;
+            })
+            .catch(function(error) {
+                console.error('Ошибка загрузки запросов:', error);
+                list.innerHTML = `
+                    <div style="text-align:center; padding:40px; color:var(--danger);">
+                        <i class="bi bi-exclamation-triangle" style="font-size:32px; display:block; margin-bottom:8px;"></i>
+                        <span>Ошибка загрузки запросов</span>
+                        <button onclick="loadRequests('${filter}')" class="btn btn-primary btn-sm" style="margin-top:12px;">
+                            <i class="bi bi-arrow-repeat"></i> Повторить
+                        </button>
+                    </div>
+                `;
+            });
+    }
+    
+    // Фильтр
+    window.filterRequests = function(filter) {
+        currentFilter = filter;
+        
+        // Обновить активную кнопку
+        document.querySelectorAll('.filter-chip').forEach(function(btn) {
+            btn.classList.toggle('active', btn.dataset.filter === filter);
+        });
+        
+        loadRequests(filter);
+    };
+    
+    // Одобрить запрос
+    window.approveRequest = function(requestId) {
+        var comment = prompt('Введите комментарий (необязательно):');
+        if (comment === null) return;
+        
+        fetch('/api/profile/manager/requests/' + requestId + '/approve', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            },
+            body: JSON.stringify({ comment: comment || '' })
+        })
+        .then(function(response) { return response.json(); })
+        .then(function(result) {
+            if (result.success) {
+                if (window.showToast) {
+                    window.showToast(result.message, 'success');
+                }
+                loadRequests(currentFilter);
+            } else {
+                if (window.showToast) {
+                    window.showToast(result.error, 'danger');
+                }
+            }
+        })
+        .catch(function(error) {
+            console.error('Ошибка:', error);
+            if (window.showToast) {
+                window.showToast('Ошибка обработки запроса', 'danger');
+            }
+        });
+    };
+    
+    // Отклонить запрос
+    window.rejectRequest = function(requestId) {
+        var comment = prompt('Укажите причину отклонения (минимум 10 символов):');
+        if (!comment || comment.length < 10) {
+            if (window.showToast) {
+                window.showToast('Причина должна быть не менее 10 символов', 'warning');
+            }
+            return;
+        }
+        
+        fetch('/api/profile/manager/requests/' + requestId + '/reject', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            },
+            body: JSON.stringify({ comment: comment })
+        })
+        .then(function(response) { return response.json(); })
+        .then(function(result) {
+            if (result.success) {
+                if (window.showToast) {
+                    window.showToast(result.message, 'success');
+                }
+                loadRequests(currentFilter);
+            } else {
+                if (window.showToast) {
+                    window.showToast(result.error, 'danger');
+                }
+            }
+        })
+        .catch(function(error) {
+            console.error('Ошибка:', error);
+            if (window.showToast) {
+                window.showToast('Ошибка обработки запроса', 'danger');
+            }
+        });
+    };
+    
+    // Отправить липкое уведомление
+    window.sendStickyNote = function(requestId) {
+        var message = prompt('Введите сообщение для ученика (минимум 10 символов):');
+        if (!message || message.length < 10) {
+            if (window.showToast) {
+                window.showToast('Сообщение должно быть не менее 10 символов', 'warning');
+            }
+            return;
+        }
+        
+        fetch('/api/profile/manager/requests/' + requestId + '/sticky', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            },
+            body: JSON.stringify({ message: message })
+        })
+        .then(function(response) { return response.json(); })
+        .then(function(result) {
+            if (result.success) {
+                if (window.showToast) {
+                    window.showToast(result.message, 'success');
+                }
+            } else {
+                if (window.showToast) {
+                    window.showToast(result.error, 'danger');
+                }
+            }
+        })
+        .catch(function(error) {
+            console.error('Ошибка:', error);
+            if (window.showToast) {
+                window.showToast('Ошибка отправки уведомления', 'danger');
+            }
+        });
+    };
+    
+    // Форматирование времени
+    function formatTime(isoString) {
+        var date = new Date(isoString);
+        var now = new Date();
+        var diff = Math.floor((now - date) / 1000);
+        
+        if (diff < 60) return 'только что';
+        if (diff < 3600) return Math.floor(diff / 60) + ' мин назад';
+        if (diff < 86400) return Math.floor(diff / 3600) + ' ч назад';
+        if (diff < 172800) return 'вчера';
+        if (diff < 604800) return Math.floor(diff / 86400) + ' дн назад';
+        
+        return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+    }
+    
+    function getCsrfToken() {
+        var token = document.querySelector('meta[name="csrf-token"]');
+        return token ? token.getAttribute('content') : '';
+    }
+    
+    // Загрузить при открытии
+    document.addEventListener('DOMContentLoaded', function() {
+        loadRequests('pending');
+    });
+</script>
+
+<!-- Стиль для спиннера -->
+<style>
+    @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+</style>
+
+{% endblock %}

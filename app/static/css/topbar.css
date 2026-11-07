@@ -1,0 +1,333 @@
+/* =========================================================
+   TOPBAR.CSS — Шапка с адаптивностью
+   Title | Clock | Notifications | Logout
+   ========================================================= */
+
+   .topbar {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 32px;
+    min-height: 68px;
+    background: var(--bg-topbar);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    transition: var(--transition);
+}
+
+/* ----- Заголовок страницы ----- */
+.topbar__title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.topbar__title i {
+    color: var(--primary);
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+/* ----- Часы (центр) ----- */
+.topbar__clock {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 0;
+}
+
+.clock-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 18px;
+    background: var(--gray-100);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-full);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: var(--transition);
+    box-shadow: var(--shadow-sm);
+}
+
+.clock-badge:hover {
+    background: var(--surface);
+    border-color: var(--primary-light);
+    color: var(--primary);
+    transform: translateY(-1px);
+}
+
+.clock-badge i {
+    color: var(--primary);
+    font-size: 14px;
+}
+
+/* ----- Действия справа ----- */
+.topbar__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+/* Кнопка уведомлений */
+.topbar__notify {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    background: transparent;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-size: 18px;
+    cursor: pointer;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.topbar__notify:hover {
+    background: var(--surface);
+    color: var(--primary);
+    border-color: var(--primary-light);
+}
+
+.topbar__notify .badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 10px;
+    min-width: 18px;
+    text-align: center;
+    border: 2px solid var(--bg-topbar);
+    line-height: 1;
+}
+
+/* Кнопка «Выйти» */
+.topbar__logout {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    background: transparent;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: var(--transition);
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.topbar__logout i {
+    font-size: 14px;
+}
+
+.topbar__logout:hover {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border-color: var(--danger);
+}
+
+/* ============================================================
+   АДАПТИВНОСТЬ
+   ============================================================ */
+
+/* ----- Планшет (992–1200): компактнее ----- */
+@media (max-width: 1200px) {
+    .topbar {
+        padding: 12px 24px;
+        gap: 12px;
+    }
+    .topbar__title {
+        font-size: 16px;
+    }
+    .clock-badge {
+        font-size: 13px;
+        padding: 5px 14px;
+    }
+}
+
+/* ----- Малый планшет (768–992): часы видны, компактнее ----- */
+@media (max-width: 992px) {
+    .topbar {
+        grid-template-columns: auto 1fr auto;
+        padding: 10px 20px;
+        min-height: 60px;
+        gap: 12px;
+    }
+
+    .topbar__title {
+        font-size: 15px;
+    }
+
+    .clock-badge {
+        font-size: 12px;
+        padding: 5px 12px;
+        gap: 6px;
+    }
+
+    .clock-badge i {
+        font-size: 12px;
+    }
+}
+
+/* ----- Мобильный (600–768): часы в отдельной строке ----- */
+@media (max-width: 768px) {
+    .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        padding: 10px 16px;
+        gap: 8px;
+        min-height: auto;
+    }
+
+    /* Строка 1: заголовок + actions */
+    .topbar__title {
+        order: 1;
+        flex: 1 1 auto;
+        font-size: 14px;
+        gap: 8px;
+        min-width: 0;
+    }
+    .topbar__title i {
+        font-size: 16px;
+    }
+
+    .topbar__actions {
+        order: 2;
+        flex: 0 0 auto;
+        gap: 6px;
+    }
+
+    /* Строка 2: часы на всю ширину */
+    .topbar__clock {
+        order: 3;
+        flex: 1 1 100%;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        margin-top: 2px;
+    }
+
+    .clock-badge {
+        font-size: 12px;
+        padding: 5px 14px;
+        gap: 6px;
+    }
+
+    .topbar__logout span {
+        display: none;
+    }
+    .topbar__logout {
+        padding: 8px 10px;
+    }
+    .topbar__logout i {
+        font-size: 18px;
+    }
+
+    .topbar__notify {
+        width: 38px;
+        height: 38px;
+        font-size: 16px;
+    }
+}
+
+/* ----- Маленький мобильный (≤ 480): 2 строки, часы внизу ----- */
+@media (max-width: 480px) {
+    .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        padding: 8px 12px;
+        gap: 6px;
+    }
+
+    .topbar__title {
+        order: 1;
+        flex: 1 1 auto;
+        font-size: 13px;
+        gap: 6px;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .topbar__title i {
+        font-size: 15px;
+    }
+
+    .topbar__actions {
+        order: 2;
+        flex: 0 0 auto;
+        gap: 6px;
+    }
+
+    .topbar__notify {
+        width: 36px;
+        height: 36px;
+        font-size: 15px;
+    }
+
+    .topbar__logout {
+        padding: 7px 9px;
+    }
+    .topbar__logout i {
+        font-size: 16px;
+    }
+
+    /* Строка 2: часы внизу по центру */
+    .topbar__clock {
+        order: 3;
+        flex: 1 1 100%;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        margin-top: 2px;
+    }
+
+    .clock-badge {
+        font-size: 11px;
+        padding: 4px 12px;
+        gap: 5px;
+    }
+
+    .clock-badge i {
+        font-size: 11px;
+    }
+}
+
+/* ----- Тёмная тема ----- */
+[data-theme="dark"] .clock-badge {
+    background: var(--gray-100);
+    border-color: var(--border-light);
+}
+
+[data-theme="dark"] .topbar__notify:hover,
+[data-theme="dark"] .topbar__logout:hover {
+    background: var(--surface);
+}

@@ -1,0 +1,36 @@
+<!-- ============================================================
+    STORIES — фуллскрин-просмотрщик
+    Формат: app/static/images/stories/storis_N.webp (N = 1..5)
+    ============================================================ -->
+    <div id="storiesModal" class="stories-modal" aria-hidden="true">
+    <!-- Таймлайн сверху -->
+    <div class="stories-progress">
+        <div class="stories-progress__bar" data-index="1"><span></span></div>
+        <div class="stories-progress__bar" data-index="2"><span></span></div>
+        <div class="stories-progress__bar" data-index="3"><span></span></div>
+        <div class="stories-progress__bar" data-index="4"><span></span></div>
+        <div class="stories-progress__bar" data-index="5"><span></span></div>
+    </div>
+
+    <!-- Крестик -->
+    <button class="stories-close" onclick="window.Stories.close()" aria-label="Закрыть">
+        <i class="bi bi-x-lg"></i>
+    </button>
+
+    <!-- Стрелка влево -->
+    <button class="stories-arrow stories-arrow--prev" onclick="window.Stories.prev()" aria-label="Назад">
+        <i class="bi bi-chevron-left"></i>
+    </button>
+
+    <!-- Карточка -->
+    <div class="stories-stage">
+        <div class="stories-card" id="storiesCard">
+            <img id="storiesImage" src="" alt="Stories" draggable="false">
+        </div>
+    </div>
+
+    <!-- Стрелка вправо -->
+    <button class="stories-arrow stories-arrow--next" onclick="window.Stories.next()" aria-label="Вперёд">
+        <i class="bi bi-chevron-right"></i>
+    </button>
+</div>

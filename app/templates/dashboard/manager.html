@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block page_title %}Главная{% endblock %}
+
+{% block content %}
+<div class="grid grid-4" style="margin-bottom:24px;">
+    <div class="kpi">
+        <div class="icon purple"><i class="bi bi-file-earmark-text"></i></div>
+        <div class="label">Заявки</div>
+        <div class="value">{{ data.leads_count }}</div>
+        <div class="sub">в работе</div>
+    </div>
+    <div class="kpi">
+        <div class="icon green"><i class="bi bi-check-circle"></i></div>
+        <div class="label">Конверсия</div>
+        <div class="value">{{ data.conversions }}</div>
+        <div class="sub">из {{ data.leads_count }}</div>
+    </div>
+    <div class="kpi">
+        <div class="icon blue"><i class="bi bi-people"></i></div>
+        <div class="label">Ученики</div>
+        <div class="value">{{ data.students_count }}</div>
+        <div class="sub">активных</div>
+    </div>
+    <div class="kpi">
+        <div class="icon yellow"><i class="bi bi-coin"></i></div>
+        <div class="label">Выручка</div>
+        <div class="value">{{ data.revenue|rub }}</div>
+        <div class="sub">цель {{ data.target|rub }}</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3><i class="bi bi-clock-history" style="color:var(--primary);"></i> Последние заявки</h3>
+        <span class="badge">{{ data.month }}</span>
+    </div>
+    
+    {% if data.recent_leads %}
+    <div class="recent-leads-list">
+        {% for lead in data.recent_leads %}
+        <div class="lead-item">
+            <div class="lead-info">
+                <div class="lead-avatar" style="background: {{ ['#4F46E5', '#059669', '#0891B2', '#D97706', '#DC2626', '#7C3AED', '#10B981'][loop.index0 % 7] }};">
+                    {{ lead.name[0] if lead.name else '?' }}
+                </div>
+                <div>
+                    <div class="lead-name">{{ lead.name }}</div>
+                    <div class="lead-date">{{ lead.date }}</div>
+                    {% if lead.subject %}
+                    <div class="lead-subject">{{ lead.subject }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            {% set status = lead.status|lower %}
+            {% if status == 'new' or status == 'trial_scheduled' %}
+            <span class="status-badge new">
+                {% if status == 'new' %}Новая
+                {% else %}Ожидают пробного
+                {% endif %}
+            </span>
+            {% elif status == 'trial_conducted' %}
+            <span class="status-badge trial_conducted">Пробное проведено</span>
+            {% elif status == 'trial_not_conducted' %}
+            <span class="status-badge trial_not_conducted">Пробное не проведено</span>
+            {% elif status == 'agreed' %}
+            <span class="status-badge agreed">Согласились</span>
+            {% elif status == 'refused' %}
+            <span class="status-badge refused">Отказ</span>
+            {% elif status == 'pending' %}
+            <span class="status-badge pending">Ожидание</span>
+            {% else %}
+            <span class="status-badge">{{ lead.status }}</span>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-inbox-fill"></i>
+        <p>Нет заявок за этот месяц</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

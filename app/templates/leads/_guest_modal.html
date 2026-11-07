@@ -1,0 +1,47 @@
+<div class="modal-overlay" id="guestModal" style="display:none;">
+    <div class="modal" style="max-width: 600px;">
+        <div class="modal-header">
+            <h3><i class="bi bi-person-walking"></i> Приглашение для гостя</h3>
+            <button onclick="closeGuestModal()" class="modal-close">✕</button>
+        </div>
+        <div class="modal-body" style="padding: 24px;">
+            <!-- Код приглашения -->
+            <div style="margin-bottom: 20px;">
+                <label style="font-size: 13px; color: var(--text-muted); display: block; margin-bottom: 8px;">
+                    <i class="bi bi-key-fill"></i> Код приглашения
+                </label>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <input type="text" id="guestCode" class="form-control" value="{{ guest_code }}" readonly 
+                           style="font-size: 24px; font-weight: 700; letter-spacing: 4px; text-align: center;">
+                    <button onclick="copyToClipboard('guestCode')" class="btn btn-sm btn-primary">
+                        <i class="bi bi-clipboard"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Ссылка -->
+            <div style="margin-bottom: 20px;">
+                <label style="font-size: 13px; color: var(--text-muted); display: block; margin-bottom: 8px;">
+                    <i class="bi bi-link-45deg"></i> Ссылка для входа
+                </label>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <input type="text" id="guestLink" class="form-control" value="{{ guest_link }}" readonly>
+                    <button onclick="copyToClipboard('guestLink')" class="btn btn-sm btn-primary">
+                        <i class="bi bi-clipboard"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Пример сообщения -->
+            <div style="margin-bottom: 20px;">
+                <label style="font-size: 13px; color: var(--text-muted); display: block; margin-bottom: 8px;">
+                    <i class="bi bi-chat-left-text-fill"></i> Пример сообщения
+                </label>
+                <textarea id="guestMessage" class="form-control" rows="5" readonly>Привет! Ссылка ниже твой личный кабинет для пробного урока (там материалы, расписание и домашнее задание): {{ guest_link }}</textarea>
+                <button onclick="copyToClipboard('guestMessage')" class="btn btn-sm btn-secondary" style="margin-top: 8px;">
+                    <i class="bi bi-clipboard"></i> Скопировать сообщение
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

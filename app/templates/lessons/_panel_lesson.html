@@ -1,0 +1,143 @@
+{% set is_staff = current_user.role in ['TUTOR', 'MANAGER', 'DIRECTOR'] %}
+{% set can_request = current_user.role in ['STUDENT', 'PARENT'] %}
+
+<div class="panel-card">
+    <div class="panel-title" style="border-left:4px solid {{ lesson.color }}; padding-left:8px;">
+        {{ lesson.student }}
+    </div>
+    <div class="panel-sub">{{ lesson.subject }} · {{ lesson.tutor }}</div>
+    <div class="panel-sub">{{ lesson.start_dt.strftime('%d.%m.%Y %H:%M') }} · {{ lesson.duration }} ч</div>
+
+    {% if lesson.outcome %}
+    <div class="panel-badge outcome-{{ lesson.outcome|lower }}">
+        Закрыто: {{ lesson.outcome }}
+    </div>
+    {% endif %}
+
+    {# ============ ДЛЯ STAFF: действия ============ #}
+    {% if is_staff and not lesson.outcome %}
+    <hr>
+
+    <form method="POST" action="{{ url_for('lessons.close_lesson', lesson_id=lesson.id) }}" class="panel-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="_mode" value="{{ mode }}">
+        <input type="hidden" name="_date" value="{{ cur.isoformat() }}">
+        <input type="hidden" name="_filter" value="{{ filter_type }}">
+        {% if tutor_id %}<input type="hidden" name="_tutor_id" value="{{ tutor_id }}">{% endif %}
+
+        <label class="pf-label">Исход занятия</label>
+        <select name="outcome" class="pf-input" required>
+            <option value="CONDUCTED">Проведён (списание часов)</option>
+            <option value="CHARGED">Списан (неявка / поздняя отмена)</option>
+            <option value="CUSTOM">Свой вариант (комментарий обязателен)</option>
+            <option value="CANCELLED">Отменён (без списания)</option>
+        </select>
+
+        <label class="pf-label">Комментарий</label>
+        <textarea name="comment" class="pf-input" rows="3"
+                  placeholder="Обязателен для «Свой вариант» и «Отменён» (мин. 30 символов)"></textarea>
+
+        <button type="submit" class="btn btn-primary w-full">
+            <i class="bi bi-check-circle"></i> Закрыть занятие
+        </button>
+    </form>
+
+    <hr>
+
+    <form method="POST" action="{{ url_for('lessons.move_lesson', lesson_id=lesson.id) }}" class="panel-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="_mode" value="{{ mode }}">
+        <input type="hidden" name="_date" value="{{ cur.isoformat() }}">
+        <input type="hidden" name="_filter" value="{{ filter_type }}">
+        {% if tutor_id %}<input type="hidden" name="_tutor_id" value="{{ tutor_id }}">{% endif %}
+
+        <label class="pf-label">Перенести на</label>
+        <div class="pf-row">
+            <div>
+                <label class="pf-label">Дата</label>
+                <input type="date" name="date" class="pf-input"
+                       value="{{ lesson.start_dt.strftime('%Y-%m-%d') }}" required>
+            </div>
+            <div>
+                <label class="pf-label">Время</label>
+                <input type="time" name="time" class="pf-input"
+                       value="{{ lesson.time_str }}" required>
+            </div>
+        </div>
+
+        <label class="pf-label">Причина переноса</label>
+        <textarea name="reason" class="pf-input" rows="2"
+                  placeholder="Причина (мин. 10 символов)" required></textarea>
+
+        <button type="submit" class="btn btn-secondary w-full">
+            <i class="bi bi-arrow-right"></i> Перенести
+        </button>
+    </form>
+
+    <hr>
+
+    <form method="POST" action="{{ url_for('lessons.cancel_lesson', lesson_id=lesson.id) }}"
+          class="panel-form"
+          onsubmit="return confirm('Отменить занятие? Это действие нельзя откатить.');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="_mode" value="{{ mode }}">
+        <input type="hidden" name="_date" value="{{ cur.isoformat() }}">
+        <input type="hidden" name="_filter" value="{{ filter_type }}">
+        {% if tutor_id %}<input type="hidden" name="_tutor_id" value="{{ tutor_id }}">{% endif %}
+
+        <label class="pf-label">Причина отмены</label>
+        <textarea name="reason" class="pf-input" rows="2"
+                  placeholder="Причина отмены (мин. 30 символов)" required></textarea>
+
+        <button type="submit" class="btn btn-danger w-full">
+            <i class="bi bi-x-circle"></i> Отменить занятие
+        </button>
+    </form>
+    {% endif %}
+
+    {# ============ ДЛЯ КЛИЕНТОВ: запрос переноса ============ #}
+    {% if can_request and not lesson.outcome %}
+    <hr>
+    <form method="POST" action="{{ url_for('lessons.request_move', lesson_id=lesson.id) }}" class="panel-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="_mode" value="{{ mode }}">
+        <input type="hidden" name="_date" value="{{ cur.isoformat() }}">
+        <input type="hidden" name="_filter" value="{{ filter_type }}">
+
+        <label class="pf-label">Запросить перенос на</label>
+        <div class="pf-row">
+            <div>
+                <label class="pf-label">Дата</label>
+                <input type="date" name="date" class="pf-input" required>
+            </div>
+            <div>
+                <label class="pf-label">Время</label>
+                <input type="time" name="time" class="pf-input" required>
+            </div>
+        </div>
+
+        <label class="pf-label">Причина</label>
+        <textarea name="reason" class="pf-input" rows="2"
+                  placeholder="Опишите причину (мин. 30 символов)" required></textarea>
+
+        <button type="submit" class="btn btn-primary w-full">
+            <i class="bi bi-send"></i> Отправить запрос
+        </button>
+
+        <div class="pf-hint">
+            Запрос уйдёт менеджеру и директору. Перенос произойдёт после подтверждения.
+        </div>
+    </form>
+    {% endif %}
+
+    <button type="button" class="btn btn-secondary w-full" style="margin-top:8px;" data-panel-cancel>
+        <i class="bi bi-arrow-left"></i> Назад к сводке
+    </button>
+
+    {% if current_user.role == 'DIRECTOR' %}
+    <a href="{{ url_for('lessons.lesson_history', lesson_id=lesson.id) }}"
+       class="btn btn-secondary w-full" style="margin-top:8px;">
+        <i class="bi bi-clock-history"></i> История изменений
+    </a>
+    {% endif %}
+</div>

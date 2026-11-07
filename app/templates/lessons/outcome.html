@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block page_title %}Закрыть занятие{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:600px;margin:0 auto;">
+    <h3><i class="bi bi-calendar-check-fill"></i> Закрыть занятие</h3>
+    
+    <div style="background:#F4F4F8;padding:12px 16px;border-radius:8px;margin-bottom:16px;">
+        <div class="stat-row"><span class="label">Ученик</span><span class="value">{{ lesson.student.full_name }}</span></div>
+        <div class="stat-row"><span class="label">Предмет</span><span class="value">{{ lesson.student_subject.subject.full_name }}</span></div>
+        <div class="stat-row"><span class="label">Дата и время</span><span class="value">{{ lesson.scheduled_at|format_datetime }}</span></div>
+        <div class="stat-row"><span class="label">Длительность</span><span class="value">{{ lesson.duration_hours }} ч</span></div>
+    </div>
+    
+    <form method="POST" action="{{ url_for('lessons.close_lesson', lesson_id=lesson.id) }}">
+        <div class="form-group">
+            <label for="outcome">Исход занятия <span class="required">*</span></label>
+            <select id="outcome" name="outcome" class="form-control" required>
+                <option value="">Выберите исход</option>
+                <option value="CONDUCTED">Проведён <span style="color:#2E9E6B;">(списание часов)</span></option>
+                <option value="CHARGED">Списан <span style="color:#B7791F;">(поздняя отмена/неявка)</span></option>
+                <option value="CUSTOM">Свой вариант <span style="color:#3E63DD;">(комментарий обязателен)</span></option>
+                <option value="CANCELLED">Отменён <span style="color:#E5484D;">(без списания)</span></option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label for="comment">Комментарий</label>
+            <textarea id="comment" name="comment" class="form-control" rows="3" placeholder="Обязателен для 'Свой вариант' и 'Отменён' (мин. 30 символов)"></textarea>
+        </div>
+        
+        <div style="display:flex;gap:12px;margin-top:16px;">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-circle-fill"></i> Закрыть занятие
+            </button>
+            <a href="{{ url_for('lessons.calendar') }}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Назад
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

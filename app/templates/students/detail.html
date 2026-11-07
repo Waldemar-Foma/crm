@@ -1,0 +1,416 @@
+{% extends "base.html" %}
+
+{% block page_title %}Ученик: {{ student.full_name }}{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+
+    <!-- ═══ КАРТОЧКА УЧЕНИКА ═══ -->
+    <div class="card">
+        <div class="card-header">
+            <h3>
+                <i class="bi bi-person"></i>
+                {{ student.full_name }}
+            </h3>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <span class="status-badge
+                    {% if student.status == 'ACTIVE' %}success
+                    {% elif student.status == 'NEW' %}info
+                    {% elif student.status == 'PAUSED' %}warning
+                    {% else %}secondary{% endif %}">
+                    {% if student.status == 'NEW' %}Новый
+                    {% elif student.status == 'ACTIVE' %}Актив
+                    {% elif student.status == 'PAUSED' %}На паузе
+                    {% elif student.status == 'ARCHIVED' %}Архив
+                    {% else %}{{ student.status }}{% endif %}
+                </span>
+                <a href="{{ url_for('students.list_students') }}" class="btn btn-sm btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Назад
+                </a>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            {# Контакты — только менеджер/директор #}
+            {% if current_user.role in ['MANAGER', 'DIRECTOR'] %}
+            <div>
+                <div class="stat-row">
+                    <span class="label">Телефон</span>
+                    <span class="value">{{ student.phone or '—' }}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="label">Родитель</span>
+                    <span class="value">{{ student.parent_name or '—' }}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="label">Телефон родителя</span>
+                    <span class="value">{{ student.parent_phone or '—' }}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="label">Класс</span>
+                    <span class="value">{{ student.grade or '—' }}</span>
+                </div>
+            </div>
+            {% else %}
+            <div>
+                <div class="stat-row">
+                    <span class="label">Класс</span>
+                    <span class="value">{{ student.grade or '—' }}</span>
+                </div>
+            </div>
+            {% endif %}
+
+            <div>
+                <div class="stat-row">
+                    <span class="label">Менеджер</span>
+                    <span class="value">{{ student.manager.full_name if student.manager else '—' }}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="label">Источник</span>
+                    <span class="value">
+                        {% if student.source == 'LEAD' %}Заявка
+                        {% elif student.source == 'RECOMMENDATION' %}Рекомендация
+                        {% elif student.source == 'OLD_BASE' %}Старая база
+                        {% else %}{{ student.source }}{% endif %}
+                    </span>
+                </div>
+                <div class="stat-row">
+                    <span class="label">Баланс</span>
+                    <span class="value {{ 'danger' if wallet and wallet.balance < 0 else 'success' }}">
+                        {{ wallet.balance|money if wallet else '0 ₽' }}
+                    </span>
+                </div>
+                {% if current_user.role == 'TUTOR' %}
+                <div class="stat-row" style="padding-top:4px;">
+                    <span class="label"></span>
+                    <span class="value">
+                        <button type="button" class="btn btn-sm btn-primary"
+                                data-create-invoice
+                                data-student-id="{{ student.id }}"
+                                data-student-name="{{ student.full_name }}">
+                            <i class="bi bi-file-earmark-text"></i> Создать счёт
+                        </button>
+                    </span>
+                </div>
+                {% endif %}
+                {% if student.activated_at %}
+                <div class="stat-row">
+                    <span class="label">Активирован</span>
+                    <span class="value">{{ student.activated_at.strftime('%d.%m.%Y') }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ ПРЕДМЕТЫ ═══ -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="bi bi-book"></i> Предметы</h3>
+            {% if current_user.role in ['MANAGER', 'DIRECTOR'] %}
+            <button class="btn btn-primary btn-sm" onclick="addSubject()">
+                <i class="bi bi-plus-lg"></i> Добавить предмет
+            </button>
+            {% endif %}
+        </div>
+
+        {% if student.subjects %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Предмет</th>
+                        <th>Репетитор</th>
+                        <th>Вид работы</th>
+                        <th>Цена клиента</th>
+                        {% if current_user.role in ['DIRECTOR', 'MANAGER'] %}
+                        <th>Ставка</th>
+                        <th>Спред</th>
+                        {% endif %}
+                        <th>Статус</th>
+                        {% if current_user.role in ['MANAGER', 'DIRECTOR'] %}
+                        <th></th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for subject in student.subjects %}
+                    <tr>
+                        <td>
+                            <span class="dotp" style="background:{{ subject.subject.color_hex if subject.subject else '#6C5CE7' }};"></span>
+                            <strong>{{ subject.subject.full_name if subject.subject else '—' }}</strong>
+                        </td>
+                        <td>{{ subject.tutor.full_name if subject.tutor else '—' }}</td>
+                        <td>{{ subject.work_type }}</td>
+                        <td>{{ subject.client_price|money }}</td>
+                        {% if current_user.role in ['DIRECTOR', 'MANAGER'] %}
+                        <td>{{ subject.tutor_rate_snapshot|money }}</td>
+                        <td>
+                            {% set cat = 'danger' if subject.spread < 1200 else 'warning' if subject.spread < 1600 else 'info' if subject.spread < 2200 else 'success' %}
+                            <span class="badge badge--{{ cat }}">{{ subject.spread }} ₽</span>
+                        </td>
+                        {% endif %}
+                        <td>
+                            {% if subject.is_active %}
+                                <span class="status-badge success">Активен</span>
+                            {% else %}
+                                <span class="status-badge secondary">Неактивен</span>
+                            {% endif %}
+                        </td>
+                        {% if current_user.role in ['MANAGER', 'DIRECTOR'] %}
+                        <td>
+                            <button class="btn btn-sm btn-secondary" onclick="editSubject({{ subject.id }})">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-book"></i>
+            <p>Нет активных предметов</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ═══ ЖУРНАЛ ЗАНЯТИЙ ═══ -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="bi bi-clock-history"></i> Журнал занятий</h3>
+            <span class="badge">{{ lessons|length }}</span>
+        </div>
+
+        {% if lessons %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Предмет</th>
+                        <th>Длительность</th>
+                        <th>Исход</th>
+                        <th>Оплата</th>
+                        <th>Комментарий</th>
+                        {% if current_user.role in ['MANAGER', 'DIRECTOR'] %}
+                        <th></th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for lesson in lessons %}
+                    <tr class="{{ 'text-muted' if lesson.is_rolled_back else '' }}">
+                        <td>{{ lesson.scheduled_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                        <td>
+                            {% if lesson.student_subject and lesson.student_subject.subject %}
+                                {{ lesson.student_subject.subject.full_name }}
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ lesson.duration_hours|hours }}</td>
+                        <td>
+                            {% if lesson.outcome %}
+                                <span class="status-badge
+                                    {% if lesson.outcome == 'CONDUCTED' %}success
+                                    {% elif lesson.outcome == 'CHARGED' %}warning
+                                    {% elif lesson.outcome == 'CANCELLED' %}secondary
+                                    {% else %}info{% endif %}">
+                                    {{ lesson.outcome }}
+                                </span>
+                            {% else %}
+                                <span class="status-badge info">Ожидается</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if lesson.is_paid %}
+                                <span class="status-badge success">Оплачено</span>
+                            {% else %}
+                                <span class="status-badge warning">Не оплачено</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted">{{ lesson.comment or '—' }}</td>
+                        {% if current_user.role in ['MANAGER', 'DIRECTOR'] %}
+                        <td>
+                            {% if lesson.outcome and not lesson.is_rolled_back %}
+                            <button class="btn btn-sm btn-danger" onclick="rollbackLesson({{ lesson.id }})">
+                                <i class="bi bi-arrow-counterclockwise"></i>
+                            </button>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-calendar"></i>
+            <p>Пока нет занятий</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- Модалка добавления предмета -->
+<div id="addSubjectModal" class="modal-overlay" style="display:none;">
+    <div class="modal" style="max-width:500px;">
+        <div class="modal-header">
+            <h3><i class="bi bi-plus-circle"></i> Добавить предмет</h3>
+            <button onclick="closeSubjectModal()" class="modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label for="subject_id">Предмет *</label>
+                <select id="subject_id" class="form-control">
+                    <option value="">Выберите предмет</option>
+                    {% for subj in subjects %}
+                    <option value="{{ subj.id }}">{{ subj.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="tutor_id">Репетитор *</label>
+                <select id="tutor_id" class="form-control">
+                    <option value="">Выберите репетитора</option>
+                    {% for t in tutors %}
+                    <option value="{{ t.id }}">{{ t.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="work_type">Вид работы *</label>
+                <select id="work_type" class="form-control">
+                    <option value="">Выберите вид работы</option>
+                    <option value="EGE">ЕГЭ</option>
+                    <option value="OGE">ОГЭ</option>
+                    <option value="PROGRESS">Повышение успеваемости</option>
+                    <option value="CONTROL">Контрольная</option>
+                    <option value="VPR">МЦКО/ВПР</option>
+                    <option value="ENTRY">Поступление</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="client_price">Цена клиента (₽/час) *</label>
+                <input type="number" id="client_price" class="form-control"
+                       placeholder="2500" step="100" min="500">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button onclick="closeSubjectModal()" class="btn btn-secondary">
+                <i class="bi bi-x-circle"></i> Отмена
+            </button>
+            <button onclick="submitAddSubject()" class="btn btn-primary">
+                <i class="bi bi-check-circle"></i> Добавить
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+function addSubject() {
+    document.getElementById('addSubjectModal').style.display = 'flex';
+}
+
+function closeSubjectModal() {
+    document.getElementById('addSubjectModal').style.display = 'none';
+}
+
+function submitAddSubject() {
+    const subjectId = document.getElementById('subject_id').value;
+    const tutorId = document.getElementById('tutor_id').value;
+    const workType = document.getElementById('work_type').value;
+    const clientPrice = document.getElementById('client_price').value;
+
+    if (!subjectId || !tutorId || !workType || !clientPrice) {
+        alert('Заполните все поля');
+        return;
+    }
+
+    fetch(`/api/students/{{ student.id }}/subjects`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''
+        },
+        body: JSON.stringify({
+            subject_id: parseInt(subjectId),
+            tutor_id: parseInt(tutorId),
+            work_type: workType,
+            client_price: parseInt(clientPrice)
+        })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.error) {
+            alert('Ошибка: ' + data.error);
+        } else {
+            location.reload();
+        }
+    })
+    .catch(error => {
+        console.error('Ошибка:', error);
+        alert('Произошла ошибка при добавлении предмета');
+    });
+}
+
+function editSubject(id) {
+    alert('Редактирование предмета #' + id);
+}
+
+function rollbackLesson(id) {
+    const reason = prompt('Введите причину отката (минимум 30 символов):');
+    if (!reason || reason.length < 30) {
+        alert('Причина должна содержать минимум 30 символов');
+        return;
+    }
+
+    fetch(`/api/lessons/${id}/rollback`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''
+        },
+        body: JSON.stringify({ reason: reason })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.error) {
+            alert('Ошибка: ' + data.error);
+        } else {
+            location.reload();
+        }
+    })
+    .catch(error => {
+        console.error('Ошибка:', error);
+        alert('Произошла ошибка при откате занятия');
+    });
+}
+
+// Кнопка «Создать счёт» — через data-атрибуты (защита от кавычек в имени)
+document.querySelectorAll('[data-create-invoice]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        var id = parseInt(this.dataset.studentId);
+        var name = this.dataset.studentName;
+        if (window.InvoiceModal && window.InvoiceModal.open) {
+            window.InvoiceModal.open(id, name);
+        } else {
+            alert('Модалка счёта не загружена');
+        }
+    });
+});
+
+// Закрытие по клику на фон / Escape
+document.addEventListener('click', function(e) {
+    if (e.target.id === 'addSubjectModal') closeSubjectModal();
+});
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeSubjectModal();
+});
+</script>
+{% endblock %}

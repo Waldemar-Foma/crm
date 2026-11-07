@@ -1,0 +1,31 @@
+{% set row_h = 40 %}
+{% set day_lessons = by_date.get(cur, []) %}
+<div class="daygrid">
+    {% for h in range(min_hour, max_hour) %}
+    <div class="dayrow">
+        <div class="hrlabel">{{ '%02d'|format(h) }}:00</div>
+        <div class="hrcell" data-day="{{ cur.isoformat() }}" data-hour="{{ h }}"></div>
+    </div>
+    {% endfor %}
+
+    {% for l in day_lessons %}
+        {% set top = (l.start_hour - min_hour) * row_h + 1 %}
+        {% set height = (l.duration * row_h) | int - 2 %}
+        {% set cls = '' %}
+        {% if l.outcome == 'CANCELLED' %}{% set cls = 'lblk-cancelled' %}
+        {% elif l.outcome == 'CONDUCTED' %}{% set cls = 'lblk-conducted' %}
+        {% elif l.outcome == 'CHARGED' %}{% set cls = 'lblk-charged' %}
+        {% elif l.outcome == 'CUSTOM' %}{% set cls = 'lblk-custom' %}
+        {% endif %}
+        <div class="lblk {{ cls }}"
+             style="left:54px; top:{{ top }}px; height:{{ height }}px; background:{{ l.color }};"
+             data-lesson-id="{{ l.id }}"
+             data-pkm="lesson"
+             data-id="{{ l.id }}"
+             data-student-id="{{ l.student_id }}">
+            <div class="lblk-time">{{ l.time_str }}</div>
+            <div class="lblk-title">{{ l.student }} · {{ l.subject }}</div>
+            <div class="lblk-sub">{{ l.tutor }}</div>
+        </div>
+    {% endfor %}
+</div>

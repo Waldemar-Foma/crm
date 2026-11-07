@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block page_title %}Новый ученик{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:700px;margin:0 auto;">
+    <div class="card-header">
+        <h3><i class="bi bi-person-plus-fill"></i> Новый ученик</h3>
+        <a href="{{ url_for('students.list_students') }}" class="btn btn-sm btn-secondary">
+            <i class="bi bi-arrow-left"></i> Назад
+        </a>
+    </div>
+    
+    <form method="POST" action="{{ url_for('students.create_student') }}">
+        {{ csrf_input()|safe }}
+        
+        <!-- ===== УЧЕНИК ===== -->
+        <div style="margin-bottom:16px; padding:12px 16px; background:var(--gray-50); border-radius:var(--radius-sm); border:1px solid var(--border-light);">
+            <b style="font-size:13px; color:var(--text-secondary); display:block; margin-bottom:6px;">Ученик</b>
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label for="full_name">Имя <span class="required">*</span></label>
+                    <input type="text" id="full_name" name="full_name" class="form-control" required placeholder="Иванов Иван">
+                </div>
+                <div class="form-group">
+                    <label for="phone">Телефон</label>
+                    <input type="text" id="phone" name="phone" class="form-control" placeholder="+7 (999) 123-45-67">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="messenger">Мессенджер</label>
+                <select id="messenger" name="messenger" class="form-control">
+                    <option value="">Не указан</option>
+                    <option value="TELEGRAM">Telegram</option>
+                    <option value="MAX">MAX</option>
+                    <option value="OTHER">Другое</option>
+                </select>
+            </div>
+        </div>
+        
+        <!-- ===== РОДИТЕЛЬ (необязательно) ===== -->
+        <div style="margin-bottom:16px; padding:12px 16px; background:var(--gray-50); border-radius:var(--radius-sm); border:1px solid var(--border-light);">
+            <b style="font-size:13px; color:var(--text-secondary); display:block; margin-bottom:6px;">Родитель <span style="color:var(--text-muted); font-weight:400; font-size:12px;">(необязательно)</span></b>
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label for="parent_name">Имя</label>
+                    <input type="text" id="parent_name" name="parent_name" class="form-control" placeholder="Иванова Анна">
+                </div>
+                <div class="form-group">
+                    <label for="parent_phone">Телефон</label>
+                    <input type="text" id="parent_phone" name="parent_phone" class="form-control" placeholder="+7 (999) 123-45-67">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="parent_messenger">Мессенджер</label>
+                <select id="parent_messenger" name="parent_messenger" class="form-control">
+                    <option value="">Не указан</option>
+                    <option value="TELEGRAM">Telegram</option>
+                    <option value="MAX">MAX</option>
+                    <option value="OTHER">Другое</option>
+                </select>
+            </div>
+        </div>
+        
+        <!-- ===== КТО ОПЛАЧИВАЕТ ===== -->
+        <div class="form-group" style="margin-bottom:16px;">
+            <label for="who_pays">Кто оплачивает <span style="color:var(--text-muted); font-weight:400;">(информативно)</span></label>
+            <select id="who_pays" name="who_pays" class="form-control">
+                <option value="parent">Родитель</option>
+                <option value="student">Ученик</option>
+            </select>
+        </div>
+        
+        <!-- ===== КЛАСС ===== -->
+        <div class="form-group" style="margin-bottom:16px;">
+            <label for="grade">Класс</label>
+            <input type="number" id="grade" name="grade" class="form-control" placeholder="9" min="1" max="11">
+        </div>
+        
+        <!-- ===== ИСТОЧНИК ===== -->
+        <div class="form-group" style="margin-bottom:16px;">
+            <label for="source">Источник <span class="required">*</span></label>
+            <select id="source" name="source" class="form-control" required>
+                <option value="">Выберите источник</option>
+                <option value="lead">Заявка</option>
+                <option value="recommendation">Рекомендация</option>
+                <option value="old_base">Старая база</option>
+                <option value="other">Другое</option>
+            </select>
+        </div>
+        
+        <hr style="border:none;border-top:1px solid var(--border-color);margin:16px 0;">
+        
+        <!-- ===== ПЕРВЫЙ ПРЕДМЕТ ===== -->
+        <h4 style="margin:0 0 8px 0;">Первый предмет</h4>
+        
+        <div class="grid grid-2" style="margin-bottom:16px;">
+            <div class="form-group">
+                <label for="subject_id">Предмет <span class="required">*</span></label>
+                <select id="subject_id" name="subject_id" class="form-control" required onchange="updateRate()">
+                    <option value="">Выберите предмет</option>
+                    {% for subject in subjects %}
+                    <option value="{{ subject.id }}">{{ subject.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="work_type">Вид работы <span class="required">*</span></label>
+                <select id="work_type" name="work_type" class="form-control" required onchange="updateRate()">
+                    <option value="">Выберите вид работы</option>
+                    <option value="EGE">ЕГЭ</option>
+                    <option value="OGE">ОГЭ</option>
+                    <option value="PROGRESS">Повышение успеваемости</option>
+                    <option value="CONTROL">Контрольная/Самостоятельная</option>
+                    <option value="VPR">МЦКО/ВПР</option>
+                    <option value="ENTRY">Поступление</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="form-group" style="margin-bottom:16px;">
+            <label for="tutor_id">Репетитор <span class="required">*</span></label>
+            <select id="tutor_id" name="tutor_id" class="form-control" required onchange="updateRate()">
+                <option value="">Выберите репетитора</option>
+                {% for tutor in tutors %}
+                <option value="{{ tutor.id }}">{{ tutor.full_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <!-- ===== ЭКОНОМИКА (с живым предпросмотром) ===== -->
+        <div class="grid grid-2" style="margin-bottom:16px;">
+            <div class="form-group">
+                <label for="client_price">Цена клиента (₽/час) <span class="required">*</span></label>
+                <input type="number" id="client_price" name="client_price" class="form-control" required placeholder="2500" step="100" min="500" oninput="updateRate()">
+            </div>
+            <div class="form-group">
+                <label>Ставка репетитора (₽/час) <span class="required">*</span></label>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span id="tutorRateDisplay" style="font-size:14px; font-weight:600; color:var(--text-primary);">—</span>
+                    <span id="spreadDisplay" style="font-size:13px; font-weight:500; margin-left:4px;"></span>
+                </div>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+                    Подставляется из карты ставок репетитора. Изменить можно вручную — но тогда снимок ставки будет отличаться от карты.
+                </div>
+            </div>
+        </div>
+        
+        <button type="submit" class="btn btn-primary w-full">
+            <i class="bi bi-check-circle-fill"></i> Создать ученика
+        </button>
+    </form>
+</div>
+
+<script>
+function updateRate() {
+    const tutorId = document.getElementById('tutor_id').value;
+    const workType = document.getElementById('work_type').value;
+    const subjectId = document.getElementById('subject_id').value;
+    const price = parseInt(document.getElementById('client_price').value) || 0;
+    
+    if (!tutorId || !workType || !subjectId) {
+        document.getElementById('tutorRateDisplay').textContent = '—';
+        document.getElementById('tutorRateDisplay').style.color = 'var(--text-primary)';
+        document.getElementById('spreadDisplay').textContent = '';
+        return;
+    }
+    
+    // Показываем загрузку
+    document.getElementById('tutorRateDisplay').textContent = 'Загрузка...';
+    document.getElementById('tutorRateDisplay').style.color = 'var(--text-muted)';
+    
+    fetch(`/api/leads/rate?tutor_id=${tutorId}&work_type=${workType}&subject_id=${subjectId}`)
+        .then(response => response.json())
+        .then(data => {
+            const rateDisplay = document.getElementById('tutorRateDisplay');
+            
+            if (data.error) {
+                rateDisplay.textContent = data.error;
+                rateDisplay.style.color = 'var(--danger)';
+                document.getElementById('spreadDisplay').textContent = '';
+                return;
+            }
+            
+            rateDisplay.textContent = `${data.rate} ₽`;
+            rateDisplay.style.color = 'var(--success)';
+            
+            // Рассчитываем спред
+            if (price > 0) {
+                const spread = price - data.rate;
+                const category = spread < 1200 ? 'danger' : spread < 1600 ? 'weak' : spread < 2200 ? 'medium' : 'strong';
+                const label = spread < 1200 ? '⚠️ Недопустимый' : spread < 1600 ? 'Слабый' : spread < 2200 ? 'Средний' : 'Сильный';
+                
+                document.getElementById('spreadDisplay').innerHTML = `
+                    <span class="pill pill-${category}" style="font-size:12px; padding:2px 10px;">
+                        ${spread} ₽ · ${label}
+                    </span>
+                `;
+            }
+        })
+        .catch(() => {
+            document.getElementById('tutorRateDisplay').textContent = 'Ошибка загрузки';
+            document.getElementById('tutorRateDisplay').style.color = 'var(--danger)';
+            document.getElementById('spreadDisplay').textContent = '';
+        });
+}
+</script>
+
+<style>
+.required { color: var(--danger); }
+.pill-strong { background: #d4edda; color: #155724; }
+.pill-medium { background: #fff3cd; color: #856404; }
+.pill-weak { background: #fff3cd; color: #856404; }
+.pill-danger { background: #f8d7da; color: #721c24; }
+.grid { display: grid; gap: 12px; }
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 600px) {
+    .grid-2 { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,467 @@
+{% extends "base.html" %}
+
+{% block page_title %}Главная{% endblock %}
+
+{% block content %}
+<div class="dashboard" id="tutorDashboard">
+
+    <!-- ═══ ПРИВЕТСТВИЕ ═══ -->
+    <div class="dashboard__greeting">
+        <h2>
+            <i class="bi bi-person-badge-fill"></i>
+            Привет, {{ current_user.full_name.split(' ')[0] }}!
+        </h2>
+    </div>
+
+    <!-- ═══ ФИЛЬТР ПО ПРЕДМЕТАМ ═══ -->
+    {% if data.subjects|length > 0 %}
+    <div class="subject-filter" id="subjectFilter">
+        <span class="subject-filter__label">
+            <i class="bi bi-funnel-fill"></i> Фильтр:
+        </span>
+
+        {% if data.subjects|length > 1 %}
+        <button type="button"
+                class="subject-chip active"
+                data-subject-id="all">
+            <i class="bi bi-grid-3x3-gap-fill"></i> Все
+        </button>
+        {% endif %}
+
+        {% for s in data.subjects %}
+        <button type="button"
+                class="subject-chip{% if data.subjects|length == 1 %} active{% endif %}"
+                data-subject-id="{{ s.id }}"
+                data-subject-color="{{ s.color }}">
+            <span class="subject-chip__dot" style="background:{{ s.color }};"></span>
+            {{ s.name }}
+            {% if s.is_primary %}
+                <i class="bi bi-star-fill" style="font-size:9px; opacity:0.7;"></i>
+            {% endif %}
+        </button>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- ═══ KPI-КАРТОЧКИ ═══ -->
+    <div class="grid-3">
+        <div class="kpi">
+            <div class="icon purple"><i class="bi bi-book"></i></div>
+            <div class="label">Предметы</div>
+            <div class="value">{{ data.subjects|length }}</div>
+            <div class="sub">
+                {% if data.subjects|length == 1 %}
+                    один предмет
+                {% elif data.subjects|length > 1 %}
+                    всего ведёте
+                {% else %}
+                    не назначены
+                {% endif %}
+            </div>
+        </div>
+        <div class="kpi">
+            <div class="icon blue"><i class="bi bi-people"></i></div>
+            <div class="label">Учеников</div>
+            <div class="value">{{ data.students_count }}</div>
+            <div class="sub">уникальных всего</div>
+        </div>
+        <div class="kpi">
+            <div class="icon green"><i class="bi bi-clock"></i></div>
+            <div class="label">Часов в этом месяце</div>
+            <div class="value">{{ data.hours_this_month }}</div>
+            <div class="sub">было {{ data.hours_last_month }} в прошлом</div>
+        </div>
+    </div>
+
+    <!-- ═══ РАЗБИВКА ПО ПРЕДМЕТАМ ═══ -->
+    {% if data.subjects|length > 1 %}
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="bi bi-grid-3x3-gap-fill"></i> Разбивка по предметам</h3>
+            <span class="badge">{{ data.subjects|length }}</span>
+        </div>
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Предмет</th>
+                        <th class="text-center">Учеников</th>
+                        <th class="text-center">Часов за месяц</th>
+                        <th class="text-center">Δ к прошлому</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in data.subjects %}
+                    <tr class="subject-row-link" data-subject-id="{{ s.id }}" style="cursor:pointer;">
+                        <td>
+                            <span class="dotp" style="background:{{ s.color }};"></span>
+                            <strong>{{ s.name }}</strong>
+                            {% if s.is_primary %}
+                                <span class="badge badge--primary" style="font-size:10px; margin-left:6px;">
+                                    <i class="bi bi-star-fill" style="font-size:8px;"></i> основной
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">{{ s.students_count }}</td>
+                        <td class="text-center">{{ s.hours_this_month }} ч</td>
+                        <td class="text-center">
+                            {% set delta = s.hours_this_month - s.hours_last_month %}
+                            {% if delta > 0 %}
+                                <span style="color:var(--success); font-weight:600;">+{{ delta }}</span>
+                            {% elif delta < 0 %}
+                                <span style="color:var(--danger); font-weight:600;">{{ delta }}</span>
+                            {% else %}
+                                <span style="color:var(--text-muted);">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr style="border-top:2px solid var(--border); font-weight:700;">
+                        <td>Итого</td>
+                        <td class="text-center">{{ data.students_count }}</td>
+                        <td class="text-center">{{ data.hours_this_month }} ч</td>
+                        <td class="text-center">
+                            {% set total_delta = data.hours_this_month - data.hours_last_month %}
+                            {% if total_delta > 0 %}
+                                <span style="color:var(--success);">+{{ total_delta }}</span>
+                            {% elif total_delta < 0 %}
+                                <span style="color:var(--danger);">{{ total_delta }}</span>
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ═══ ДОХОД ═══ -->
+    {% if data.frozen_balance is defined %}
+    <div class="grid-3">
+        <div class="kpi">
+            <div class="icon blue"><i class="bi bi-snow2"></i></div>
+            <div class="label">В заморозке</div>
+            <div class="value">{{ data.frozen_balance|money }}</div>
+            <div class="sub">разморозка в понедельник</div>
+        </div>
+        <div class="kpi">
+            <div class="icon green"><i class="bi bi-cash-coin"></i></div>
+            <div class="label">Доступно к выводу</div>
+            <div class="value">{{ data.available_balance|money }}</div>
+            <div class="sub">
+                <a href="{{ url_for('wallet.index') }}" class="btn-link">Перейти к выводу →</a>
+            </div>
+        </div>
+        <div class="kpi">
+            <div class="icon purple"><i class="bi bi-check2-circle"></i></div>
+            <div class="label">Всего выведено</div>
+            <div class="value">{{ data.total_withdrawn|money }}</div>
+            <div class="sub">за всё время</div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ═══ ЗАНЯТИЯ ═══ -->
+    <div class="grid-2">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="bi bi-calendar-today"></i> Сегодня</h3>
+                <span class="badge">{{ data.month }}</span>
+            </div>
+            <div class="lessons-container" data-lesson-section="today">
+                {% if data.today_lessons %}
+                    {% for lesson in data.today_lessons %}
+                    <div class="lesson-item"
+                         data-pkm="lesson"
+                         data-lesson-id="{{ lesson.id }}"
+                         data-subject-id="{{ lesson.subject_id }}">
+                        <div class="lesson-time">{{ lesson.time }}</div>
+                        <div class="lesson-info">
+                            <div class="student">{{ lesson.student }}</div>
+                            <div class="subject">
+                                <span class="dotp" style="background:{{ lesson.subject_color }};"></span>
+                                {{ lesson.subject }}
+                            </div>
+                        </div>
+                        <span class="status-badge success">Сегодня</span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <i class="bi bi-calendar"></i>
+                        <p>На сегодня занятий нет</p>
+                    </div>
+                {% endif %}
+            </div>
+            <!-- Сообщение для пустого отфильтрованного списка -->
+            <div class="empty-state lesson-empty-filtered" style="display:none;">
+                <i class="bi bi-funnel"></i>
+                <p>По этому предмету занятий на сегодня нет</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="bi bi-calendar-week"></i> Ближайшие занятия</h3>
+            </div>
+            <div class="lessons-container" data-lesson-section="upcoming">
+                {% if data.upcoming_lessons %}
+                    {% for lesson in data.upcoming_lessons %}
+                    <div class="lesson-item"
+                         data-pkm="lesson"
+                         data-lesson-id="{{ lesson.id }}"
+                         data-subject-id="{{ lesson.subject_id }}">
+                        <div class="lesson-time">{{ lesson.date }}</div>
+                        <div class="lesson-info">
+                            <div class="student">{{ lesson.student }}</div>
+                            <div class="subject">
+                                <span class="dotp" style="background:{{ lesson.subject_color }};"></span>
+                                {{ lesson.subject }}
+                            </div>
+                        </div>
+                        <span class="status-badge warning">{{ lesson.time }}</span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <i class="bi bi-calendar-week"></i>
+                        <p>Ближайших занятий нет</p>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="empty-state lesson-empty-filtered" style="display:none;">
+                <i class="bi bi-funnel"></i>
+                <p>По этому предмету ближайших занятий нет</p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ═══ СТИЛИ ФИЛЬТРА ═══ -->
+<style>
+.subject-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 12px 16px;
+    background: var(--surface-card);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    margin-bottom: 4px;
+}
+
+.subject-filter__label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-right: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.subject-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 6px 14px;
+    border-radius: 20px;
+
+    background: var(--surface);
+    border: 1.5px solid var(--border-light);
+    color: var(--text-secondary);
+
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.subject-chip:hover {
+    border-color: var(--primary-light);
+    color: var(--primary);
+    transform: translateY(-1px);
+}
+
+.subject-chip:active {
+    transform: scale(0.97);
+}
+
+.subject-chip__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.subject-chip.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(108, 92, 231, 0.25);
+}
+
+.subject-chip.active .subject-chip__dot {
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+}
+
+.subject-row-link:hover {
+    background: var(--surface-hover);
+}
+
+.subject-row-link.is-filtered {
+    background: var(--primary-bg);
+    box-shadow: inset 3px 0 0 var(--primary);
+}
+
+@media (max-width: 640px) {
+    .subject-filter {
+        padding: 10px 12px;
+        gap: 6px;
+    }
+    .subject-filter__label {
+        width: 100%;
+        margin-bottom: 2px;
+    }
+    .subject-chip {
+        font-size: 12px;
+        padding: 5px 10px;
+        gap: 6px;
+    }
+}
+</style>
+
+<!-- ═══ JS ФИЛЬТРА ═══ -->
+<script>
+(function () {
+    'use strict';
+
+    const dashboard = document.getElementById('tutorDashboard');
+    const filter = document.getElementById('subjectFilter');
+    if (!dashboard || !filter) return;
+
+    const chips = filter.querySelectorAll('.subject-chip');
+    if (chips.length <= 1) return; // нечего фильтровать
+
+    const lessonsContainers = dashboard.querySelectorAll('.lessons-container');
+    const rows = dashboard.querySelectorAll('.subject-row-link');
+
+    let currentSubjectId = 'all';
+
+    // ============================================================
+    // ФИЛЬТРАЦИЯ
+    // ============================================================
+    function applyFilter(subjectId) {
+        currentSubjectId = String(subjectId);
+
+        // 1. Активный чип
+        chips.forEach(function (chip) {
+            chip.classList.toggle('active', chip.dataset.subjectId === currentSubjectId);
+        });
+
+        // 2. Подсветка строки в таблице «Разбивка»
+        rows.forEach(function (row) {
+            row.classList.toggle('is-filtered',
+                currentSubjectId !== 'all' && row.dataset.subjectId === currentSubjectId);
+        });
+
+        // 3. Фильтрация занятий в каждом блоке
+        lessonsContainers.forEach(function (container) {
+            const items = container.querySelectorAll('.lesson-item[data-subject-id]');
+            let visibleCount = 0;
+
+            items.forEach(function (item) {
+                const match =
+                    currentSubjectId === 'all' ||
+                    item.dataset.subjectId === currentSubjectId;
+
+                item.style.display = match ? '' : 'none';
+                if (match) visibleCount++;
+            });
+
+            // 4. Показать «пустое состояние фильтра», если ничего не нашлось
+            const emptyFiltered = container.parentElement.querySelector('.lesson-empty-filtered');
+            const emptyOriginal = container.querySelector('.empty-state');
+
+            if (items.length === 0) {
+                // изначально ничего не было — оставляем как есть
+                if (emptyFiltered) emptyFiltered.style.display = 'none';
+                return;
+            }
+
+            if (visibleCount === 0) {
+                if (emptyFiltered) emptyFiltered.style.display = '';
+            } else {
+                if (emptyFiltered) emptyFiltered.style.display = 'none';
+            }
+
+            // Прячем стандартный empty-state, если он есть и мы фильтруем
+            if (emptyOriginal && currentSubjectId !== 'all') {
+                emptyOriginal.style.display = 'none';
+            } else if (emptyOriginal) {
+                emptyOriginal.style.display = '';
+            }
+        });
+
+        // 5. Сохраняем выбор, чтобы после перезагрузки фильтр остался
+        try {
+            localStorage.setItem('tutor_dashboard_subject_filter', currentSubjectId);
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============================================================
+    // СЛУШАТЕЛИ
+    // ============================================================
+
+    // Клик по чипу
+    chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+            applyFilter(chip.dataset.subjectId);
+        });
+    });
+
+    // Клик по строке в таблице «Разбивка» → тоже фильтрует
+    rows.forEach(function (row) {
+        row.addEventListener('click', function () {
+            const sid = row.dataset.subjectId;
+            // Если уже выбран этот предмет — сбрасываем на "all"
+            if (currentSubjectId === String(sid)) {
+                applyFilter('all');
+            } else {
+                applyFilter(sid);
+            }
+        });
+    });
+
+    // ============================================================
+    // ВОССТАНОВЛЕНИЕ ФИЛЬТРА ИЗ localStorage
+    // ============================================================
+    let saved = 'all';
+    try {
+        saved = localStorage.getItem('tutor_dashboard_subject_filter') || 'all';
+    } catch (e) { /* ignore */ }
+
+    // Проверяем, что сохранённый предмет всё ещё существует
+    const validIds = Array.from(chips).map(function (c) { return c.dataset.subjectId; });
+    if (validIds.indexOf(saved) === -1) saved = 'all';
+
+    applyFilter(saved);
+
+    console.log('✅ Фильтр по предметам инициализирован');
+})();
+</script>
+{% endblock %}

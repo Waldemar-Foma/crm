@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#6C5CE7">
+
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='images/favicon-32x32.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}">
+
+    <meta property="og:title" content="TutorDesk · CRM">
+    <meta property="og:image" content="{{ url_for('static', filename='images/og-image.png', _external=True) }}">
+    <meta property="og:type" content="website">
+
+    <title>{% block title %}TutorDesk{% if current_user.is_authenticated %} · {{ current_user.role|role_ru }}{% endif %}{% endblock %}</title>
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <!-- Шрифт -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Стили (порядок важен) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/variables.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/themes.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/analytics.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/calendar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pkm-menu.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/table.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/wallet.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/logo.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/stories.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body data-role="{{ current_user.role if current_user.is_authenticated else 'GUEST' }}">
+    <div class="shell">
+        <aside class="menu">
+            <div class="brand">
+                <a href="{{ url_for('dashboard.index') if current_user.is_authenticated else url_for('auth.login') }}">
+                    <picture>
+                        <source srcset="{{ url_for('static', filename='images/logo.webp') }}" type="image/webp">
+                        <img src="{{ url_for('static', filename='images/logo.svg') }}"
+                             alt="TutorDesk"
+                             class="brand-logo">
+                    </picture>
+                    <span class="brand-title">
+                        Tutor<span>Desk</span>
+                    </span>
+                </a>
+                <div class="brand-sub">удобство для всех</div>
+            </div>
+
+            {% if current_user.is_authenticated %}
+            <nav class="nav">
+                <a href="{{ url_for('dashboard.index') }}" class="nav-item {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+                    <i class="bi bi-grid-1x2-fill"></i>
+                    <span>Дашборд</span>
+                </a>
+
+                {% if current_user.role in ['MANAGER', 'DIRECTOR'] %}
+                <a href="{{ url_for('leads.list_leads') }}" class="nav-item {% if request.endpoint in ['leads.list_leads', 'leads.create_lead'] %}active{% endif %}">
+                    <i class="bi bi-file-earmark-text"></i>
+                    <span>Заявки</span>
+                </a>
+                {% endif %}
+
+                {% if current_user.role in ['MANAGER', 'DIRECTOR', 'TUTOR'] %}
+                <a href="{{ url_for('students.list_students') }}" class="nav-item {% if request.endpoint in ['students.list_students', 'students.view_student', 'students.create_student'] %}active{% endif %}">
+                    <i class="bi bi-people-fill"></i>
+                    <span>Ученики</span>
+                </a>
+                {% endif %}
+
+                {% if current_user.role in ['TUTOR', 'STUDENT', 'DIRECTOR', 'PARENT'] %}
+                <a href="{{ url_for('lessons.calendar') }}" class="nav-item {% if request.endpoint == 'lessons.calendar' %}active{% endif %}">
+                    <i class="bi bi-calendar-event-fill"></i>
+                    <span>Расписание</span>
+                </a>
+                {% endif %}
+
+                {% if current_user.role in ['TUTOR', 'DIRECTOR', 'MANAGER', 'STUDENT', 'PARENT'] %}
+                <a href="{{ url_for('wallet.index') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('wallet.') %}active{% endif %}">
+                    <i class="bi bi-wallet-fill"></i>
+                    <span>
+                        {% if current_user.role in ['STUDENT', 'PARENT'] %}
+                            Мой баланс
+                        {% elif current_user.role == 'TUTOR' %}
+                            Мой доход
+                        {% else %}
+                            Кошельки
+                        {% endif %}
+                    </span>
+                </a>
+                {% endif %}
+
+                {% if current_user.role in ['MANAGER', 'DIRECTOR'] %}
+                <a href="{{ url_for('tutors.list_tutors') }}" class="nav-item {% if request.endpoint == 'tutors.list_tutors' %}active{% endif %}">
+                    <i class="bi bi-person-badge-fill"></i>
+                    <span>Репетиторы</span>
+                </a>
+                {% endif %}
+
+                {% if current_user.role == 'DIRECTOR' %}
+                <a href="{{ url_for('analytics.dashboard') }}" class="nav-item {% if request.endpoint == 'analytics.dashboard' %}active{% endif %}">
+                    <i class="bi bi-graph-up-arrow"></i>
+                    <span>Аналитика</span>
+                </a>
+                {% endif %}
+
+                {% if current_user.role in ['MANAGER', 'DIRECTOR', 'TUTOR', 'HR'] %}
+                <a href="{{ url_for('tasks.list_tasks') }}" class="nav-item {% if request.endpoint in ['tasks.list_tasks', 'tasks.view_task'] %}active{% endif %}">
+                    <i class="bi bi-check2-square"></i>
+                    <span>Задачи</span>
+                </a>
+                {% endif %}
+                {% if current_user.role == 'HR' %}
+                <a href="{{ url_for('hr.list_tutors') }}"
+                class="nav-item {% if request.endpoint and request.endpoint.startswith('hr.') %}active{% endif %}">
+                    <i class="bi bi-person-badge-fill"></i>
+                    <span>Репетиторы</span>
+                </a>
+                {% endif %}
+
+                {% if current_user.role in ['MANAGER', 'DIRECTOR'] %}
+                <a href="{{ url_for('profile.manager_requests') }}" class="nav-item {% if request.endpoint == 'profile.manager_requests' %}active{% endif %}">
+                    <i class="bi bi-clipboard-check"></i>
+                    <span>Запросы</span>
+                    <span class="nav-badge" id="requestsNavBadge" style="display:none;">0</span>
+                </a>
+                {% endif %}
+
+                {% if current_user.role in ['TUTOR', 'MANAGER'] %}
+                <div class="nav-divider"></div>
+                <a href="{{ url_for('instruction') }}" class="nav-item {% if request.endpoint == 'instruction' %}active{% endif %}">
+                    <i class="bi bi-question-circle"></i>
+                    <span>Инструкция</span>
+                </a>
+                {% endif %}
+                <div class="nav-divider"></div>
+                <a href="javascript:void(0)"
+                    class="nav-item"
+                    onclick="window.Stories.open(); return false;">
+                    <i class="bi bi-stars"></i>
+                    <span>О TutorDesk</span>
+                </a>
+            </nav>
+            {% endif %}
+
+            <div class="userbox">
+                <div class="userbox-inner" onclick="window.toggleUserMenu()">
+                    <div class="ava" id="userAvatar">
+                        {% if current_user.is_authenticated %}
+                            {% if current_user.avatar %}
+                                <img src="{{ url_for('static', filename='images/avatar/ava_' ~ current_user.avatar ~ '.png') }}"
+                                     alt="Avatar"
+                                     onerror="this.style.display='none'; this.parentElement.textContent='{{ current_user.full_name.split(' ')|map('first')|join('')|upper }}';">
+                            {% else %}
+                                {{ current_user.full_name.split(' ')|map('first')|join('')|upper }}
+                            {% endif %}
+                        {% else %}
+                            <i class="bi bi-person"></i>
+                        {% endif %}
+                    </div>
+
+                    <div class="user-info">
+                        {% if current_user.is_authenticated %}
+                            <b>{{ current_user.full_name.split(' ')[0] }} {{ current_user.full_name.split(' ')[1] if current_user.full_name.split(' ')|length > 1 else '' }}</b>
+                            <span>
+                                <small>{{ current_user.display_id }}</small>
+                                <span class="role-badge role-badge--{{ current_user.role|lower }}">
+                                    <i class="bi
+                                        {% if current_user.role == 'DIRECTOR' %}bi-person-fill
+                                        {% elif current_user.role == 'MANAGER' %}bi-person-check-fill
+                                        {% elif current_user.role == 'TUTOR' %}bi-pencil-square
+                                        {% elif current_user.role == 'STUDENT' %}bi-person-vcard-fill
+                                        {% elif current_user.role == 'GUEST' %}bi-person-fill
+                                        {% elif current_user.role == 'HR' %}bi-person-badge-fill
+                                        {% elif current_user.role == 'PARENT' %}bi-person-lines-fill
+                                        {% else %}bi-person{% endif %}"></i>
+                                    {{ current_user.role|role_ru }}
+                                </span>
+                            </span>
+                        {% else %}
+                            <b>Гость</b>
+                            <span>
+                                <small>не авторизован</small>
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    {% if current_user.is_authenticated %}
+                        <i class="bi bi-chevron-down user-arrow" id="userMenuArrow"></i>
+                    {% endif %}
+                </div>
+
+                {% if current_user.is_authenticated %}
+                <div id="userMenu" class="user-popover">
+                    <a href="{{ url_for('profile.index') }}" class="user-menu-item">
+                        <i class="bi bi-person-fill" style="color:var(--primary);"></i>
+                        <span>Профиль</span>
+                    </a>
+                    <a href="{{ url_for('profile.index') }}?tab=settings" class="user-menu-item">
+                        <i class="bi bi-gear-fill" style="color:var(--info-dark);"></i>
+                        <span>Настройки</span>
+                    </a>
+                    {% if current_user.role == 'STUDENT' %}
+                    <a href="{{ url_for('profile.index') }}?tab=requests" class="user-menu-item">
+                        <i class="bi bi-clock-history" style="color:var(--warning-dark);"></i>
+                        <span>Запросы</span>
+                    </a>
+                    {% endif %}
+                    <div class="user-menu-divider"></div>
+                    <div class="user-menu-item" onclick="window.toggleSupportModal(); window.toggleUserMenu();">
+                        <i class="bi bi-headset" style="color:var(--primary);"></i>
+                        <span>Поддержка</span>
+                    </div>
+                    <div class="user-menu-divider"></div>
+                    <a href="{{ url_for('auth.logout') }}" class="user-menu-item danger">
+                        <i class="bi bi-box-arrow-right"></i>
+                        <span>Выйти</span>
+                    </a>
+                </div>
+                {% endif %}
+
+                <div class="user-footer">
+                    <span>TutorDesk v3.2</span>
+                    <span class="copyright">© 2026</span>
+                </div>
+            </div>
+        </aside>
+
+        <div class="main">
+            <div class="topbar">
+                <h1 class="topbar__title">
+                    <span>{% block page_title %}Дашборд{% endblock %}</span>
+                </h1>
+
+                {% if current_user.is_authenticated %}
+                <div class="topbar__clock">
+                    <div class="clock-badge"
+                         id="currentDateTime"
+                         onclick="window.openTimezoneModal()"
+                         data-timezone="{{ current_user.timezone or 'Europe/Moscow' }}">
+                        <i class="bi bi-clock-fill"></i>
+                        <span id="clockText">—</span>
+                    </div>
+                </div>
+                {% else %}
+                <div class="topbar__clock"></div>
+                {% endif %}
+
+                <div class="topbar__actions">
+                    {% if current_user.is_authenticated %}
+                        <button class="topbar__notify"
+                                id="notificationsBtn"
+                                onclick="window.toggleNotifications()"
+                                aria-label="Уведомления">
+                            <i class="bi bi-bell-fill"></i>
+                            <span class="badge" id="notificationBadge" style="display:none;">0</span>
+                        </button>
+
+                        <a href="{{ url_for('auth.logout') }}" class="topbar__logout" aria-label="Выйти">
+                            <i class="bi bi-box-arrow-right"></i>
+                            <span>Выйти</span>
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('auth.login') }}" class="topbar__logout" aria-label="Войти">
+                            <i class="bi bi-box-arrow-in-right"></i>
+                            <span>Войти</span>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="content">
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+
+    {% if current_user.is_authenticated %}
+    <!-- ============================================================
+         ПАНЕЛЬ УВЕДОМЛЕНИЙ
+         ============================================================ -->
+    <div id="notificationsPanel" class="modal-overlay modal-overlay--top">
+        <div class="modal modal-md">
+            <div class="modal-header">
+                <h3>
+                    <i class="bi bi-bell-fill"></i>
+                    Уведомления
+                    <span id="notificationCount" class="badge badge--primary">0</span>
+                </h3>
+                <div style="display:flex; gap:6px; align-items:center;">
+                    <button onclick="window.markAllRead()" class="btn btn-sm btn-secondary">
+                        <i class="bi bi-check2-all"></i> Все
+                    </button>
+                    <button onclick="window.closeNotifications()" class="modal-close">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-body" id="notificationsList">
+                <div class="empty-state">
+                    <i class="bi bi-inbox"></i>
+                    <p>Нет уведомлений</p>
+                </div>
+            </div>
+            <div class="modal-footer" style="justify-content:center;">
+                <a href="#" onclick="window.loadAllNotifications()" class="btn-link">
+                    <i class="bi bi-arrow-right-circle"></i> Смотреть все
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ============================================================
+         FLASH-ТОСТЫ
+         ============================================================ -->
+    <div id="flashContainer" class="flash-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-toast flash-{{ category }}">
+                        <i class="bi
+                            {% if category == 'success' %}bi-check-circle-fill
+                            {% elif category == 'warning' %}bi-exclamation-triangle-fill
+                            {% elif category == 'danger' %}bi-x-circle-fill
+                            {% else %}bi-info-circle-fill{% endif %}"></i>
+                        {{ message }}
+                        <button onclick="this.parentElement.remove()" class="flash-close">&times;</button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    {% if current_user.is_authenticated %}
+    <!-- ============================================================
+         КНОПКА ПОДДЕРЖКИ
+         ============================================================ -->
+    <button id="supportBtn" onclick="window.toggleSupportModal()" class="support-btn">
+        <i class="bi bi-question-circle-fill"></i>
+    </button>
+
+    <!-- ============================================================
+         МОДАЛКА ПОДДЕРЖКИ
+         ============================================================ -->
+    <div id="supportModal" class="modal-overlay">
+        <div class="modal modal-md">
+            <div class="modal-header">
+                <h3><i class="bi bi-headset"></i> Поддержка</h3>
+                <button onclick="window.closeSupportModal()" class="modal-close">✕</button>
+            </div>
+            <div class="modal-body" id="supportContent" style="min-height:100px;"></div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         МОДАЛКА ЧАСОВОГО ПОЯСА
+         ============================================================ -->
+    <div id="timezoneModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <div>
+                    <h3><i class="bi bi-clock-history"></i> Часовой пояс</h3>
+                    <div class="sub">Выберите ваш часовой пояс</div>
+                </div>
+                <button onclick="closeTimezoneModal()" class="modal-close">✕</button>
+            </div>
+            <form id="timezoneForm" action="{{ url_for('profile.update_timezone') }}" method="POST">
+                <div class="modal-body">
+                    <div style="margin-bottom:16px;">
+                        <label style="font-size:13px; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:8px;">
+                            <i class="bi bi-geo-alt"></i> Выберите город
+                        </label>
+                        <div id="timezoneQuickSelect" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;"></div>
+                    </div>
+
+                    <div style="border-top:1px solid var(--border-light); padding-top:16px;">
+                        <label style="font-size:13px; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:6px;">
+                            <i class="bi bi-pencil"></i> Или введите свой
+                        </label>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <input type="text" id="customTimezoneInput" name="timezone" class="form-control"
+                                   placeholder="Europe/Moscow или UTC+3" style="flex:1;">
+                            <button type="submit" class="btn btn-primary btn-sm" style="white-space:nowrap;">
+                                <i class="bi bi-check2"></i> Применить
+                            </button>
+                        </div>
+                        <div class="form-help" style="margin-top:4px;">
+                            Формат: <strong>Europe/Moscow</strong> или <strong>UTC+3</strong>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:16px; border-top:1px solid var(--border-light); padding-top:16px;">
+                        <button type="button" onclick="syncWithDevice()" class="btn btn-secondary" style="width:100%;">
+                            <i class="bi bi-arrow-repeat"></i> Синхронизировать со своим устройством
+                        </button>
+                        <div class="form-help" style="margin-top:4px; text-align:center;">
+                            Определит ваш часовой пояс автоматически
+                        </div>
+                    </div>
+
+                    <div style="margin-top:16px; padding:10px 14px; background:var(--gray-50); border-radius:var(--radius-sm); display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-muted);">
+                        <i class="bi bi-info-circle" style="color:var(--primary);"></i>
+                        <span>Текущий часовой пояс: <strong id="currentTimezoneDisplay">{{ current_user.timezone or 'Europe/Moscow' }}</strong></span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" onclick="closeTimezoneModal()" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i> Закрыть
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% include "stories.html" %}
+    <div id="pkmMenu" class="context-menu"></div>
+    {% include "modals.html" %}
+    {% endif %}
+
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/stories.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/pkm-menu.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/profile.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/csrf.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/time.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/invoice.js') }}"></script>
+
+    <script>
+        window.USER_TIMEZONE = '{{ current_user.timezone if current_user.is_authenticated else "Europe/Moscow" }}';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof updateClock === 'function') {
+                updateClock();
+                setInterval(updateClock, 1000);
+            }
+            if (typeof window.updateBadge === 'function') {
+                window.updateBadge();
+                setInterval(window.updateBadge, 30000);
+            }
+            if (window.PkmMenu && typeof window.PkmMenu.init === 'function') {
+                window.PkmMenu.init();
+            }
+            var savedTheme = localStorage.getItem('theme') || 'light';
+            if (typeof window.updateThemeLabel === 'function') {
+                window.updateThemeLabel(savedTheme);
+            }
+        });
+
+        // Закрытие модалок по клику на фон
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('modal-overlay')) {
+                e.target.classList.remove('active');
+            }
+        });
+
+        // Закрытие по Escape
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay.active').forEach(function(m) {
+                    m.classList.remove('active');
+                });
+            }
+        });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

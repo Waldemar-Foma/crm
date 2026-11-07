@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block page_title %}История занятия{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="calhead">
+        <a href="{{ url_for('lessons.calendar') }}" class="btn btn-sm btn-secondary">‹ Назад</a>
+        <b>История занятия #{{ lesson.id }}</b>
+        <span class="spacer"></span>
+        <span class="small dim">{{ lesson.student.full_name }} · {{ lesson.scheduled_at.strftime('%d.%m.%Y %H:%M') }}</span>
+    </div>
+
+    {% if logs %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Когда</th>
+                <th>Кто</th>
+                <th>Действие</th>
+                <th>Было</th>
+                <th>Стало</th>
+                <th>Причина / Комментарий</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td class="small">{{ log.created_at.strftime('%d.%m.%Y %H:%M:%S') }}</td>
+                <td>{{ log.user.full_name if log.user else '—' }}</td>
+                <td>
+                    <span class="badge badge-{{ log.action }}">
+                        {% if log.action == 'create' %}Создание
+                        {% elif log.action == 'close' %}Закрытие
+                        {% elif log.action == 'move' %}Перенос
+                        {% elif log.action == 'cancel' %}Отмена
+                        {% elif log.action == 'rollback' %}Откат
+                        {% else %}{{ log.action }}
+                        {% endif %}
+                    </span>
+                </td>
+                <td class="small dim">{{ log.old_value or '—' }}</td>
+                <td class="small dim">{{ log.new_value or '—' }}</td>
+                <td class="small">{{ log.reason or log.comment or '—' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">Записей нет</div>
+    {% endif %}
+</div>
+{% endblock %}

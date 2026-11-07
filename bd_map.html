@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Интерактивная карта БД | TutorDesk CRM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+
+        mermaid.initialize({
+            startOnLoad: false,
+            theme: 'base',
+            // КРИТИЧНО: не сжимать под ширину контейнера
+            useMaxWidth: false,
+            // КРИТИЧНО: увеличить базовый шрифт, чтобы SVG рендерился крупным
+            fontSize: 22,
+            themeVariables: {
+                primaryColor: '#FFFFFF',
+                primaryBorderColor: '#5B4FD6',
+                lineColor: '#6B6B7B',
+                fontFamily: 'Inter, sans-serif',
+                fontSize: '22px'
+            },
+            er: {
+                diagramPadding: 60,
+                layoutDirection: 'TB',
+                minEntityWidth: 200,
+                minEntityHeight: 100,
+                entityPadding: 20,
+                useMaxWidth: false
+            }
+        });
+
+        const tableDetails = {
+            'USER': '<b>Учётные записи (User)</b><br>Хранит данные для авторизации (DIRECTOR, MANAGER, TUTOR, STUDENT, PARENT, HR). Связывается с карточкой Student для клиентов.',
+            'STUDENT': '<b>Личное дело ученика (Student)</b><br>Физическая сущность обучения. Хранит статус, контакты, счётчик дней без занятий и код для привязки родителя (PAR-XXXXXX).',
+            'LEAD': '<b>Заявка (Lead)</b><br>Лид до конверсии в ученика. Содержит тариф, статусы пробного урока и связку с менеджером.',
+            'LESSON': '<b>Урок (Lesson)</b><br>Занятие (пробное или регулярное). Имеет статусы выплаты (PENDING, FROZEN, AVAILABLE, PAID), гостевой код (guest_code) и методические заметки.',
+            'STUDENT_SUBJECT': '<b>Предмет ученика (StudentSubject)</b><br>Связка ученика, предмета, репетитора, цены клиента и зафиксированной ставки (tutor_rate_snapshot).',
+            'CLIENT_WALLET': '<b>Сквозной баланс клиента (ClientWallet)</b><br>Единый рублёвый кошелёк клиента, с которого списываются средства за проведённые уроки.',
+            'TUTOR_WALLET': '<b>Кошелёк репетитора (TutorWallet)</b><br>Хранит заработанные средства репетитора: замороженные (до понедельника) и доступные к выводу.',
+            'TOCHKA_TRANSACTION': '<b>Транзакции Точка Банк</b><br>Лог платежей через эквайринг Точка Банка (пополнение сквозного баланса).',
+            'CONSOLE_WEEKLY_TASK': '<b>Задания Консоль.Про</b><br>Еженедельные задания-брони для самозанятых, которые создаются в понедельник и закрываются актами в воскресенье.',
+            'CONSOLE_PAYOUT_BATCH': '<b>Реестры выплат (PayoutBatch)</b><br>Пакеты выплат, которые директор утверждает в конце недели для перевода средств самозанятым.',
+            'MANAGER_INVITE_CODE': '<b>Динамический токен менеджера</b><br>Коды вида MGR-XXXXXX для безопасной привязки клиентов к менеджерам без утечки ID.',
+            'AUDIT_LOG': '<b>Системный аудит (AuditLog)</b><br>Неизменяемый журнал фиксации 6 критических действий (откаты, расфиксация, смена ставок) с обязательной причиной от 30 символов.',
+            'DOCUMENT_ACCEPTANCE_LOG': '<b>Лог оферт</b><br>Таблица, фиксирующая IP, User-Agent и время принятия гостем/клиентом публичной оферты и правил ИП.',
+            'SUPPORT_TICKET': '<b>Обращения в поддержку</b><br>Тикеты для связи клиента с менеджером (например, при сбросе пароля).'
+        };
+
+        let scale = 1;
+        let tx = 0;
+        let ty = 0;
+        const MIN_SCALE = 0.1;
+        const MAX_SCALE = 6;
+
+        function applyTransform() {
+            const stage = document.getElementById('stage');
+            if (stage) {
+                stage.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+            }
+        }
+
+        // Центрирование диаграммы в viewport
+        function centerDiagram() {
+            const stage = document.getElementById('stage');
+            const svg = stage.querySelector('svg');
+            if (!svg) return;
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const sw = svg.getBoundingClientRect().width / scale;
+            const sh = svg.getBoundingClientRect().height / scale;
+            tx = (vw - sw) / 2;
+            ty = (vh - sh) / 2;
+            scale = 1;
+            applyTransform();
+        }
+
+        async function renderMap() {
+            await mermaid.run({ querySelector: '.mermaid' });
+
+            const viewport = document.getElementById('viewport');
+            const stage = document.getElementById('stage');
+            const svg = stage.querySelector('svg');
+
+            if (svg) {
+                // Убеждаемся, что SVG не сжимается и не имеет viewBox-адаптации
+                svg.removeAttribute('style');
+                svg.style.maxWidth = 'none';
+                svg.style.height = 'auto';
+                svg.style.display = 'block';
+                // Явно задаём ширину/высоту из viewBox, чтобы размер был "натуральным"
+                const vb = svg.getAttribute('viewBox');
+                if (vb) {
+                    const parts = vb.split(/\s+/).map(Number);
+                    if (parts.length === 4) {
+                        svg.setAttribute('width', parts[2]);
+                        svg.setAttribute('height', parts[3]);
+                    }
+                }
+            }
+
+            // Центрируем
+            setTimeout(centerDiagram, 50);
+
+            // --- ЗУМ КОЛЕСИКОМ ---
+            viewport.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const rect = viewport.getBoundingClientRect();
+                const mx = e.clientX - rect.left;
+                const my = e.clientY - rect.top;
+
+                const delta = -e.deltaY;
+                const factor = Math.exp(delta * 0.0015);
+                let newScale = scale * factor;
+                newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, newScale));
+                const actualFactor = newScale / scale;
+
+                tx = mx - (mx - tx) * actualFactor;
+                ty = my - (my - ty) * actualFactor;
+                scale = newScale;
+
+                applyTransform();
+            }, { passive: false });
+
+            // --- ПАНОРАМИРОВАНИЕ ---
+            let isPanning = false;
+            let startX = 0, startY = 0;
+            let startTx = 0, startTy = 0;
+            const activePointers = new Map();
+            let pinchStartDist = 0;
+            let pinchStartScale = 1;
+            let pinchStartTx = 0, pinchStartTy = 0;
+            let pinchCenterX = 0, pinchCenterY = 0;
+
+            viewport.addEventListener('pointerdown', (e) => {
+                if (e.button !== 0 && e.pointerType === 'mouse') return;
+                if (e.target.closest('.entityBox')) return;
+
+                activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+                if (activePointers.size === 1) {
+                    isPanning = true;
+                    startX = e.clientX;
+                    startY = e.clientY;
+                    startTx = tx;
+                    startTy = ty;
+                    viewport.setPointerCapture(e.pointerId);
+                    viewport.style.cursor = 'grabbing';
+                } else if (activePointers.size === 2) {
+                    isPanning = false;
+                    const pts = [...activePointers.values()];
+                    pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                    pinchStartScale = scale;
+                    pinchStartTx = tx;
+                    pinchStartTy = ty;
+                    const rect = viewport.getBoundingClientRect();
+                    pinchCenterX = (pts[0].x + pts[1].x) / 2 - rect.left;
+                    pinchCenterY = (pts[0].y + pts[1].y) / 2 - rect.top;
+                }
+            });
+
+            viewport.addEventListener('pointermove', (e) => {
+                if (!activePointers.has(e.pointerId)) return;
+                activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+                if (activePointers.size === 2) {
+                    const pts = [...activePointers.values()];
+                    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                    let newScale = pinchStartScale * (dist / pinchStartDist);
+                    newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, newScale));
+                    const factor = newScale / pinchStartScale;
+                    tx = pinchCenterX - (pinchCenterX - pinchStartTx) * factor;
+                    ty = pinchCenterY - (pinchCenterY - pinchStartTy) * factor;
+                    scale = newScale;
+                    applyTransform();
+                } else if (isPanning) {
+                    tx = startTx + (e.clientX - startX);
+                    ty = startTy + (e.clientY - startY);
+                    applyTransform();
+                }
+            });
+
+            function endPointer(e) {
+                activePointers.delete(e.pointerId);
+                if (activePointers.size === 0) {
+                    isPanning = false;
+                    viewport.style.cursor = 'grab';
+                }
+            }
+            viewport.addEventListener('pointerup', endPointer);
+            viewport.addEventListener('pointercancel', endPointer);
+
+            // --- КЛИКИ ПО ТАБЛИЦАМ ---
+            document.querySelectorAll('.entityBox').forEach(box => {
+                box.style.cursor = 'pointer';
+                box.addEventListener('mouseenter', () => {
+                    box.style.strokeWidth = '4px';
+                    box.style.stroke = '#5B4FD6';
+                });
+                box.addEventListener('mouseleave', () => {
+                    box.style.strokeWidth = '2px';
+                    box.style.stroke = '#1A1A24';
+                });
+                box.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const parent = box.parentNode;
+                    const label = parent.querySelector('.entityLabel');
+                    if (label) {
+                        showDetails(label.textContent.trim());
+                    }
+                });
+            });
+        }
+
+        function showDetails(tableName) {
+            const panel = document.getElementById('details-panel');
+            const title = document.getElementById('details-title');
+            const content = document.getElementById('details-content');
+            title.innerText = tableName;
+            content.innerHTML = tableDetails[tableName] || 'Описание для данной таблицы не задано.';
+            panel.classList.remove('translate-x-full');
+        }
+
+        window.closeDetails = function() {
+            document.getElementById('details-panel').classList.add('translate-x-full');
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', renderMap);
+        } else {
+            renderMap();
+        }
+    </script>
+    <style>
+        html, body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F4F4F8;
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        #viewport {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            cursor: grab;
+            touch-action: none;
+            user-select: none;
+        }
+        #viewport:active { cursor: grabbing; }
+
+        #stage {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform-origin: 0 0;
+            will-change: transform;
+        }
+
+        #stage svg {
+            display: block;
+            max-width: none !important;
+            height: auto;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            border: 1px solid #E2E2EA;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border-radius: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glass-panel absolute top-5 left-5 p-5 z-10 w-80">
+        <h1 class="text-lg font-bold text-[#1A1A24] mb-1">Архитектура БД TutorDesk</h1>
+        <p class="text-sm text-[#6B6B7B] mb-3">Схема данных v2.0 (Консоль.Про + Точка Банк)</p>
+        <div class="text-xs text-[#6B6B7B] space-y-1 bg-[#F4F4F8] p-3 rounded-lg">
+            <p>🖱️ <b>Перетаскивание:</b> зажмите и двигайте</p>
+            <p>⚙️ <b>Масштаб:</b> колесико мыши или щипок</p>
+            <p>👆 <b>Клик по таблице:</b> показать детали</p>
+        </div>
+    </div>
+
+    <div id="details-panel" class="absolute top-0 right-0 h-full w-96 bg-white border-l border-[#E2E2EA] shadow-2xl z-20 transform translate-x-full transition-transform duration-300 flex flex-col">
+        <div class="p-5 border-b border-[#E2E2EA] flex justify-between items-center">
+            <h2 id="details-title" class="text-lg font-bold text-[#5B4FD6]">Таблица</h2>
+            <button onclick="closeDetails()" class="text-[#6B6B7B] hover:text-[#E5484D] text-xl font-bold">&times;</button>
+        </div>
+        <div id="details-content" class="p-5 text-sm text-[#1A1A24] leading-relaxed overflow-y-auto"></div>
+    </div>
+
+    <div id="viewport">
+        <div id="stage">
+            <div class="mermaid">
+            erDiagram
+                USER {
+                    int id PK
+                    string role "DIRECTOR, MANAGER, TUTOR, STUDENT, PARENT, HR"
+                    string email
+                    string full_name
+                    int manager_id FK "Иерархия"
+                }
+                STUDENT {
+                    int id PK
+                    string status "NEW, ACTIVE, PAUSED, ARCHIVED"
+                    string full_name
+                    int manager_id FK
+                    string family_access_code "PAR-XXXXXX"
+                }
+                LEAD {
+                    int id PK
+                    string trial_status
+                    string outcome
+                    int manager_id FK
+                    int tutor_id FK
+                    boolean is_fixed
+                }
+                LESSON {
+                    int id PK
+                    int student_id FK
+                    int tutor_id FK
+                    string outcome "CONDUCTED, CANCELLED..."
+                    boolean is_paid
+                    string payout_status "PENDING, FROZEN, AVAILABLE, PAID"
+                    string guest_code
+                }
+                STUDENT_SUBJECT {
+                    int id PK
+                    int student_id FK
+                    int tutor_id FK
+                    int client_price
+                    int tutor_rate_snapshot
+                }
+                CLIENT_WALLET {
+                    int id PK
+                    int student_id FK
+                    decimal balance "Сквозной баланс клиента"
+                }
+                TUTOR_WALLET {
+                    int id PK
+                    int tutor_id FK
+                    int frozen_balance "Заморозка до понедельника"
+                    int available_balance "Доступно к выводу"
+                }
+                TOCHKA_TRANSACTION {
+                    int id PK
+                    int student_id FK
+                    decimal amount
+                    string status "PENDING, PAID"
+                }
+                CONSOLE_WEEKLY_TASK {
+                    int id PK
+                    int tutor_id FK
+                    date week_start
+                    string status "RESERVED, CONFIRMED, EXPANDED"
+                }
+                CONSOLE_PAYOUT_BATCH {
+                    int id PK
+                    int director_id FK
+                    int total_amount
+                    string status "DRAFT, TASKS_ISSUED, PAID"
+                }
+                MANAGER_INVITE_CODE {
+                    int id PK
+                    string code "MGR-XXXXXX"
+                    int manager_id FK
+                }
+                AUDIT_LOG {
+                    int id PK
+                    string action
+                    int user_id FK
+                    string reason "От 30 символов"
+                }
+                DOCUMENT_ACCEPTANCE_LOG {
+                    int id PK
+                    string document_type "OFFER, IP_RULES"
+                    int student_id FK
+                    string ip_address
+                }
+                SUPPORT_TICKET {
+                    int id PK
+                    int manager_id FK
+                    string category "PASSWORD_RESET"
+                    string status
+                }
+                USER ||--o{ STUDENT : "manages"
+                STUDENT ||--o{ USER : "linked accounts"
+                USER ||--o{ MANAGER_INVITE_CODE : "issues"
+                USER ||--o{ AUDIT_LOG : "initiates"
+                USER ||--|| TUTOR_WALLET : "owns"
+                STUDENT ||--|| CLIENT_WALLET : "owns"
+                STUDENT ||--o{ STUDENT_SUBJECT : "studies"
+                STUDENT ||--o{ LESSON : "attends"
+                STUDENT ||--o{ TOCHKA_TRANSACTION : "pays"
+                STUDENT ||--o{ DOCUMENT_ACCEPTANCE_LOG : "signs"
+                LEAD ||--o{ LESSON : "trial lesson"
+                STUDENT_SUBJECT ||--o{ LESSON : "conducts"
+                CONSOLE_PAYOUT_BATCH ||--o{ CONSOLE_WEEKLY_TASK : "contains"
+                CONSOLE_WEEKLY_TASK ||--o{ LESSON : "covers payout"
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

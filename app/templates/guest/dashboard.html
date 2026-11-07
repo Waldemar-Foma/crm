@@ -1,0 +1,143 @@
+<!-- app/templates/guest/dashboard.html -->
+{% extends "base.html" %}
+
+{% block page_title %}Пробное занятие{% endblock %}
+
+{% block content %}
+<div style="max-width:600px; margin:40px auto; text-align:center;">
+    <!-- Приветствие -->
+    <div style="margin-bottom:32px;">
+        <h1 style="font-size:28px; font-weight:800; margin-bottom:8px;">
+            <i class="bi bi-person-walking" style="color:var(--primary);"></i>
+            Добро пожаловать!
+        </h1>
+        <p style="color:var(--text-muted);">Вы записаны на пробное занятие</p>
+        {% if data.guest_code %}
+        <div style="margin-top: 12px;">
+            <span style="background: var(--gray-100); padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; letter-spacing: 2px;">
+                Код: {{ data.guest_code }}
+            </span>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Информация о занятии -->
+    <div class="card" style="padding:32px; text-align:left;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px; padding:8px 0; border-bottom:1px solid var(--border-light);">
+            <span style="color:var(--text-muted);"><i class="bi bi-book"></i> Предмет</span>
+            <span style="font-weight:600;">{{ data.subject|default('—') }}</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px; padding:8px 0; border-bottom:1px solid var(--border-light);">
+            <span style="color:var(--text-muted);"><i class="bi bi-calendar-event"></i> Дата и время</span>
+            <span style="font-weight:600;">{{ data.lesson_date|default('—') }}</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:8px 0;">
+            <span style="color:var(--text-muted);"><i class="bi bi-clock"></i> Длительность</span>
+            <span style="font-weight:600;">{{ data.duration|default(1) }} ч</span>
+        </div>
+    </div>
+
+    <!-- Кнопка входа -->
+    <div style="margin-top:24px;">
+        {% if data.can_join|default(false) %}
+            <a href="{{ data.meeting_url|default('#') }}" class="btn btn-primary" style="padding:14px 48px; font-size:18px; border-radius:var(--radius-lg);">
+                <i class="bi bi-box-arrow-in-right"></i> Войти на занятие
+            </a>
+            <p style="font-size:12px; color:var(--text-muted); margin-top:8px;">
+                <i class="bi bi-info-circle"></i> Ссылка активна за 15 минут до начала
+            </p>
+        {% else %}
+            <button class="btn btn-secondary" style="padding:14px 48px; font-size:18px; border-radius:var(--radius-lg);" disabled>
+                <i class="bi bi-clock"></i> Занятие начнётся через {{ data.time_until_start|default('—') }} ч
+            </button>
+            <p style="font-size:12px; color:var(--text-muted); margin-top:8px;">
+                <i class="bi bi-info-circle"></i> Ссылка станет активной за 15 минут до начала
+            </p>
+        {% endif %}
+    </div>
+
+    <!-- Tech-check -->
+    <div class="card" style="margin-top:16px; padding:24px; text-align:left;">
+        <h3 style="font-size:16px; margin-bottom:12px;">
+            <i class="bi bi-tools" style="color:var(--primary);"></i> Проверка готовности
+        </h3>
+        <ul style="list-style:none; padding:0; margin:0;">
+            <li style="padding:6px 0; display:flex; align-items:center; gap:8px;">
+                <i class="bi bi-check-circle-fill" style="color:var(--success);"></i>
+                Убедитесь, что у вас стабильный интернет
+            </li>
+            <li style="padding:6px 0; display:flex; align-items:center; gap:8px;">
+                <i class="bi bi-check-circle-fill" style="color:var(--success);"></i>
+                Подготовьте камеру и микрофон
+            </li>
+            <li style="padding:6px 0; display:flex; align-items:center; gap:8px;">
+                <i class="bi bi-check-circle-fill" style="color:var(--success);"></i>
+                Рекомендуем использовать Telegram / MAX
+            </li>
+        </ul>
+    </div>
+
+    <!-- Обратная связь -->
+    {% if data.is_conducted|default(false) %}
+    <div class="card" style="margin-top:16px; padding:24px; text-align:left; border:2px solid var(--success);">
+        <h3 style="font-size:16px; margin-bottom:12px;">
+            <i class="bi bi-chat-dots" style="color:var(--success);"></i> Поделитесь впечатлениями
+        </h3>
+        <form id="feedbackForm" onsubmit="submitFeedback(event)">
+            {{ csrf_input()|safe }}
+            <textarea name="feedback" rows="3" style="width:100%; padding:10px; border-radius:var(--radius-sm); border:1px solid var(--border-color);" placeholder="Напишите, как прошло занятие..."></textarea>
+            <div style="margin-top:12px;">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-send"></i> Отправить отзыв
+                </button>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+
+    <!-- Кнопка выхода -->
+    <div style="margin-top: 16px;">
+        <a href="{{ url_for('guest.logout') }}" class="btn btn-sm btn-secondary">
+            <i class="bi bi-box-arrow-right"></i> Выйти
+        </a>
+    </div>
+</div>
+
+<script>
+function submitFeedback(event) {
+    event.preventDefault();
+    const form = event.target;
+    const feedback = form.querySelector('textarea[name="feedback"]').value;
+    
+    if (feedback.length < 10) {
+        alert('Пожалуйста, напишите отзыв (минимум 10 символов)');
+        return;
+    }
+    
+    // Получаем CSRF-токен из формы
+    const csrfToken = form.querySelector('input[name="csrf_token"]').value;
+    
+    fetch('/api/guest/feedback', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken  // <--- ПЕРЕДАЕМ ТОКЕН ИЗ ФОРМЫ
+        },
+        body: JSON.stringify({feedback: feedback})
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Спасибо за отзыв!');
+            form.querySelector('textarea').value = '';
+        } else {
+            alert('Ошибка: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Ошибка:', error);
+        alert('Произошла ошибка при отправке отзыва');
+    });
+}
+</script>
+{% endblock %}

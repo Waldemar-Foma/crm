@@ -1,0 +1,34 @@
+{% set cur_month = cur.month %}
+<div class="cal-scroll">
+    <div class="mgrid">
+        {% for name in RU_DOW %}
+        <div class="wkdayhead">{{ name }}</div>
+        {% endfor %}
+
+        {% for d in days %}
+        {% set other = d.month != cur_month %}
+        {% set day_lessons = by_date.get(d, []) %}
+        <div class="mcell {{ 'other-month' if other else '' }} {{ 'today' if d == today else '' }}"
+             data-day="{{ d.isoformat() }}">
+            <div class="mc-num">{{ d.day }}</div>
+            {% for l in day_lessons[:3] %}
+                {% set cls = '' %}
+                {% if l.outcome == 'CANCELLED' %}{% set cls = 'mchip-cancelled' %}
+                {% elif l.outcome == 'CONDUCTED' %}{% set cls = 'mchip-conducted' %}
+                {% endif %}
+                <div class="mchip {{ cls }}"
+                     style="background:{{ l.color }};"
+                     data-lesson-id="{{ l.id }}"
+                     data-pkm="lesson"
+                     data-id="{{ l.id }}"
+                     data-student-id="{{ l.student_id }}">
+                    {{ l.time_str }} {{ l.subject }}
+                </div>
+            {% endfor %}
+            {% if day_lessons|length > 3 %}
+            <div class="mc-more">+{{ day_lessons|length - 3 }}</div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>

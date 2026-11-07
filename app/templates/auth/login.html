@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#6C5CE7">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='images/favicon-32x32.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}">
+
+    <title>TutorDesk · Вход</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/variables.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="login-page">
+        <div class="bg-decoration">
+            <div class="bg-shape shape-1"></div>
+            <div class="bg-shape shape-2"></div>
+            <div class="bg-shape shape-3"></div>
+        </div>
+
+        <div class="login-wrapper">
+            <div class="login-card">
+                <!-- Левая часть -->
+                <div class="login-left">
+                    <div class="brand-container">
+                        <div class="brand-icon-wrapper" style="justify-content:center; margin-bottom:12px;">
+                            <div style="width:80px; height:80px; border-radius:24px; background:rgba(255,255,255,0.12); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.25); box-shadow:0 8px 32px rgba(0,0,0,0.15); display:flex; align-items:center; justify-content:center;">
+                                <img src="{{ url_for('static', filename='images/white.svg') }}" alt="TutorDesk" style="width:40px; height:40px;">
+                            </div>
+                        </div>
+                        <h1 class="brand-title">Tutor<span>Desk</span></h1>
+                        <p class="brand-desc">удобство для всех</p>
+                    </div>
+
+                    <div class="trust-badge">
+                        <div class="trust-item"><i class="bi bi-shield-check"></i><span>Безопасность</span></div>
+                        <div class="trust-divider"></div>
+                        <div class="trust-item"><i class="bi bi-clock-history"></i><span>24/7 доступ</span></div>
+                        <div class="trust-divider"></div>
+                        <div class="trust-item"><i class="bi bi-cup-hot"></i><span>Удобство</span></div>
+                    </div>
+                </div>
+
+                <!-- Правая часть -->
+                <div class="login-right">
+                    <div class="login-header">
+                        <h2>Добро пожаловать</h2>
+                        <p>Войдите в свою учётную запись</p>
+                    </div>
+
+                    {% if error %}
+                    <div class="alert-error"><i class="bi bi-exclamation-circle-fill"></i>{{ error }}</div>
+                    {% endif %}
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                            <div class="alert-{{ category }}"><i class="bi bi-info-circle-fill"></i>{{ message }}</div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <!-- ===== ФОРМА ВХОДА ===== -->
+                    <form method="POST" action="{{ url_for('auth.login') }}" class="login-form">
+                        {{ csrf_input()|safe }}
+                        <div class="form-group">
+                            <label for="email"><i class="bi bi-envelope-fill"></i> Email</label>
+                            <div class="input-wrapper">
+                                <input type="email" id="email" name="email" placeholder="example@mail.ru" autocomplete="email" required>
+                                <span class="input-icon"><i class="bi bi-envelope-fill"></i></span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="password"><i class="bi bi-lock-fill"></i> Пароль</label>
+                            <div class="input-wrapper">
+                                <input type="password" id="password" name="password" placeholder="Введите пароль" autocomplete="current-password" required>
+                                <span class="input-icon"><i class="bi bi-lock-fill"></i></span>
+                                <button type="button" class="toggle-password" id="togglePassword" aria-label="Показать пароль">
+                                    <i class="bi bi-eye-fill"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="form-options">
+                            <label class="checkbox">
+                                <input type="checkbox" name="remember" checked>
+                                <span class="checkmark"></span>
+                                Запомнить меня
+                            </label>
+                            <a href="#" class="forgot-link" onclick="openSupportModal(event)">Забыли пароль?</a>
+                        </div>
+
+                        <button type="submit" class="btn-login">
+                            <span>Войти в систему</span>
+                            <i class="bi bi-arrow-right-circle-fill"></i>
+                        </button>
+                    </form>
+
+                    <div class="divider"><span>или</span></div>
+
+                    <!-- ===== ВХОД ГОСТЯ ===== -->
+                    <div class="guest-section">
+                        <div class="guest-header">
+                            <i class="bi bi-person-walking"></i>
+                            <span>Вход для гостя по коду</span>
+                        </div>
+
+                        <form id="guestLoginForm" onsubmit="handleGuestLogin(event)" class="guest-form">
+                            {{ csrf_input()|safe }}
+                            <div class="guest-input-wrapper">
+                                <input type="text" id="guestCodeInput" placeholder="Введите 6-значный код" maxlength="6" autocomplete="off" class="guest-code-input" style="text-transform: uppercase;">
+                                <button type="submit" class="guest-login-btn" id="guestLoginBtn">
+                                    <i class="bi bi-box-arrow-in-right"></i>
+                                    <span>Войти</span>
+                                </button>
+                            </div>
+                            <div class="guest-hint">
+                                <i class="bi bi-info-circle"></i>
+                                Код вы получили от ассистента в личном сообщении
+                            </div>
+                            <div id="guestMessage" class="guest-message"></div>
+                        </form>
+                    </div>
+
+                    <div class="login-footer">
+                        <span>TutorDesk v3.2</span>
+                        <span class="footer-dot">•</span>
+                        <span>© 2026</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== МОДАЛКА «ЗАБЫЛ ПАРОЛЬ» (обращение к менеджеру) ===== -->
+    <div id="supportModal" class="modal-overlay">
+        <div class="modal modal-md">
+            <div class="modal-header">
+                <div>
+                    <h3><i class="bi bi-headset"></i> Обращение к менеджеру</h3>
+                    <div class="sub">Опишите проблему — мы свяжемся с вами</div>
+                </div>
+                <button type="button" class="modal-close" onclick="closeSupportModal()">✕</button>
+            </div>
+
+            <form id="supportForm" onsubmit="submitSupportTicket(event)">
+                {{ csrf_input()|safe }}
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>ФИО ученика <span class="required">*</span></label>
+                        <input type="text" name="student_name" class="form-control" placeholder="Иванов Иван" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Телефон или Telegram <span class="required">*</span></label>
+                        <input type="text" name="contact" class="form-control" placeholder="+7 900 000-00-00 или @username" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Опишите проблему</label>
+                        <textarea name="description" class="form-control" rows="3" placeholder="Например: не могу войти в систему, забыл пароль"></textarea>
+                    </div>
+
+                    <div id="supportMessage" class="guest-message"></div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeSupportModal()">
+                        <i class="bi bi-x-circle"></i> Отмена
+                    </button>
+                    <button type="submit" class="btn btn-primary" id="supportSubmitBtn">
+                        <i class="bi bi-send"></i> Отправить обращение
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/csrf.js') }}"></script>
+    <script>
+        // ============================================
+        // ПОКАЗ/СКРЫТИЕ ПАРОЛЯ
+        // ============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            const togglePassword = document.getElementById('togglePassword');
+            const passwordInput = document.getElementById('password');
+            if (togglePassword && passwordInput) {
+                togglePassword.addEventListener('click', function() {
+                    const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                    passwordInput.setAttribute('type', type);
+                    this.innerHTML = type === 'password' ? '<i class="bi bi-eye-fill"></i>' : '<i class="bi bi-eye-slash-fill"></i>';
+                });
+            }
+
+            // Автовход по коду из URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const code = urlParams.get('code');
+            if (code) {
+                document.getElementById('guestCodeInput').value = code.toUpperCase();
+                setTimeout(function() {
+                    document.getElementById('guestLoginForm').dispatchEvent(new Event('submit'));
+                }, 500);
+            }
+
+            // Тема
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        });
+
+        // ============================================
+        // ВХОД ГОСТЯ
+        // ============================================
+        async function handleGuestLogin(event) {
+            event.preventDefault();
+            const input = document.getElementById('guestCodeInput');
+            const btn = document.getElementById('guestLoginBtn');
+            const code = input.value.trim().toUpperCase();
+
+            if (!code) {
+                showGuestMessage('Пожалуйста, введите код приглашения', 'error');
+                input.focus();
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="guest-loading-spinner"></span> Вход...';
+            document.getElementById('guestMessage').className = 'guest-message';
+
+            try {
+                const response = await fetch('/api/guest/auth', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ code: code })
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    showGuestMessage('✅ Вход выполнен! Перенаправление...', 'success');
+                    btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Успешно!';
+                    setTimeout(function() {
+                        window.location.href = data.redirect || '/dashboard';
+                    }, 800);
+                } else {
+                    showGuestMessage('❌ ' + (data.error || 'Ошибка входа'), 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> <span>Войти</span>';
+                    input.focus();
+                    input.select();
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                showGuestMessage('❌ Ошибка соединения с сервером', 'error');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> <span>Войти</span>';
+            }
+        }
+
+        function showGuestMessage(text, type) {
+            const message = document.getElementById('guestMessage');
+            message.textContent = text;
+            message.className = 'guest-message ' + type;
+        }
+
+        // ============================================
+        // МОДАЛКА «ЗАБЫЛ ПАРОЛЬ»
+        // ============================================
+        function openSupportModal(event) {
+            if (event) event.preventDefault();
+            document.getElementById('supportModal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeSupportModal() {
+            document.getElementById('supportModal').classList.remove('active');
+            document.body.style.overflow = '';
+            document.getElementById('supportMessage').className = 'guest-message';
+            document.getElementById('supportForm').reset();
+        }
+
+        async function submitSupportTicket(event) {
+            event.preventDefault();
+            const form = event.target;
+            const btn = document.getElementById('supportSubmitBtn');
+            const message = document.getElementById('supportMessage');
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="guest-loading-spinner"></span> Отправка...';
+
+            // Берём CSRF-токен из скрытого поля формы (не из meta!)
+            // Так гарантированно уходит тот же токен, что был отрендерен Jinja.
+            const formToken = form.querySelector('input[name="csrf_token"]')?.value
+                || document.querySelector('meta[name="csrf-token"]')?.content
+                || '';
+
+            const formData = new FormData(form);
+
+            // Явно подстрахуемся: если csrf_token в formData нет — добавим
+            if (!formData.get('csrf_token') && formToken) {
+                formData.append('csrf_token', formToken);
+            }
+
+            try {
+                // ← ПУБЛИЧНЫЙ эндпоинт
+                const response = await fetch('/api/support/public', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': formToken
+                    },
+                    credentials: 'same-origin',   // ← важно: шлём session-куку
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    message.textContent = '✅ ' + (data.message || 'Обращение отправлено.');
+                    message.className = 'guest-message success';
+                    setTimeout(closeSupportModal, 2500);
+                } else {
+                    message.textContent = '❌ ' + (data.error || 'Ошибка отправки');
+                    message.className = 'guest-message error';
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bi bi-send"></i> Отправить обращение';
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                message.textContent = '❌ Ошибка соединения';
+                message.className = 'guest-message error';
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-send"></i> Отправить обращение';
+            }
+        }
+
+        // Закрытие модалки по клику на фон
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('modal-overlay') && e.target.id === 'supportModal') {
+                closeSupportModal();
+            }
+        });
+
+        // Закрытие по Escape
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('supportModal');
+                if (modal && modal.classList.contains('active')) {
+                    closeSupportModal();
+                }
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,926 @@
+/* =========================================================
+   DASHBOARD.CSS — Все дашборды (director/manager/tutor/student/hr/parent)
+   Единая система стилей
+   ========================================================= */
+
+/* ============================================================
+   1. ГЛАВНЫЙ КОНТЕЙНЕР
+   ============================================================ */
+   .dashboard {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.dashboard__greeting {
+    margin-bottom: 4px;
+}
+
+.dashboard__greeting h2 {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.dashboard__greeting h2 i {
+    color: var(--primary);
+    font-size: 24px;
+}
+
+.dashboard__greeting p {
+    color: var(--text-muted);
+    margin: 4px 0 0;
+    font-size: 14px;
+}
+
+/* ============================================================
+   2. СЕТКИ KPI
+   ============================================================ */
+.grid-2,
+.grid-3,
+.grid-4 {
+    display: grid;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.grid-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.grid-4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+/* На больших экранах 4 колонки фиксированно */
+@media (min-width: 1200px) {
+    .grid-4 { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* На планшетах 2 колонки */
+@media (max-width: 992px) {
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3 { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* На мобильных 1 колонка */
+@media (max-width: 640px) {
+    .grid-4,
+    .grid-3,
+    .grid-2 { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   3. KPI-КАРТОЧКИ (.kpi — старая нотация, работает во всех шаблонах)
+   ============================================================ */
+.kpi {
+    background: var(--surface-card);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border-light);
+    transition: var(--transition);
+    cursor: context-menu;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.kpi:hover {
+    box-shadow: var(--shadow);
+    transform: translateY(-2px);
+    border-color: var(--primary-light);
+}
+
+/* Иконка */
+.kpi .icon {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.kpi .icon.purple { background: var(--primary-bg); color: var(--primary); }
+.kpi .icon.green  { background: var(--success-bg); color: var(--success); }
+.kpi .icon.blue   { background: var(--info-bg);    color: var(--info-dark); }
+.kpi .icon.yellow { background: var(--warning-bg); color: var(--warning-dark); }
+.kpi .icon.red    { background: var(--danger-bg);  color: var(--danger); }
+
+/* Метка */
+.kpi .label {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    line-height: 1.3;
+}
+
+/* Значение */
+.kpi .value {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+    word-break: break-word;
+}
+
+/* Подпись */
+.kpi .sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 6px;
+}
+
+/* Hero-карточки */
+.kpi.hero {
+    background: linear-gradient(135deg, var(--primary) 0%, #8B7FE8 100%);
+    color: #fff;
+    border: none;
+}
+.kpi.hero .label { color: rgba(255, 255, 255, 0.85); }
+.kpi.hero .value { color: #fff; }
+.kpi.hero .sub   { color: rgba(255, 255, 255, 0.75); }
+
+.kpi.hero-green {
+    background: linear-gradient(135deg, var(--success) 0%, #00D2A0 100%);
+    color: #fff;
+    border: none;
+}
+.kpi.hero-green .label { color: rgba(255, 255, 255, 0.85); }
+.kpi.hero-green .value { color: #fff; }
+.kpi.hero-green .sub   { color: rgba(255, 255, 255, 0.75); }
+
+/* ============================================================
+   4. КАРТОЧКИ И СЕКЦИИ
+   ============================================================ */
+.card {
+    background: var(--surface-card);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border-light);
+    transition: var(--transition);
+    min-width: 0;
+}
+
+.card:hover {
+    box-shadow: var(--shadow);
+}
+
+.card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-light);
+    flex-wrap: wrap;
+}
+
+.card-header h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.card-header h3 i {
+    color: var(--primary);
+    flex-shrink: 0;
+}
+
+.card-header .badge {
+    background: var(--gray-100);
+    color: var(--text-muted);
+    padding: 4px 12px;
+    border-radius: var(--radius-full);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* ============================================================
+   5. STAT-ROWS
+   ============================================================ */
+.stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-light);
+    cursor: context-menu;
+}
+
+.stat-row:last-child {
+    border-bottom: none;
+}
+
+.stat-row .label {
+    color: var(--text-muted);
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.stat-row .value {
+    font-weight: 700;
+    color: var(--text-primary);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.stat-row .value.success { color: var(--success); }
+.stat-row .value.danger  { color: var(--danger); }
+.stat-row .value.warning { color: var(--warning-dark); }
+.stat-row .value.primary { color: var(--primary); }
+
+/* ============================================================
+   6. ТАБЛИЦА
+   ============================================================ */
+.table-wrap {
+    overflow-x: auto;
+    margin: 0 -4px;
+    -webkit-overflow-scrolling: touch;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    min-width: 500px;
+}
+
+.table th {
+    text-align: left;
+    padding: 10px 12px;
+    background: var(--gray-50);
+    font-weight: 600;
+    color: var(--text-muted);
+    border-bottom: 2px solid var(--border-light);
+    white-space: nowrap;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-light);
+    color: var(--text-secondary);
+    cursor: context-menu;
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+}
+
+.table tr:hover td {
+    background: var(--surface-hover);
+}
+
+.table .name {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.table .medal {
+    font-size: 18px;
+    line-height: 1;
+}
+
+/* ============================================================
+   7. ПРОГРЕСС-БАР
+   ============================================================ */
+.progress-bar {
+    width: 100%;
+    height: 6px;
+    background: var(--gray-100);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 4px;
+    min-width: 60px;
+}
+
+.progress-bar .fill {
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ============================================================
+   8. ТАБЫ (для дашборда директора)
+   ============================================================ */
+.tabs-container {
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--border-light);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.tabs {
+    display: flex;
+    gap: 4px;
+    flex-wrap: nowrap;
+    min-width: max-content;
+}
+
+.tab-btn {
+    padding: 10px 20px;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: inherit;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.tab-btn:hover {
+    color: var(--text-secondary);
+    background: var(--gray-50);
+}
+
+.tab-btn.active {
+    color: var(--primary);
+    font-weight: 600;
+    border-bottom-color: var(--primary);
+}
+
+.tab-btn i {
+    font-size: 16px;
+}
+
+.tab-content {
+    display: none;
+    animation: fadeIn 0.3s ease;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   9. ВОРОНКА (FUNNEL)
+   ============================================================ */
+.funnel-step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-light);
+    cursor: context-menu;
+}
+
+.funnel-step:last-child {
+    border-bottom: none;
+}
+
+.funnel-step .step-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+    font-weight: 700;
+}
+
+.funnel-step .step-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.funnel-step .step-info .step-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.funnel-step .step-info .step-value {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.funnel-step .step-bar {
+    width: 120px;
+    flex-shrink: 0;
+}
+
+/* Funnel-items (плитки воронки в директоре) */
+.funnel-item {
+    text-align: center;
+    padding: 16px 12px;
+    background: var(--gray-50);
+    border-radius: var(--radius);
+    cursor: context-menu;
+    transition: var(--transition);
+    border: 1px solid transparent;
+}
+
+.funnel-item:hover {
+    background: var(--primary-bg);
+    border-color: var(--primary-light);
+    transform: translateY(-2px);
+}
+
+.funnel-item .label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin-bottom: 4px;
+}
+
+.funnel-item .value {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+
+/* ============================================================
+   10. ALERT-ITEM (аудит)
+   ============================================================ */
+.alert-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-light);
+    cursor: context-menu;
+}
+
+.alert-item:last-child {
+    border-bottom: none;
+}
+
+.alert-item .alert-icon {
+    font-size: 20px;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.alert-item .alert-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.alert-item .alert-title {
+    font-weight: 600;
+    color: var(--text-primary);
+    font-size: 14px;
+}
+
+.alert-item .alert-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.alert-item .alert-time {
+    font-size: 12px;
+    color: var(--text-light);
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* ============================================================
+   11. ЭЛЕМЕНТЫ СПИСКА (lessons, tasks, tutors)
+   ============================================================ */
+.lesson-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-light);
+    min-width: 0;
+}
+
+.lesson-item:last-child {
+    border-bottom: none;
+}
+
+.lesson-item .lesson-time {
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+    min-width: 60px;
+    font-size: 14px;
+}
+
+.lesson-item .lesson-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.lesson-item .lesson-info .student,
+.lesson-item .lesson-info .name {
+    font-weight: 600;
+    color: var(--text-primary);
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lesson-item .lesson-info .subject {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ============================================================
+   12. LEAD-ITEM (последние заявки)
+   ============================================================ */
+.recent-leads-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.lead-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--gray-50);
+    border-radius: var(--radius);
+    transition: var(--transition);
+    border: 1px solid transparent;
+    flex-wrap: wrap;
+}
+
+.lead-item:hover {
+    background: var(--surface);
+    border-color: var(--border-light);
+    box-shadow: var(--shadow-sm);
+    transform: translateX(4px);
+}
+
+.lead-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+}
+
+.lead-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+}
+
+.lead-name {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.lead-date {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.lead-subject {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+/* ============================================================
+   13. STATUS-BADGE (для всех дашбордов)
+   ============================================================ */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 12px;
+    border-radius: var(--radius-full);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    line-height: 1.4;
+}
+
+/* Статусы заявок */
+.status-badge.new,
+.status-badge.trial_scheduled,
+.status-badge.trial-pending,
+.status-badge.info {
+    background: var(--info-bg);
+    color: var(--info-dark);
+}
+
+.status-badge.trial_conducted,
+.status-badge.agreed,
+.status-badge.success,
+.status-badge.trial-conducted {
+    background: var(--success-bg);
+    color: var(--success-dark);
+}
+
+.status-badge.trial_not_conducted,
+.status-badge.refused,
+.status-badge.danger,
+.status-badge.trial-not-conducted {
+    background: var(--danger-bg);
+    color: var(--danger-dark);
+}
+
+.status-badge.pending,
+.status-badge.warning,
+.status-badge.outcome-pending {
+    background: var(--warning-bg);
+    color: var(--warning-dark);
+}
+
+.status-badge.outcome-agreed {
+    background: var(--success-bg);
+    color: var(--success-dark);
+}
+
+.status-badge.outcome-refused {
+    background: var(--danger-bg);
+    color: var(--danger-dark);
+}
+
+/* ============================================================
+   14. ПУСТОЕ СОСТОЯНИЕ
+   ============================================================ */
+.empty-state {
+    text-align: center;
+    padding: 30px 20px;
+    color: var(--text-muted);
+}
+
+.empty-state i {
+    font-size: 32px;
+    display: block;
+    margin-bottom: 8px;
+    color: var(--text-light);
+}
+
+.empty-state p {
+    font-size: 14px;
+    margin: 0;
+}
+
+/* ============================================================
+   15. УТИЛИТЫ
+   ============================================================ */
+.text-center { text-align: center; }
+.text-right  { text-align: right; }
+.text-muted  { color: var(--text-muted); }
+.mt-4  { margin-top: 16px; }
+.mt-8  { margin-top: 8px; }
+.mt-16 { margin-top: 16px; }
+.mb-16 { margin-bottom: 16px; }
+.mb-24 { margin-bottom: 24px; }
+.gap-8 { gap: 8px; }
+
+[data-pkm] {
+    cursor: context-menu;
+}
+
+/* ============================================================
+   16. АДАПТИВНОСТЬ
+   ============================================================ */
+
+/* ----- Планшеты (992px) ----- */
+@media (max-width: 992px) {
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3 { grid-template-columns: repeat(2, 1fr); }
+
+    .kpi {
+        padding: 18px 20px;
+    }
+    .kpi .value { font-size: 24px; }
+    .kpi .icon { width: 36px; height: 36px; font-size: 18px; }
+}
+
+/* ----- Мобильные (768px) ----- */
+@media (max-width: 768px) {
+    .dashboard__greeting h2 {
+        font-size: 20px;
+    }
+    .dashboard__greeting h2 i {
+        font-size: 20px;
+    }
+
+    .grid-4,
+    .grid-3,
+    .grid-2 {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .kpi {
+        padding: 16px 18px;
+    }
+    .kpi .value { font-size: 22px; }
+    .kpi .icon {
+        width: 36px;
+        height: 36px;
+        font-size: 18px;
+        margin-bottom: 8px;
+    }
+
+    .card {
+        padding: 16px 18px;
+    }
+    .card-header {
+        gap: 8px;
+    }
+    .card-header h3 {
+        font-size: 14px;
+    }
+
+    /* Табы — компактнее, горизонтальный скролл */
+    .tabs-container {
+        margin: 0 -16px 16px;
+        padding: 0 16px;
+    }
+    .tab-btn {
+        padding: 8px 14px;
+        font-size: 13px;
+    }
+
+    /* Таблицы — компактнее */
+    .table th,
+    .table td {
+        padding: 8px 10px;
+        font-size: 12.5px;
+    }
+
+    /* Funnel-item */
+    .funnel-item {
+        padding: 12px 8px;
+    }
+    .funnel-item .value {
+        font-size: 22px;
+    }
+
+    /* Lead-item — стек */
+    .lead-item {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .lead-item .status-badge {
+        align-self: flex-start;
+    }
+
+    /* Lesson-item */
+    .lesson-item {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .lesson-item .lesson-time {
+        min-width: 50px;
+        font-size: 13px;
+    }
+
+    /* Stat-row */
+    .stat-row {
+        font-size: 13px;
+        padding: 8px 0;
+    }
+    .stat-row .value {
+        font-size: 14px;
+    }
+
+    /* Funnel-step */
+    .funnel-step .step-bar {
+        width: 80px;
+    }
+    .funnel-step .step-info .step-value {
+        font-size: 16px;
+    }
+}
+
+/* ----- Малые мобильные (480px) ----- */
+@media (max-width: 480px) {
+    .dashboard__greeting h2 {
+        font-size: 18px;
+    }
+
+    .kpi {
+        padding: 14px 16px;
+    }
+    .kpi .value { font-size: 20px; }
+    .kpi .icon {
+        width: 32px;
+        height: 32px;
+        font-size: 16px;
+    }
+    .kpi .label { font-size: 12px; }
+    .kpi .sub { font-size: 11px; }
+
+    .card {
+        padding: 14px 16px;
+    }
+
+    .funnel-item .value {
+        font-size: 20px;
+    }
+
+    .table {
+        font-size: 12px;
+    }
+    .table th,
+    .table td {
+        padding: 6px 8px;
+    }
+}
+
+/* ============================================================
+   17. ТЁМНАЯ ТЕМА
+   ============================================================ */
+[data-theme="dark"] .kpi,
+[data-theme="dark"] .card {
+    background: var(--surface-card);
+    border-color: var(--border-light);
+}
+
+[data-theme="dark"] .kpi:hover,
+[data-theme="dark"] .card:hover {
+    box-shadow: var(--shadow);
+}
+
+[data-theme="dark"] .lead-item {
+    background: var(--surface-2);
+}
+
+[data-theme="dark"] .lead-item:hover {
+    background: var(--surface);
+    border-color: var(--primary-light);
+}
+
+[data-theme="dark"] .funnel-item {
+    background: var(--surface-2);
+}
+
+[data-theme="dark"] .funnel-item:hover {
+    background: var(--primary-bg);
+}

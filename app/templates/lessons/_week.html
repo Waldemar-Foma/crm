@@ -1,0 +1,47 @@
+{% set row_h = 38 %}
+<div class="cal-scroll">
+    <div class="wkgrid">
+        <div></div>
+        {% for d in days %}
+        <div class="wkdayhead {{ 'today' if d == today else '' }}">
+            {{ RU_DOW[d.weekday()] }} {{ '%02d'|format(d.day) }}.{{ '%02d'|format(d.month) }}
+        </div>
+        {% endfor %}
+
+        <div>
+            {% for h in range(min_hour, max_hour) %}
+            <div class="hrlabel">{{ '%02d'|format(h) }}:00</div>
+            {% endfor %}
+        </div>
+
+        {% for d in days %}
+        <div class="wkcol" data-day="{{ d.isoformat() }}">
+            {% for h in range(min_hour, max_hour) %}
+            <div class="hrcell" data-day="{{ d.isoformat() }}" data-hour="{{ h }}"></div>
+            {% endfor %}
+
+            {% for l in by_date.get(d, []) %}
+                {% set top = (l.start_hour - min_hour) * row_h + 1 %}
+                {% set height = (l.duration * row_h) | int - 2 %}
+                {% set cls = '' %}
+                {% if l.outcome == 'CANCELLED' %}{% set cls = 'lblk-cancelled' %}
+                {% elif l.outcome == 'CONDUCTED' %}{% set cls = 'lblk-conducted' %}
+                {% elif l.outcome == 'CHARGED' %}{% set cls = 'lblk-charged' %}
+                {% elif l.outcome == 'CUSTOM' %}{% set cls = 'lblk-custom' %}
+                {% endif %}
+                <div class="lblk {{ cls }}"
+                     style="top:{{ top }}px; height:{{ height }}px; background:{{ l.color }};"
+                     data-lesson-id="{{ l.id }}"
+                     data-pkm="lesson"
+                     data-id="{{ l.id }}"
+                     data-student-id="{{ l.student_id }}"
+                     title="{{ l.student }} · {{ l.subject }} · {{ l.time_str }}">
+                    <div class="lblk-time">{{ l.time_str }}</div>
+                    <div class="lblk-title">{{ l.student_short }} · {{ l.subject }}</div>
+                    <div class="lblk-sub">{{ l.tutor_short }}</div>
+                </div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+</div>

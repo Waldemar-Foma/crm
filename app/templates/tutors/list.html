@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block page_title %}Репетиторы{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="bi bi-person-badge-fill"></i> Репетиторы</h3>
+            <span class="badge">{{ tutors|length }}</span>
+        </div>
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Репетитор</th>
+                        <th>Предметы</th>
+                        <th>Загрузка</th>
+                        <th class="text-right">Факт / цель</th>
+                        <th class="text-right">Δ</th>
+                        <th>Зона</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tutor in tutors %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('tutors.tutor_detail', tutor_id=tutor.id) }}" class="btn-link">
+                                <strong>{{ tutor.full_name }}</strong>
+                            </a>
+                        </td>
+                        <td>
+                            {% if tutor.subject %}
+                                {{ tutor.subject }}
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="progress-bar">
+                                <div class="fill" style="width:{{ (tutor.hours / 60 * 100)|round }}%; background: {% if tutor.hours < 54 %}var(--warning-dark){% elif tutor.hours <= 60 %}var(--success){% else %}var(--danger){% endif %};"></div>
+                            </div>
+                        </td>
+                        <td class="text-right">{{ tutor.hours|round(1) }} / 60 ч</td>
+                        <td class="text-right" style="color:{{ 'var(--success)' if tutor.hours >= 60 else 'var(--danger)' }};">
+                            {{ (tutor.hours - 60)|round(1) }}
+                        </td>
+                        <td>
+                            {% if tutor.hours < 54 %}
+                                <span class="badge badge--warning">Свободен · {{ (tutor.hours / 60 * 100)|round }}%</span>
+                            {% elif tutor.hours <= 60 %}
+                                <span class="badge badge--success">Оптимально · {{ (tutor.hours / 60 * 100)|round }}%</span>
+                            {% else %}
+                                <span class="badge badge--danger">Перегрузка · {{ (tutor.hours / 60 * 100)|round }}%</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('tutors.tutor_rates', tutor_id=tutor.id) }}" class="btn btn-sm btn-primary">
+                                <i class="bi bi-cash-coin"></i> Ставки
+                            </a>
+                            <a href="{{ url_for('tutors.tutor_detail', tutor_id=tutor.id) }}" class="btn btn-sm btn-secondary">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted">Нет репетиторов</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                {% if tutors %}
+                <tfoot>
+                    <tr style="border-top: 2px solid var(--border); font-weight: 700;">
+                        <td>Итого</td>
+                        <td></td>
+                        <td></td>
+                        <td class="text-right">{{ tutors|sum(attribute='hours')|round(1) }} / {{ tutors|length * 60 }} ч</td>
+                        <td class="text-right">{{ (tutors|sum(attribute='hours') - tutors|length * 60)|round(1) }}</td>
+                        <td colspan="2">{{ (tutors|sum(attribute='hours') / (tutors|length * 60) * 100)|round }}%</td>
+                    </tr>
+                </tfoot>
+                {% endif %}
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

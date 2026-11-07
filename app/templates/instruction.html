@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TutorDesk · Инструкции </title>
+
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='images/favicon-32x32.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <style>
+        /* ============================================
+           ПЕРЕМЕННЫЕ (из основного проекта)
+           ============================================ */
+        :root {
+            --primary: #6C5CE7;
+            --primary-dark: #5A4BD1;
+            --primary-light: #A29BFE;
+            --primary-bg: #F0EEFF;
+            
+            --success: #00B894;
+            --danger: #FF6B6B;
+            --warning: #FDCB6E;
+            --info: #74B9FF;
+            
+            --gray-50: #F8F9FA;
+            --gray-100: #F0F1F3;
+            --gray-200: #E4E5E8;
+            --gray-300: #CDCFD4;
+            --gray-400: #A0A3AB;
+            --gray-500: #7A7D85;
+            --gray-600: #555861;
+            --gray-700: #3A3C44;
+            --gray-800: #24262B;
+            --gray-900: #131418;
+            
+            --surface: rgba(255, 255, 255, 0.85);
+            --surface-card: rgba(255, 255, 255, 0.92);
+            
+            --text-primary: #1A1A2E;
+            --text-secondary: #3A3C44;
+            --text-muted: #7A7D85;
+            --text-light: #A0A3AB;
+            
+            --border-light: rgba(238, 240, 242, 0.8);
+            --border: rgba(228, 229, 232, 0.6);
+            
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+            --shadow-xl: 0 12px 60px rgba(0, 0, 0, 0.10);
+            
+            --bg-body: #F0F2F5;
+            --bg-topbar: rgba(255, 255, 255, 0.92);
+            --bg-card: #FFFFFF;
+            
+            --radius: 14px;
+            --radius-lg: 20px;
+            --radius-full: 9999px;
+            
+            --font-family: 'Golos Text', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        /* ============================================
+           ТЁМНАЯ ТЕМА
+           ============================================ */
+        [data-theme="dark"] {
+            --primary: #8B7FE8;
+            --primary-dark: #7C6FF0;
+            --primary-light: #A29BFE;
+            --primary-bg: #2D2640;
+            
+            --gray-50: #1A1A24;
+            --gray-100: #24262B;
+            --gray-200: #2D2F35;
+            --gray-300: #3A3C44;
+            --gray-400: #555861;
+            --gray-500: #7A7D85;
+            --gray-600: #A0A3AB;
+            --gray-700: #CDCFD4;
+            --gray-800: #E4E5E8;
+            --gray-900: #F0F1F3;
+            
+            --surface: rgba(30, 30, 42, 0.92);
+            --surface-card: rgba(30, 30, 42, 0.95);
+            
+            --text-primary: #F0F1F3;
+            --text-secondary: #CDCFD4;
+            --text-muted: #7A7D85;
+            --text-light: #555861;
+            
+            --border-light: rgba(45, 47, 53, 0.8);
+            --border: rgba(58, 60, 68, 0.6);
+            
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+            --shadow-xl: 0 12px 60px rgba(0, 0, 0, 0.7);
+            
+            --bg-body: #13141A;
+            --bg-topbar: rgba(26, 26, 36, 0.95);
+            --bg-card: rgba(30, 30, 42, 0.95);
+        }
+
+        /* ============================================
+           БАЗОВЫЕ СТИЛИ
+           ============================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background: var(--bg-body);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        /* ----- TOP HEADER ----- */
+        .top-header {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            width: 95%;
+            max-width: 1024px;
+            background: var(--bg-topbar);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-full);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: var(--shadow-xl);
+            transition: background 0.3s ease, border-color 0.3s ease;
+        }
+
+        .top-header .brand {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--text-primary);
+            text-decoration: none;
+        }
+
+        .top-header .brand span {
+            color: var(--primary);
+        }
+
+        .top-header .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .top-header .nav-links button {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-family: var(--font-family);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: color 0.2s ease;
+            padding: 4px 0;
+        }
+
+        .top-header .nav-links button:hover {
+            color: var(--text-primary);
+        }
+
+        .top-header .nav-links button.active {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .top-header .back-link {
+            color: var(--primary);
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .top-header .back-link:hover {
+            opacity: 0.8;
+        }
+
+        /* ----- MAIN ----- */
+        main {
+            padding-top: 120px;
+            padding-bottom: 60px;
+            padding-left: 20px;
+            padding-right: 20px;
+            max-width: 1152px;
+            margin: 0 auto;
+            width: 100%;
+            flex: 1;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 64px;
+        }
+
+        .hero h1 {
+            font-size: 40px;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+        }
+
+        .hero p {
+            font-size: 18px;
+            color: var(--text-muted);
+            max-width: 640px;
+            margin: 0 auto;
+            font-weight: 400;
+        }
+
+        /* ----- VIDEO CARDS ----- */
+        .video-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 48px;
+        }
+
+        .video-grid.hidden {
+            display: none;
+        }
+
+        .video-card {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+            align-items: center;
+            background: var(--bg-card);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            padding: 32px 40px;
+            transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .video-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--primary-light);
+            box-shadow: var(--shadow);
+        }
+
+        .video-card .video-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16/9;
+            border-radius: var(--radius);
+            background: var(--gray-100);
+            overflow: hidden;
+            cursor: pointer;
+            border: 1px solid var(--border-light);
+        }
+
+        .video-card .video-wrapper video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-card .video-wrapper .play-btn {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s ease;
+        }
+
+        .video-card .video-wrapper .play-btn:hover {
+            background: rgba(0, 0, 0, 0.15);
+        }
+
+        .video-card .video-wrapper .play-btn .circle {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: 0 4px 20px rgba(108, 92, 231, 0.4);
+            transition: transform 0.3s ease;
+        }
+
+        .video-card .video-wrapper .play-btn .circle:hover {
+            transform: scale(1.1);
+        }
+
+        .video-card .video-wrapper .badge {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--primary-light);
+            border: 1px solid rgba(108, 92, 231, 0.2);
+        }
+
+        .video-card .content h2 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+        }
+
+        .video-card .content p {
+            font-size: 15px;
+            color: var(--text-muted);
+            line-height: 1.7;
+            margin-bottom: 20px;
+        }
+
+        .video-card .content .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--primary);
+            color: #fff;
+            font-weight: 600;
+            font-size: 14px;
+            padding: 10px 24px;
+            border-radius: var(--radius-full);
+            border: none;
+            cursor: pointer;
+            font-family: var(--font-family);
+            transition: background 0.3s ease, transform 0.2s ease;
+        }
+
+        .video-card .content .btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .video-card .content .btn i {
+            font-size: 16px;
+        }
+
+        /* ----- FOOTER ----- */
+        footer {
+            border-top: 1px solid var(--border-light);
+            padding: 24px 20px;
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        footer .footer-inner {
+            max-width: 1152px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        footer .footer-inner .brand {
+            font-weight: 700;
+            color: var(--text-primary);
+            font-size: 15px;
+        }
+
+        /* ============================================
+           ВИДЕО-МОДАЛКА
+           ============================================ */
+        #video-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        #video-modal.active {
+            display: flex;
+        }
+
+        #video-modal .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            max-width: 896px;
+            width: 100%;
+            padding: 24px;
+            position: relative;
+            box-shadow: var(--shadow-xl);
+        }
+
+        #video-modal .modal-content .close-btn {
+            position: absolute;
+            top: -12px;
+            right: -12px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            border: 1px solid var(--border-light);
+            color: var(--text-muted);
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            z-index: 10;
+        }
+
+        #video-modal .modal-content .close-btn:hover {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border-color: var(--danger);
+        }
+
+        #video-modal .modal-content h3 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+
+        #video-modal .modal-content .player-wrapper {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: var(--gray-100);
+            border-radius: var(--radius);
+            overflow: hidden;
+            border: 1px solid var(--border-light);
+        }
+
+        #video-modal .modal-content .player-wrapper video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        /* ============================================
+           АДАПТИВНОСТЬ
+           ============================================ */
+        @media (max-width: 992px) {
+            .video-card {
+                grid-template-columns: 1fr;
+                gap: 24px;
+                padding: 24px;
+            }
+
+            .video-card .content h2 {
+                font-size: 22px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .top-header {
+                padding: 10px 16px;
+                top: 12px;
+            }
+
+            .top-header .brand {
+                font-size: 17px;
+            }
+
+            .top-header .nav-links {
+                gap: 12px;
+            }
+
+            .top-header .nav-links button {
+                font-size: 12px;
+            }
+
+            main {
+                padding-top: 100px;
+                padding-left: 12px;
+                padding-right: 12px;
+            }
+
+            .hero h1 {
+                font-size: 28px;
+            }
+
+            .hero p {
+                font-size: 15px;
+            }
+
+            .video-card {
+                padding: 16px;
+                gap: 16px;
+            }
+
+            .video-card .content h2 {
+                font-size: 18px;
+            }
+
+            .video-card .content p {
+                font-size: 14px;
+            }
+
+            .video-card .video-wrapper .play-btn .circle {
+                width: 48px;
+                height: 48px;
+                font-size: 20px;
+            }
+
+            #video-modal .modal-content {
+                padding: 16px;
+            }
+
+            #video-modal .modal-content h3 {
+                font-size: 16px;
+            }
+
+            #video-modal .modal-content .close-btn {
+                top: -8px;
+                right: -8px;
+                width: 32px;
+                height: 32px;
+                font-size: 16px;
+            }
+
+            footer .footer-inner {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .top-header .nav-links {
+                gap: 8px;
+            }
+
+            .top-header .nav-links button {
+                font-size: 11px;
+            }
+
+            .hero h1 {
+                font-size: 24px;
+            }
+
+            .video-card {
+                padding: 12px;
+            }
+
+            .video-card .content .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== TOP HEADER ===== -->
+    <header class="top-header">
+        <a href="{{ url_for('dashboard.index') }}" class="brand">
+            Tutor<span>Desk</span>
+        </a>
+        <nav class="nav-links">
+            <button onclick="setRole('manager')" id="navManager" class="active">Менеджер</button>
+            <button onclick="setRole('tutor')" id="navTutor">Репетитор</button>
+        </nav>
+        <a href="{{ url_for('dashboard.index') }}" class="back-link">
+            <i class="bi bi-arrow-left"></i> Назад
+        </a>
+    </header>
+
+    <!-- ===== MAIN ===== -->
+    <main>
+        <section class="hero">
+            <h1 id="roleTitle">Инструкции для Менеджера</h1>
+            <p id="roleSubtitle">Пошаговые видео-руководства по работе с задачами, экспортом данных и заявками в TutorDesk.</p>
+        </section>
+
+        <!-- СЕКЦИЯ: МЕНЕДЖЕР -->
+        <div id="sectionManager" class="video-grid">
+            <!-- Карточка 1 -->
+            <div class="video-card">
+                <div class="video-wrapper" onclick="playVideo('Как выставить задачу', '/static/video/Manager Task.mp4')">
+                    <video preload="metadata" muted playsinline>
+                        <source src="/static/video/Manager Task.mp4#t=0.1" type="video/mp4">
+                    </video>
+                    <div class="play-btn">
+                        <div class="circle"><i class="bi bi-play-fill"></i></div>
+                    </div>
+                    <span class="badge"><i class="bi bi-play-circle"></i> Видео-инструкция</span>
+                </div>
+                <div class="content">
+                    <h2>Как выставить задачу</h2>
+                    <p>Пошаговый разбор постановки задач сотрудникам и репетиторам, назначения дедлайнов и контроля их выполнения.</p>
+                    <button class="btn" onclick="playVideo('Как выставить задачу', '/static/video/Manager Task.mp4')">
+                        <i class="bi bi-play-circle"></i> Смотреть видео
+                    </button>
+                </div>
+            </div>
+
+            <!-- Карточка 2 -->
+            <div class="video-card">
+                <div class="video-wrapper" onclick="playVideo('Как экспортировать данные', '/static/video/Manager Export.mp4')">
+                    <video preload="metadata" muted playsinline>
+                        <source src="/static/video/Manager Export.mp4#t=0.1" type="video/mp4">
+                    </video>
+                    <div class="play-btn">
+                        <div class="circle"><i class="bi bi-play-fill"></i></div>
+                    </div>
+                    <span class="badge"><i class="bi bi-play-circle"></i> Видео-инструкция</span>
+                </div>
+                <div class="content">
+                    <h2>Как экспортировать данные</h2>
+                    <p>Выгрузка отчетов по доходам, базе учеников и финансовой аналитике в один клик.</p>
+                    <button class="btn" onclick="playVideo('Как экспортировать данные', '/static/video/Manager Export.mp4')">
+                        <i class="bi bi-play-circle"></i> Смотреть видео
+                    </button>
+                </div>
+            </div>
+
+            <!-- Карточка 3 -->
+            <div class="video-card">
+                <div class="video-wrapper" onclick="playVideo('Как регистрировать заявки', '/static/video/Manager.mp4')">
+                    <video preload="metadata" muted playsinline>
+                        <source src="/static/video/Manager.mp4#t=0.1" type="video/mp4">
+                    </video>
+                    <div class="play-btn">
+                        <div class="circle"><i class="bi bi-play-fill"></i></div>
+                    </div>
+                    <span class="badge"><i class="bi bi-play-circle"></i> Видео-инструкция</span>
+                </div>
+                <div class="content">
+                    <h2>Как регистрировать заявки</h2>
+                    <p>Инструкция по внесению новых лидов, подбору предметов и закреплению преподавателей.</p>
+                    <button class="btn" onclick="playVideo('Как регистрировать заявки', '/static/video/Manager.mp4')">
+                        <i class="bi bi-play-circle"></i> Смотреть видео
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- СЕКЦИЯ: РЕПЕТИТОР (скрыта) -->
+        <div id="sectionTutor" class="video-grid hidden">
+            <!-- Карточка 1 -->
+            <div class="video-card">
+                <div class="video-wrapper" onclick="playVideo('Информация об ученике', '/static/video/Student.mp4')">
+                    <video preload="metadata" muted playsinline>
+                        <source src="/static/video/Student.mp4#t=0.1" type="video/mp4">
+                    </video>
+                    <div class="play-btn">
+                        <div class="circle"><i class="bi bi-play-fill"></i></div>
+                    </div>
+                    <span class="badge"><i class="bi bi-play-circle"></i> Видео-инструкция</span>
+                </div>
+                <div class="content">
+                    <h2>Информация об ученике</h2>
+                    <p>Где посмотреть контакты ученика, остаток оплаченных занятий, заметки и историю уроков.</p>
+                    <button class="btn" onclick="playVideo('Информация об ученике', '/static/video/Student.mp4')">
+                        <i class="bi bi-play-circle"></i> Смотреть видео
+                    </button>
+                </div>
+            </div>
+
+            <!-- Карточка 2 -->
+            <div class="video-card">
+                <div class="video-wrapper" onclick="playVideo('Как настроить профиль', '/static/video/Settings.mp4')">
+                    <video preload="metadata" muted playsinline>
+                        <source src="/static/video/Settings.mp4#t=0.1" type="video/mp4">
+                    </video>
+                    <div class="play-btn">
+                        <div class="circle"><i class="bi bi-play-fill"></i></div>
+                    </div>
+                    <span class="badge"><i class="bi bi-play-circle"></i> Видео-инструкция</span>
+                </div>
+                <div class="content">
+                    <h2>Как настроить профиль</h2>
+                    <p>Заполнение информации о себе, выбор предметов, часовых ставок и контактных данных.</p>
+                    <button class="btn" onclick="playVideo('Как настроить профиль', '/static/video/Settings.mp4')">
+                        <i class="bi bi-play-circle"></i> Смотреть видео
+                    </button>
+                </div>
+            </div>
+
+            <!-- Карточка 3 -->
+            <div class="video-card">
+                <div class="video-wrapper" onclick="playVideo('Как настроить расписание', '/static/video/Table.mp4')">
+                    <video preload="metadata" muted playsinline>
+                        <source src="/static/video/Table.mp4#t=0.1" type="video/mp4">
+                    </video>
+                    <div class="play-btn">
+                        <div class="circle"><i class="bi bi-play-fill"></i></div>
+                    </div>
+                    <span class="badge"><i class="bi bi-play-circle"></i> Видео-инструкция</span>
+                </div>
+                <div class="content">
+                    <h2>Как настроить расписание</h2>
+                    <p>Формирование сетки занятий, установка доступного времени для записи и управление переносами.</p>
+                    <button class="btn" onclick="playVideo('Как настроить расписание', '/static/video/Table.mp4')">
+                        <i class="bi bi-play-circle"></i> Смотреть видео
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ===== FOOTER ===== -->
+    <footer>
+        <div class="footer-inner">
+            <span class="brand">TutorDesk CRM</span>
+            <span>База знаний и руководства пользователя</span>
+        </div>
+    </footer>
+
+    <!-- ===== ВИДЕО-МОДАЛКА ===== -->
+    <div id="video-modal">
+        <div class="modal-content">
+            <button class="close-btn" onclick="closeModal()">
+                <i class="bi bi-x-lg"></i>
+            </button>
+            <h3 id="modalTitle">Инструкция</h3>
+            <div class="player-wrapper">
+                <video id="modalPlayer" controls>
+                    <source id="modalSource" src="" type="video/mp4">
+                </video>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT -->
+    <!-- ========================================== -->
+    <script>
+        function setRole(role) {
+            const navManager = document.getElementById('navManager');
+            const navTutor = document.getElementById('navTutor');
+            const sectionManager = document.getElementById('sectionManager');
+            const sectionTutor = document.getElementById('sectionTutor');
+            const title = document.getElementById('roleTitle');
+            const subtitle = document.getElementById('roleSubtitle');
+
+            if (role === 'manager') {
+                navManager.classList.add('active');
+                navTutor.classList.remove('active');
+                sectionManager.classList.remove('hidden');
+                sectionTutor.classList.add('hidden');
+                title.textContent = 'Инструкции для Менеджера';
+                subtitle.textContent = 'Пошаговые видео-руководства по работе с задачами, экспортом данных и заявками в TutorDesk.';
+            } else {
+                navTutor.classList.add('active');
+                navManager.classList.remove('active');
+                sectionTutor.classList.remove('hidden');
+                sectionManager.classList.add('hidden');
+                title.textContent = 'Инструкции для Репетитора';
+                subtitle.textContent = 'Видео-инструкции по настройке личного профиля, расписания и работе с карточками учеников.';
+            }
+        }
+
+        function playVideo(title, videoSrc) {
+            const modal = document.getElementById('video-modal');
+            const modalTitle = document.getElementById('modalTitle');
+            const player = document.getElementById('modalPlayer');
+            const source = document.getElementById('modalSource');
+
+            modalTitle.textContent = title;
+            source.src = videoSrc;
+            player.load();
+            player.play();
+
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('video-modal');
+            const player = document.getElementById('modalPlayer');
+
+            player.pause();
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        document.getElementById('video-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        // Применяем тему
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        });
+    </script>
+
+</body>
+</html>

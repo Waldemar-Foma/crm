@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block page_title %}Задачи{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/table.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pkm-menu.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3><i class="bi bi-check2-square"></i> Мои задачи</h3>
+        <span class="badge">{{ tasks|length if tasks else 0 }}</span>
+    </div>
+    
+    {% if tasks %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Задача</th>
+                        <th>От кого</th>
+                        <th>Статус</th>
+                        <th>Срок</th>
+                        <th class="text-right">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in tasks %}
+                    <tr class="task-row" data-pkm="task-row" data-id="{{ task.id }}" data-href="/tasks/{{ task.id }}">
+                        <td>
+                            <strong>{{ task.title }}</strong>
+                            {% if task.description %}
+                            <div class="text-muted" style="font-size:12px;margin-top:2px;">
+                                {{ task.description|truncate(60) }}
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td>{{ task.from_user.full_name if task.from_user else 'Система' }}</td>
+                        <td>
+                            <span class="status-badge 
+                                {% if task.status == 'DONE' or task.status == 'ACCEPTED' %}success
+                                {% elif task.status == 'OVERDUE' %}danger
+                                {% elif task.status == 'VIEWED' or task.status == 'SUBMITTED' %}warning
+                                {% else %}info{% endif %}">
+                                {% if task.status == 'ISSUED' %}Выдана
+                                {% elif task.status == 'VIEWED' %}Просмотрена
+                                {% elif task.status == 'ACCEPTED' %}Принята
+                                {% elif task.status == 'SUBMITTED' %}Сдана
+                                {% elif task.status == 'REVISE' %}На доработку
+                                {% elif task.status == 'DONE' %}Выполнена
+                                {% elif task.status == 'OVERDUE' %}Просрочена
+                                {% else %}{{ task.status|replace('_', ' ')|title }}{% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            {% if task.due_date %}
+                                {{ task.due_date|format_date }}
+                                {% if task.due_date < now %}
+                                    <span class="text-danger">⚠️</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-right">
+                            <a href="{{ url_for('tasks.view_task', task_id=task.id) }}" class="btn btn-sm btn-primary">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="icon"><i class="bi bi-check2-square"></i></div>
+            <h4>Нет задач</h4>
+            <p>У вас пока нет активных задач</p>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Создание задачи (только для руководителей и менеджеров) -->
+{% if current_user.role in ['DIRECTOR', 'MANAGER'] %}
+<div class="card mt-16">
+    <div class="card-header">
+        <h3><i class="bi bi-plus-circle"></i> Создать задачу</h3>
+    </div>
+    <form method="POST" action="{{ url_for('tasks.create_task') }}">
+        {{ csrf_input()|safe }}
+        <div class="grid grid-2">
+            <div class="form-group">
+                <label for="title">Название <span class="required">*</span></label>
+                <input type="text" id="title" name="title" class="form-control" required placeholder="Введите название задачи">
+            </div>
+            <div class="form-group">
+                <label for="to_user_id">Назначить <span class="required">*</span></label>
+                <select id="to_user_id" name="to_user_id" class="form-control" required>
+                    <option value="">Выберите сотрудника</option>
+                    {% for user in users %}
+                        {% if user.id != current_user.id and user.is_active %}
+                        <option value="{{ user.id }}">{{ user.full_name }} ({{ user.role }})</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="description">Описание</label>
+            <textarea id="description" name="description" class="form-control" rows="3" placeholder="Опишите задачу подробнее"></textarea>
+        </div>
+        <div class="grid grid-2">
+            <div class="form-group">
+                <label for="due_date">Срок выполнения</label>
+                <input type="date" id="due_date" name="due_date" class="form-control">
+            </div>
+            <div class="form-group" style="display:flex;align-items:flex-end;">
+                <button type="submit" class="btn btn-primary w-full">
+                    <i class="bi bi-plus-lg"></i> Создать задачу
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/pkm-menu.js') }}"></script>
+{% endblock %}

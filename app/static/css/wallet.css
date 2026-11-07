@@ -1,0 +1,511 @@
+/* =========================================================
+   WALLET.CSS — Кошелёк клиента / репетитора / сводка
+   Использует компоненты из design-system.css
+   ========================================================= */
+
+/* ============================================================
+   1. КОНТЕЙНЕР СТРАНИЦЫ
+   ============================================================ */
+   .wallet-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+/* ============================================================
+   2. KPI (используем .wallet-kpi из design-system.css)
+   Точечные доработки поверх
+   ============================================================ */
+
+/* Кнопка внутри KPI-карточки */
+.wallet-kpi__action .btn {
+    width: 100%;
+    justify-content: center;
+}
+
+/* Заблокированная кнопка */
+.wallet-kpi__card--available .btn[disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ============================================================
+   3. СЕКЦИЯ (заголовок + таблица)
+   ============================================================ */
+.wallet-section {
+    background: var(--surface-card);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    box-shadow: var(--shadow-sm);
+}
+
+.wallet-section__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-light);
+    flex-wrap: wrap;
+}
+
+.wallet-section__title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.wallet-section__title i {
+    color: var(--primary);
+    font-size: 16px;
+}
+
+.wallet-section__badge {
+    background: var(--gray-100);
+    color: var(--text-muted);
+    padding: 2px 10px;
+    border-radius: var(--radius-full);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* ============================================================
+   4. ТАБЛИЦА ИСТОРИИ (зарплаты / платежей)
+   ============================================================ */
+.wallet-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+}
+
+.wallet-table th {
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 12px;
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 2px solid var(--border);
+    white-space: nowrap;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.wallet-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-light);
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+.wallet-table tr:hover td {
+    background: var(--surface-hover);
+}
+
+.wallet-table .text-right  { text-align: right; }
+.wallet-table .text-center { text-align: center; }
+.wallet-table .text-mono   { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* ============================================================
+   5. МОДАЛКА ВЫВОДА СРЕДСТВ
+   ============================================================ */
+.withdraw-modal__amount {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--success);
+    text-align: center;
+    margin: 16px 0 8px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+}
+
+.withdraw-modal__label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+}
+
+.withdraw-modal__hint {
+    font-size: 13px;
+    color: var(--text-muted);
+    text-align: center;
+    line-height: 1.5;
+    margin: 12px 0 20px;
+    padding: 10px 14px;
+    background: var(--gray-50);
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--primary-light);
+}
+
+.withdraw-modal__hint i {
+    color: var(--primary);
+    margin-right: 4px;
+}
+
+.withdraw-modal__card {
+    background: var(--success-bg);
+    border-radius: var(--radius);
+    padding: 20px 16px;
+    text-align: center;
+    margin-bottom: 16px;
+}
+
+.withdraw-modal__card i {
+    font-size: 28px;
+    color: var(--success);
+    display: block;
+    margin-bottom: 8px;
+}
+
+/* ============================================================
+   6. МОДАЛКА ПОПОЛНЕНИЯ БАЛАНСА
+   ============================================================ */
+.replenish-modal__label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+    display: block;
+}
+
+.replenish-modal__input-wrap {
+    position: relative;
+    margin-bottom: 16px;
+}
+
+.replenish-modal__input {
+    width: 100%;
+    padding: 14px 50px 14px 16px;
+    font-size: 20px;
+    font-weight: 700;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    transition: var(--transition);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.replenish-modal__input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(108, 92, 231, 0.10);
+}
+
+.replenish-modal__input-wrap::after {
+    content: '₽';
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+/* Quick amount buttons */
+.replenish-modal__quick {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+.replenish-modal__quick-btn {
+    padding: 8px 4px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: var(--transition);
+    font-family: var(--font-family);
+    font-variant-numeric: tabular-nums;
+}
+
+.replenish-modal__quick-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: var(--primary-bg);
+}
+
+.replenish-modal__quick-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
+
+/* ----- Чекбоксы оферты ----- */
+.replenish-modal__checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--gray-50);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    cursor: pointer;
+    margin-bottom: 8px;
+    line-height: 1.4;
+    transition: var(--transition);
+    border: 1px solid transparent;
+}
+
+.replenish-modal__checkbox:hover {
+    background: var(--surface);
+    border-color: var(--border-light);
+}
+
+.replenish-modal__checkbox input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    accent-color: var(--primary);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.replenish-modal__checkbox a {
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.replenish-modal__checkbox a:hover {
+    text-decoration: underline;
+}
+
+/* Кнопка оплаты — только когда оба чекбокса отмечены */
+.replenish-modal__submit[disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ============================================================
+   7. QR-КОД ОПЛАТЫ (Serep-стиль)
+   ============================================================ */
+.qr-block {
+    text-align: center;
+    padding: 20px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border-light);
+}
+
+.qr-block__code {
+    display: inline-block;
+    padding: 12px;
+    background: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 12px;
+}
+
+.qr-block__code img,
+.qr-block__code svg {
+    width: 200px;
+    height: 200px;
+    display: block;
+}
+
+.qr-block__caption {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 6px;
+}
+
+.qr-block__amount {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    margin: 8px 0;
+}
+
+/* ============================================================
+   8. НЕОПЛАЧЕННЫЕ ЗАНЯТИЯ (client.html)
+   ============================================================ */
+.unpaid-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.unpaid-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--warning-bg);
+    border-left: 3px solid var(--warning);
+    border-radius: var(--radius-sm);
+    font-size: 13.5px;
+    transition: var(--transition);
+}
+
+.unpaid-item:hover {
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+}
+
+.unpaid-item__date {
+    font-weight: 600;
+    color: var(--text-primary);
+    min-width: 100px;
+    font-variant-numeric: tabular-nums;
+}
+
+.unpaid-item__subject {
+    flex: 1;
+    color: var(--text-secondary);
+}
+
+.unpaid-item__price {
+    font-weight: 700;
+    color: var(--warning-dark);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* ============================================================
+   9. СТАТУСЫ ВЫПЛАТ (репетитор)
+   ============================================================ */
+.payout-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: var(--radius-full);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.payout-status--pending   { background: var(--gray-100);    color: var(--text-muted); }
+.payout-status--frozen    { background: var(--warning-bg);  color: var(--warning-dark); }
+.payout-status--available { background: var(--success-bg);  color: var(--success-dark); }
+.payout-status--paid      { background: var(--primary-bg);  color: var(--primary); }
+
+/* ============================================================
+   10. ПУСТОЕ СОСТОЯНИЕ
+   ============================================================ */
+.wallet-empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+}
+
+.wallet-empty i {
+    font-size: 42px;
+    display: block;
+    margin-bottom: 10px;
+    color: var(--text-light);
+}
+
+.wallet-empty p {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin: 0 0 4px;
+}
+
+.wallet-empty small {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* ============================================================
+   11. БАЛАНС-ВИДЖЕТ (для dashboard студента)
+   ============================================================ */
+.balance-widget {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    background: var(--success-bg);
+    color: var(--success-dark);
+    border-radius: var(--radius-full);
+    font-weight: 700;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.balance-widget--warning { background: var(--warning-bg); color: var(--warning-dark); }
+.balance-widget--danger  { background: var(--danger-bg);  color: var(--danger-dark); }
+
+/* ============================================================
+   12. АДАПТИВНОСТЬ
+   ============================================================ */
+@media (max-width: 768px) {
+    .wallet-section {
+        padding: 16px 18px;
+    }
+
+    .wallet-section__title {
+        font-size: 14px;
+    }
+
+    /* Таблицы — карточный вид на мобильных */
+    .wallet-table {
+        font-size: 12.5px;
+    }
+
+    .wallet-table th,
+    .wallet-table td {
+        padding: 8px 8px;
+    }
+
+    /* Quick amounts — 2 колонки */
+    .replenish-modal__quick {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    /* Unpaid item — вертикально */
+    .unpaid-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    .unpaid-item__date {
+        min-width: 0;
+    }
+}
+
+@media (max-width: 480px) {
+    .wallet-kpi__value {
+        font-size: 24px;
+    }
+
+    .withdraw-modal__amount {
+        font-size: 26px;
+    }
+
+    .replenish-modal__input {
+        font-size: 18px;
+        padding: 12px 44px 12px 14px;
+    }
+
+    .qr-block__code img,
+    .qr-block__code svg {
+        width: 160px;
+        height: 160px;
+    }
+}

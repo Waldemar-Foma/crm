@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block page_title %}Ученики{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="bi bi-people-fill"></i> Ученики</h3>
+            <div style="display:flex; gap:8px; align-items:center;">
+                {% if current_user.role == 'MANAGER' %}
+                <a href="{{ url_for('students.create_student') }}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg"></i> Создать ученика
+                </a>
+                {% endif %}
+                <span class="badge">{{ students|length }}</span>
+            </div>
+        </div>
+
+        <!-- Фильтры -->
+        <div class="filters" style="margin-bottom:16px;">
+            <select id="filterStatus" class="form-control" onchange="filterStudents()" style="max-width:200px;">
+                <option value="">Все статусы</option>
+                <option value="NEW">Новые</option>
+                <option value="ACTIVE">Активные</option>
+                <option value="PAUSED">На паузе</option>
+                <option value="ARCHIVED">Архив</option>
+            </select>
+
+            <input type="text" id="studentSearch" class="form-control"
+                   placeholder="Поиск по имени..." style="max-width: 240px;"
+                   oninput="filterStudents()">
+        </div>
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Ученик</th>
+                        <th>Родитель</th>
+                        <th>Предметы</th>
+                        <th>Статус</th>
+                        <th>Источник</th>
+                        <th class="text-right">Спред</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                        {% if student.subjects|length > 0 %}
+                            {% for subject in student.subjects %}
+                            <tr class="student-row"
+                                data-pkm="student"
+                                data-id="{{ student.id }}"
+                                data-name="{{ student.full_name }}"
+                                data-status="{{ student.status }}">
+                                {% if loop.first %}
+                                <td rowspan="{{ student.subjects|length }}"><strong>{{ student.full_name }}</strong></td>
+                                <td rowspan="{{ student.subjects|length }}" class="text-muted">{{ student.parent_name or '—' }}</td>
+                                {% endif %}
+                                <td>
+                                    <span class="dotp" style="background:{{ subject.subject.color_hex }}"></span>
+                                    {{ subject.subject.abbreviation }}
+                                    <span style="font-size:12px; color:var(--text-muted);">· {{ subject.work_type }}</span>
+                                </td>
+                                {% if loop.first %}
+                                <td rowspan="{{ student.subjects|length }}">
+                                    {% if student.status == 'NEW' %}
+                                        <span class="status-badge info">Новый</span>
+                                    {% elif student.status == 'ACTIVE' %}
+                                        <span class="status-badge success">Актив</span>
+                                    {% elif student.status == 'PAUSED' %}
+                                        <span class="status-badge warning">На паузе</span>
+                                    {% elif student.status == 'ARCHIVED' %}
+                                        <span class="status-badge secondary">Архив</span>
+                                    {% else %}
+                                        <span class="status-badge">{{ student.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td rowspan="{{ student.subjects|length }}" class="text-muted">
+                                    {% if student.source == 'LEAD' %}Заявка
+                                    {% elif student.source == 'RECOMMENDATION' %}Рекомендация
+                                    {% elif student.source == 'OLD_BASE' %}Старая база
+                                    {% elif student.source == 'OTHER' %}Другое
+                                    {% else %}{{ student.source }}{% endif %}
+                                </td>
+                                {% endif %}
+                                <td class="text-right">
+                                    {% set cat = 'danger' if subject.spread < 1200 else 'warning' if subject.spread < 1600 else 'info' if subject.spread < 2200 else 'success' %}
+                                    <span class="badge badge--{{ cat }}">{{ subject.spread }} ₽</span>
+                                </td>
+                                {% if loop.first %}
+                                <td rowspan="{{ student.subjects|length }}" class="text-right">
+                                    <a href="{{ url_for('students.view_student', student_id=student.id) }}" class="btn btn-sm btn-secondary">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr class="student-row"
+                                data-pkm="student"
+                                data-id="{{ student.id }}"
+                                data-name="{{ student.full_name }}"
+                                data-status="{{ student.status }}">
+                                <td><strong>{{ student.full_name }}</strong></td>
+                                <td class="text-muted">{{ student.parent_name or '—' }}</td>
+                                <td class="text-muted">— (нет предметов)</td>
+                                <td>
+                                    {% if student.status == 'NEW' %}
+                                        <span class="status-badge info">Новый</span>
+                                    {% elif student.status == 'ACTIVE' %}
+                                        <span class="status-badge success">Актив</span>
+                                    {% elif student.status == 'PAUSED' %}
+                                        <span class="status-badge warning">На паузе</span>
+                                    {% elif student.status == 'ARCHIVED' %}
+                                        <span class="status-badge secondary">Архив</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-muted">
+                                    {% if student.source == 'LEAD' %}Заявка
+                                    {% else %}{{ student.source }}{% endif %}
+                                </td>
+                                <td class="text-right text-muted">—</td>
+                                <td class="text-right">
+                                    <a href="{{ url_for('students.view_student', student_id=student.id) }}" class="btn btn-sm btn-secondary">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted">Нет учеников</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function filterStudents() {
+    const statusFilter = document.getElementById('filterStatus').value;
+    const search = document.getElementById('studentSearch').value.toLowerCase();
+    const rows = document.querySelectorAll('.student-row');
+
+    rows.forEach(row => {
+        let show = true;
+        if (statusFilter && row.dataset.status !== statusFilter) show = false;
+        if (search && !row.dataset.name.toLowerCase().includes(search)) show = false;
+        row.style.display = show ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}

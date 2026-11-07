@@ -1,0 +1,31 @@
+<div class="calhead">
+    <div class="filters" style="margin:0;">
+        <a class="chip {{ 'active' if mode == 'day' else '' }}"
+           href="#" data-cal-mode="day">День</a>
+        <a class="chip {{ 'active' if mode == 'week' else '' }}"
+           href="#" data-cal-mode="week">Неделя</a>
+        <a class="chip {{ 'active' if mode == 'month' else '' }}"
+           href="#" data-cal-mode="month">Месяц</a>
+    </div>
+    <a class="btn btn-sm btn-secondary" href="{{ prev_url }}" data-cal-nav="-1">‹</a>
+    <b id="calLabel">{{ label }}</b>
+    <a class="btn btn-sm btn-secondary" href="{{ next_url }}" data-cal-nav="1">›</a>
+    <a class="btn btn-sm btn-primary" href="{{ today_url }}" data-cal-today>Сегодня</a>
+
+    <span class="spacer"></span>
+
+    {% if current_user.role in ['TUTOR', 'MANAGER', 'DIRECTOR'] %}
+    <button class="btn btn-sm btn-primary" data-cal-add>
+        <i class="bi bi-plus-circle"></i> Добавить
+    </button>
+    {% endif %}
+
+    {% if current_user.role == 'DIRECTOR' %}
+    <select class="f" id="tutorFilter" style="min-width:160px;">
+        <option value="">Все репетиторы</option>
+        {% for t in tutors %}
+        <option value="{{ t.id }}" {{ 'selected' if tutor_id == t.id else '' }}>{{ t.full_name }}</option>
+        {% endfor %}
+    </select>
+    {% endif %}
+</div>

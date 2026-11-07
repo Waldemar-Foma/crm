@@ -1,0 +1,49 @@
+from flask import Blueprint, render_template, redirect, url_for, flash
+from flask_login import login_required, current_user
+from app.services.analytics_service import AnalyticsService
+from app.models import Role, Student
+
+dashboard_bp = Blueprint('dashboard', __name__)
+
+@dashboard_bp.route('/')
+@login_required
+def index():
+    service = AnalyticsService()
+    
+    role = current_user.role
+    
+    if role == Role.DIRECTOR.value:
+        data = service.get_director_dashboard()
+        template = 'dashboard/director.html'
+    elif role == Role.MANAGER.value:
+        data = service.get_manager_dashboard(current_user.id)
+        template = 'dashboard/manager.html'
+    elif role == Role.TUTOR.value:
+        data = service.get_tutor_dashboard(current_user.id)
+        template = 'dashboard/tutor.html'
+    elif role == Role.STUDENT.value:
+        student = Student.query.filter_by(email=current_user.email).first()
+        if student:
+            data = service.get_student_dashboard(student.id)
+        else:
+            data = {}
+        template = 'dashboard/student.html'
+    elif role == Role.PARENT.value:
+        if current_user.student_id:
+            data = service.get_student_dashboard(current_user.student_id)
+        else:
+            data = {}
+        template = 'dashboard/parent.html'
+    elif role == Role.HR.value:
+        data = service.get_hr_dashboard(current_user.id)
+        template = 'dashboard/hr.html'
+    elif role == Role.GUEST.value:
+        data = service.get_guest_dashboard(current_user.id)
+        template = 'guest/dashboard.html'
+    else:
+        data = service.get_director_dashboard()
+        template = 'dashboard/director.html'
+    
+    return render_template(template, 
+                         current_user=current_user,
+                         data=data)

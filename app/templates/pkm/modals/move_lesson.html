@@ -1,0 +1,21 @@
+<div class="pkm-modal-form">
+    <form id="pkmForm" data-action="move_lesson" data-id="{{ lesson.id }}">
+        <div class="form-group">
+            <label>Ученик</label>
+            <div class="form-control-static">{{ lesson.student.full_name }}</div>
+        </div>
+        <div class="form-group">
+            <label>Текущее время</label>
+            <div class="form-control-static">{{ lesson.scheduled_at.strftime('%d.%m.%Y %H:%M') if lesson.scheduled_at else '' }}</div>
+        </div>
+        <div class="form-group">
+            <label for="move_new_time">Новое время <span class="required">*</span></label>
+            <input type="datetime-local" id="move_new_time" class="form-control" required>
+        </div>
+        <div class="form-group">
+            <label for="move_reason">Причина переноса <span class="required">*</span></label>
+            <textarea id="move_reason" class="form-control" rows="3" placeholder="Опишите причину переноса (минимум 10 символов)" required></textarea>
+            <div class="form-help">Минимум 10 символов</div>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,168 @@
+/* ============================================
+   ПЕРЕМЕННЫЕ И ТЕМЫ - variables.css
+   ============================================ */
+
+/* ----- СВЕТЛАЯ ТЕМА (по умолчанию) ----- */
+:root {
+    /* Основные цвета */
+    --primary: #6C5CE7;
+    --primary-dark: #5A4BD1;
+    --primary-light: #A29BFE;
+    --primary-bg: #F0EEFF;
+    --primary-hover: #7C6FF0;
+    
+    --success: #00B894;
+    --success-bg: #E6F9F4;
+    --success-dark: #00A381;
+    
+    --danger: #FF6B6B;
+    --danger-bg: #FFEEEE;
+    --danger-dark: #E55A5A;
+    
+    --warning: #FDCB6E;
+    --warning-bg: #FFF9E6;
+    --warning-dark: #F5B342;
+    
+    --info: #74B9FF;
+    --info-bg: #EEF6FF;
+    --info-dark: #4A9EE6;
+    
+    /* Серые */
+    --gray-50: #F8F9FA;
+    --gray-100: #F0F1F3;
+    --gray-200: #E4E5E8;
+    --gray-300: #CDCFD4;
+    --gray-400: #A0A3AB;
+    --gray-500: #7A7D85;
+    --gray-600: #555861;
+    --gray-700: #3A3C44;
+    --gray-800: #24262B;
+    --gray-900: #131418;
+    
+    /* Поверхности (Liquid Glass) */
+    --surface: rgba(255, 255, 255, 0.85);
+    --surface-2: rgba(248, 249, 252, 0.9);
+    --surface-3: rgba(240, 242, 245, 0.8);
+    --surface-hover: rgba(245, 246, 250, 0.9);
+    --surface-card: rgba(255, 255, 255, 0.92);
+    --surface-glass: rgba(255, 255, 255, 0.6);
+    --surface-glass-dark: rgba(255, 255, 255, 0.3);
+    
+    /* Текст */
+    --text-primary: #1A1A2E;
+    --text-secondary: #3A3C44;
+    --text-muted: #7A7D85;
+    --text-light: #A0A3AB;
+    --text-inverse: #FFFFFF;
+    
+    /* Границы */
+    --border-light: rgba(238, 240, 242, 0.8);
+    --border: rgba(228, 229, 232, 0.6);
+    --border-dark: rgba(205, 207, 212, 0.8);
+    
+    /* Тени */
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.02);
+    --shadow: 0 4px 24px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.02);
+    --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.02);
+    --shadow-xl: 0 12px 60px rgba(0, 0, 0, 0.10), 0 0 0 1px rgba(0, 0, 0, 0.02);
+    --shadow-glass: 0 8px 32px rgba(108, 92, 231, 0.12), 0 0 0 1px rgba(108, 92, 231, 0.05);
+    
+    /* Фон */
+    --bg-body: #F0F2F5;
+    --bg-sidebar: rgba(255, 255, 255, 0.92);
+    --bg-topbar: rgba(255, 255, 255, 0.92);
+    --bg-glass: rgba(255, 255, 255, 0.5);
+    
+    /* Скругления */
+    --radius-sm: 10px;
+    --radius: 14px;
+    --radius-lg: 20px;
+    --radius-xl: 28px;
+    --radius-full: 9999px;
+    --radius-pill: 20px;
+    
+    /* Анимации */
+    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-slow: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-bounce: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    
+    /* Blur */
+    --blur-sm: blur(8px);
+    --blur: blur(16px);
+    --blur-lg: blur(24px);
+    
+    --font-family: 'Golos Text', -apple-system, BlinkMacSystemFont, sans-serif;
+    
+    /* Отступы */
+    --spacing-xs: 4px;
+    --spacing-sm: 8px;
+    --spacing: 16px;
+    --spacing-md: 24px;
+    --spacing-lg: 32px;
+    --spacing-xl: 48px;
+}
+
+/* ----- ТЁМНАЯ ТЕМА ----- */
+[data-theme="dark"] {
+    --primary: #8B7FE8;
+    --primary-dark: #7C6FF0;
+    --primary-light: #A29BFE;
+    --primary-bg: #2D2640;
+    --primary-hover: #9C90F0;
+    
+    --success: #00D2A0;
+    --success-bg: #1A3D32;
+    --success-dark: #00B894;
+    
+    --danger: #FF7A7A;
+    --danger-bg: #3D1A1A;
+    --danger-dark: #FF6B6B;
+    
+    --warning: #FDCB6E;
+    --warning-bg: #3D321A;
+    --warning-dark: #F5B342;
+    
+    --info: #74B9FF;
+    --info-bg: #1A2D3D;
+    --info-dark: #4A9EE6;
+    
+    --gray-50: #1A1A24;
+    --gray-100: #24262B;
+    --gray-200: #2D2F35;
+    --gray-300: #3A3C44;
+    --gray-400: #555861;
+    --gray-500: #7A7D85;
+    --gray-600: #A0A3AB;
+    --gray-700: #CDCFD4;
+    --gray-800: #E4E5E8;
+    --gray-900: #F0F1F3;
+    
+    --surface: rgba(30, 30, 42, 0.92);
+    --surface-2: rgba(36, 38, 43, 0.9);
+    --surface-3: rgba(45, 47, 53, 0.85);
+    --surface-hover: rgba(45, 47, 53, 0.95);
+    --surface-card: rgba(30, 30, 42, 0.95);
+    --surface-glass: rgba(30, 30, 42, 0.5);
+    --surface-glass-dark: rgba(0, 0, 0, 0.3);
+    
+    --text-primary: #F0F1F3;
+    --text-secondary: #CDCFD4;
+    --text-muted: #7A7D85;
+    --text-light: #555861;
+    --text-inverse: #1A1A2E;
+    
+    --border-light: rgba(45, 47, 53, 0.8);
+    --border: rgba(58, 60, 68, 0.6);
+    --border-dark: rgba(85, 88, 97, 0.8);
+    
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(0, 0, 0, 0.3);
+    --shadow: 0 4px 24px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.3);
+    --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.3);
+    --shadow-xl: 0 12px 60px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.3);
+    --shadow-glass: 0 8px 32px rgba(108, 92, 231, 0.15), 0 0 0 1px rgba(108, 92, 231, 0.05);
+    
+    --bg-body: #13141A;
+    --bg-sidebar: rgba(26, 26, 36, 0.95);
+    --bg-topbar: rgba(26, 26, 36, 0.95);
+    --bg-glass: rgba(26, 26, 36, 0.5);
+}

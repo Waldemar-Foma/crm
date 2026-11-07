@@ -1,0 +1,36 @@
+<!-- app/templates/guest/lesson.html -->
+{% extends "base.html" %}
+
+{% block page_title %}Пробное занятие{% endblock %}
+
+{% block content %}
+<div style="max-width:800px; margin:40px auto;">
+    <div class="card" style="padding:32px; text-align:center;">
+        <h1 style="font-size:24px; font-weight:800; margin-bottom:8px;">
+            <i class="bi bi-camera-video-fill" style="color:var(--primary);"></i>
+            Пробное занятие
+        </h1>
+        <p style="color:var(--text-muted); margin-bottom:24px;">
+            {{ lesson.scheduled_at.strftime('%d.%m.%Y в %H:%M') }}
+        </p>
+
+        {% if lesson.meeting_link %}
+        <a href="{{ lesson.meeting_link }}" target="_blank" class="btn btn-primary"
+           style="padding:14px 48px; font-size:18px; border-radius:12px;">
+            <i class="bi bi-box-arrow-up-right"></i> Открыть видеосвязь
+        </a>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-hourglass-split"></i>
+            <p>Ссылка на видеосвязь появится перед началом</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <div style="text-align:center; margin-top:24px;">
+        <a href="{{ url_for('guest.dashboard') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Назад
+        </a>
+    </div>
+</div>
+{% endblock %}

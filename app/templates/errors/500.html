@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#6C5CE7">
+    <title>TutorDesk · 500 — Ошибка сервера</title>
+
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/variables.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Golos Text', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f0f4f8;
+            padding: 24px;
+        }
+        .error-card {
+            text-align: center;
+            background: #ffffff;
+            padding: 48px 40px;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.08);
+            max-width: 480px;
+            width: 100%;
+            border: 1px solid #e8edf2;
+        }
+        .error-icon {
+            font-size: 72px;
+            color: #E5484D;
+            line-height: 1;
+            margin-bottom: 16px;
+        }
+        .error-code {
+            font-size: 64px;
+            font-weight: 900;
+            color: #1a1a2e;
+            line-height: 1;
+            letter-spacing: -3px;
+            margin-bottom: 4px;
+        }
+        .error-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-bottom: 8px;
+        }
+        .error-desc {
+            color: #8a8a9a;
+            font-size: 15px;
+            line-height: 1.6;
+            margin-bottom: 28px;
+        }
+        .error-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn-error {
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .btn-error-primary {
+            background: #6C5CE7;
+            color: #fff;
+        }
+        .btn-error-primary:hover {
+            background: #5A4BD1;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(108, 92, 231, 0.3);
+        }
+        .btn-error-secondary {
+            background: #f8f9fc;
+            color: #3a3c44;
+            border: 1.5px solid #e8edf2;
+        }
+        .btn-error-secondary:hover {
+            border-color: #6C5CE7;
+            color: #6C5CE7;
+        }
+        .error-footer {
+            margin-top: 28px;
+            padding-top: 20px;
+            border-top: 1px solid #e8edf2;
+            font-size: 12px;
+            color: #b0b8c4;
+        }
+    </style>
+</head>
+<body>
+    <div class="error-card">
+        <div class="error-icon">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+        </div>
+        <div class="error-code">500</div>
+        <div class="error-title">Внутренняя ошибка сервера</div>
+        <div class="error-desc">
+            Что-то пошло не так. Попробуйте обновить страницу или вернуться позже.
+        </div>
+        <div class="error-actions">
+            <button onclick="location.reload()" class="btn-error btn-error-secondary">
+                <i class="bi bi-arrow-repeat"></i> Обновить
+            </button>
+            <a href="{{ url_for('auth.login') }}" class="btn-error btn-error-primary">
+                <i class="bi bi-box-arrow-in-right"></i> Ко входу
+            </a>
+        </div>
+        <div class="error-footer">
+            TutorDesk v3.2 · © 2026
+        </div>
+    </div>
+</body>
+</html>

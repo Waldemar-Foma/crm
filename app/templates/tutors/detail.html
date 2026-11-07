@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+
+{% block page_title %}Репетитор: {{ tutor.full_name }}{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+
+    <!-- ═══ КАРТОЧКА РЕПЕТИТОРА ═══ -->
+    <div class="card">
+        <div class="card-header">
+            <h3>
+                <i class="bi bi-person-badge"></i>
+                {{ tutor.full_name }}
+            </h3>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <span class="status-badge {{ 'success' if tutor.is_active else 'secondary' }}">
+                    {{ 'Активен' if tutor.is_active else 'Неактивен' }}
+                </span>
+                <a href="{{ url_for('tutors.list_tutors') }}" class="btn btn-sm btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Назад
+                </a>
+            </div>
+        </div>
+
+        <!-- Информация -->
+        <div class="grid-2" style="margin-bottom: 20px;">
+            <div>
+                <div class="stat-row">
+                    <span class="label">Email</span>
+                    <span class="value">{{ tutor.email }}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="label">Телефон</span>
+                    <span class="value">{{ tutor.phone or '—' }}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="label">Telegram</span>
+                    <span class="value">{{ tutor.telegram or '—' }}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="label">Предметы</span>
+                    <span class="value">
+                        {% set subj_list = tutor.tutor_subjects|selectattr('is_active')|list %}
+                        {% if subj_list %}
+                            {% for ts in subj_list %}
+                                <span class="badge badge--primary" style="font-size:11px; margin-right:4px;">
+                                    {% if ts.is_primary %}
+                                        <i class="bi bi-star-fill" style="font-size:9px;"></i>
+                                    {% endif %}
+                                    {{ ts.subject.full_name if ts.subject else '—' }}
+                                </span>
+                            {% endfor %}
+                        {% else %}
+                            {{ tutor.subject or '—' }}
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+            <div>
+                <div class="stat-row">
+                    <span class="label">Менеджер</span>
+                    <span class="value">{{ tutor.manager.full_name if tutor.manager else '—' }}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="label">Дата регистрации</span>
+                    <span class="value">{{ tutor.created_at|date_short if tutor.created_at else '—' }}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="label">Часовой пояс</span>
+                    <span class="value">{{ tutor.timezone or 'Europe/Moscow' }}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="label">Часов за месяц</span>
+                    <span class="value">{{ tutor.hours|default(0)|hours }}</span>
+                </div>
+                {# ⚠️ Ставка видна только директору и менеджеру #}
+                {% if current_user.role in ['DIRECTOR', 'MANAGER'] %}
+                <div class="stat-row">
+                    <span class="label">Базовая ставка</span>
+                    <span class="value">{{ tutor.hourly_rate|money if tutor.hourly_rate else '—' }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- ═══ КНОПКИ ═══ -->
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+
+            {# DIRECTOR / MANAGER — полный набор #}
+            {% if current_user.role in ['DIRECTOR', 'MANAGER'] %}
+                <a href="{{ url_for('tutors.tutor_rates', tutor_id=tutor.id) }}" class="btn btn-primary">
+                    <i class="bi bi-cash-coin"></i> Карта ставок
+                </a>
+                <button class="btn btn-secondary" onclick="showEditModal()">
+                    <i class="bi bi-pencil"></i> Редактировать
+                </button>
+
+            {# HR — своя форма редактирования, без ставок #}
+            {% elif current_user.role == 'HR' %}
+                <a href="{{ url_for('hr.edit_tutor', tutor_id=tutor.id) }}" class="btn btn-primary">
+                    <i class="bi bi-pencil"></i> Редактировать (HR)
+                </a>
+            {% endif %}
+
+        </div>
+    </div>
+
+    <!-- ═══ УЧЕНИКИ РЕПЕТИТОРА ═══ -->
+    <div class="card">
+        <div class="card-header">
+            <h3>
+                <i class="bi bi-people"></i>
+                Ученики репетитора
+            </h3>
+            <span class="badge">{{ students|length }}</span>
+        </div>
+
+        {% if students %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Ученик</th>
+                        <th>Предмет</th>
+                        <th>Вид работы</th>
+                        <th>Цена клиента</th>
+                        {# Ставку и спред видят только директор/менеджер #}
+                        {% if current_user.role in ['DIRECTOR', 'MANAGER'] %}
+                        <th>Ставка</th>
+                        <th>Спред</th>
+                        {% endif %}
+                        <th>Статус</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ss in students %}
+                    <tr data-pkm="table-row"
+                        data-metric="student_subject"
+                        data-id="{{ ss.id }}"
+                        data-student-id="{{ ss.student_id }}">
+                        <td>
+                            <a href="{{ url_for('students.view_student', student_id=ss.student_id) }}" class="btn-link">
+                                <strong>{{ ss.student.full_name }}</strong>
+                            </a>
+                        </td>
+                        <td>
+                            <span class="dotp" style="background:{{ ss.subject.color_hex if ss.subject else '#6C5CE7' }};"></span>
+                            {{ ss.subject.full_name if ss.subject else '—' }}
+                        </td>
+                        <td>{{ ss.work_type }}</td>
+                        <td>{{ ss.client_price|money }}</td>
+                        {% if current_user.role in ['DIRECTOR', 'MANAGER'] %}
+                        <td>{{ ss.tutor_rate_snapshot|money }}</td>
+                        <td>
+                            {% set cat = 'danger' if ss.spread < 1200 else 'warning' if ss.spread < 1600 else 'info' if ss.spread < 2200 else 'success' %}
+                            <span class="badge badge--{{ cat }}">{{ ss.spread }} ₽</span>
+                        </td>
+                        {% endif %}
+                        <td>
+                            {% if ss.is_active %}
+                                <span class="status-badge success">Активен</span>
+                            {% else %}
+                                <span class="status-badge secondary">Неактивен</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('students.view_student', student_id=ss.student_id) }}"
+                               class="btn btn-sm btn-secondary">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-people"></i>
+            <p>У репетитора пока нет учеников</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- ═══ МОДАЛКА РЕДАКТИРОВАНИЯ (только для DIRECTOR / MANAGER) ═══ -->
+{% if current_user.role in ['DIRECTOR', 'MANAGER'] %}
+<div id="editModal" class="modal-overlay" style="display:none;">
+    <div class="modal" style="max-width: 500px;">
+        <div class="modal-header">
+            <h3><i class="bi bi-pencil"></i> Редактировать репетитора</h3>
+            <button onclick="closeEditModal()" class="modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+            <form id="editForm" onsubmit="saveTutor(event)">
+                <div class="form-group">
+                    <label for="edit_full_name">ФИО</label>
+                    <input type="text" id="edit_full_name" class="form-control"
+                           value="{{ tutor.full_name }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="edit_display_name">Отображаемое имя</label>
+                    <input type="text" id="edit_display_name" class="form-control"
+                           value="{{ tutor.display_name or tutor.full_name }}">
+                </div>
+
+                <div class="form-group">
+                    <label for="edit_phone">Телефон</label>
+                    <input type="text" id="edit_phone" class="form-control"
+                           value="{{ tutor.phone or '' }}">
+                </div>
+
+                {# Ставку редактирует только директор #}
+                {% if current_user.role == 'DIRECTOR' %}
+                <div class="form-group">
+                    <label for="edit_hourly_rate">Базовая ставка (₽/час)</label>
+                    <input type="number" id="edit_hourly_rate" class="form-control"
+                           value="{{ tutor.hourly_rate or 0 }}" step="100" min="0">
+                </div>
+                {% endif %}
+
+                <div class="form-group">
+                    <label for="edit_timezone">Часовой пояс</label>
+                    <select id="edit_timezone" class="form-control">
+                        <option value="Europe/Moscow" {{ 'selected' if tutor.timezone == 'Europe/Moscow' }}>Москва (МСК)</option>
+                        <option value="Europe/Kaliningrad" {{ 'selected' if tutor.timezone == 'Europe/Kaliningrad' }}>Калининград (МСК-1)</option>
+                        <option value="Europe/Samara" {{ 'selected' if tutor.timezone == 'Europe/Samara' }}>Самара (МСК+1)</option>
+                        <option value="Asia/Yekaterinburg" {{ 'selected' if tutor.timezone == 'Asia/Yekaterinburg' }}>Екатеринбург (МСК+2)</option>
+                        <option value="Asia/Omsk" {{ 'selected' if tutor.timezone == 'Asia/Omsk' }}>Омск (МСК+3)</option>
+                        <option value="Asia/Novosibirsk" {{ 'selected' if tutor.timezone == 'Asia/Novosibirsk' }}>Новосибирск (МСК+4)</option>
+                        <option value="Asia/Irkutsk" {{ 'selected' if tutor.timezone == 'Asia/Irkutsk' }}>Иркутск (МСК+5)</option>
+                        <option value="Asia/Yakutsk" {{ 'selected' if tutor.timezone == 'Asia/Yakutsk' }}>Якутск (МСК+6)</option>
+                        <option value="Asia/Vladivostok" {{ 'selected' if tutor.timezone == 'Asia/Vladivostok' }}>Владивосток (МСК+7)</option>
+                        <option value="Asia/Magadan" {{ 'selected' if tutor.timezone == 'Asia/Magadan' }}>Магадан (МСК+8)</option>
+                        <option value="Asia/Kamchatka" {{ 'selected' if tutor.timezone == 'Asia/Kamchatka' }}>Камчатка (МСК+9)</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" onclick="closeEditModal()" class="btn btn-secondary">
+                <i class="bi bi-x-circle"></i> Отмена
+            </button>
+            <button type="submit" form="editForm" class="btn btn-primary">
+                <i class="bi bi-check-circle"></i> Сохранить
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+function showEditModal() {
+    document.getElementById('editModal').style.display = 'flex';
+}
+
+function closeEditModal() {
+    document.getElementById('editModal').style.display = 'none';
+}
+
+function saveTutor(event) {
+    event.preventDefault();
+
+    const data = {
+        full_name: document.getElementById('edit_full_name').value,
+        display_name: document.getElementById('edit_display_name').value,
+        phone: document.getElementById('edit_phone').value,
+        timezone: document.getElementById('edit_timezone').value
+    };
+
+    const rateInput = document.getElementById('edit_hourly_rate');
+    if (rateInput) {
+        data.hourly_rate = parseInt(rateInput.value) || 0;
+    }
+
+    fetch(`/api/tutors/{{ tutor.id }}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            location.reload();
+        } else {
+            alert('Ошибка: ' + (result.error || 'Неизвестная ошибка'));
+        }
+    })
+    .catch(error => {
+        console.error('Ошибка:', error);
+        alert('Произошла ошибка при сохранении');
+    });
+}
+
+// Закрытие по клику на фон / Escape
+document.addEventListener('click', function(e) {
+    if (e.target.id === 'editModal') closeEditModal();
+});
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeEditModal();
+});
+</script>
+{% endif %}
+
+{% endblock %}

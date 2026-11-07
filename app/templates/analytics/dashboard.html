@@ -1,0 +1,438 @@
+{% extends "base.html" %}
+
+{% block title %}Аналитика руководителя{% endblock %}
+
+{% block page_title %}
+    <i class="bi bi-graph-up-arrow"></i> Аналитика руководителя
+{% endblock %}
+{% block content %}
+<div class="tabs-container">
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="overview">
+            <i class="bi bi-speedometer2"></i> Обзор
+        </button>
+        <button class="tab-btn" data-tab="tutors">
+            <i class="bi bi-person-badge-fill"></i> Репетиторы
+        </button>
+        <button class="tab-btn" data-tab="funnel">
+            <i class="bi bi-funnel-fill"></i> Воронка
+        </button>
+        <button class="tab-btn" data-tab="leaderboard">
+            <i class="bi bi-trophy-fill"></i> Рейтинг
+        </button>
+        <button class="tab-btn" data-tab="audit">
+            <i class="bi bi-shield-exclamation"></i> Аудит
+        </button>
+    </div>
+</div>
+<div class="tab-content active" id="tab-overview">
+    <div class="analytics-grid">
+        <div class="analytics-card" data-pkm="analytics-card" data-metric="spread" data-value="{{ data.avg_spread|default(0) }}" data-formula="Спред = Цена клиента (₽/час) − Выплата репетитору (₽/час)">
+            <div class="icon purple"><i class="bi bi-currency-exchange"></i></div>
+            <div class="label">
+                <i class="bi bi-info-circle" style="cursor:help;" title="Спред = Цена клиента (₽/час) − Выплата репетитору (₽/час)"></i>
+                Средний спред
+            </div>
+            <div class="value">{{ "{:,.0f}".format(data.avg_spread|default(0)) }} ₽</div>
+            <div class="sub">Разница между ценой клиента и выплатой</div>
+        </div>
+
+        <div class="analytics-card" data-pkm="analytics-card" data-metric="romi" data-value="{{ (data.romi|default({'response': 0})|attr('response')|default(0))|round(0) }}%" data-formula="ROMI = (Доход от маркетинга / Затраты на маркетинг) × 100%">
+            <div class="icon green"><i class="bi bi-graph-up"></i></div>
+            <div class="label">ROMI</div>
+            <div class="value">
+                {% set romi = data.romi|default({'response': 0})|attr('response')|default(0) %}
+                {{ romi|round(0) }}%
+            </div>
+            <div class="sub">
+                {% if romi >= 250 %}
+                    <span class="badge badge-success"><i class="bi bi-check-circle-fill"></i> Цель достигнута</span>
+                {% elif romi >= 150 %}
+                    <span class="badge badge-warning"><i class="bi bi-exclamation-triangle-fill"></i> Ниже цели</span>
+                {% else %}
+                    <span class="badge badge-danger"><i class="bi bi-x-circle-fill"></i> Критически низкий</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="analytics-card" data-pkm="analytics-card" data-metric="ltv_cac" data-value="{% set cac = data.cac|default({'response': 0})|attr('response')|default(0) %}{% set ltv = data.ltv|default(0) %}{% if cac > 0 %}{{ (ltv / cac)|round(1) }}{% else %}—{% endif %}" data-formula="LTV/CAC = Пожизненная ценность клиента / Стоимость привлечения клиента">
+            <div class="icon blue"><i class="bi bi-coin"></i></div>
+            <div class="label">LTV / CAC</div>
+            <div class="value">
+                {% set cac = data.cac|default({'response': 0})|attr('response')|default(0) %}
+                {% set ltv = data.ltv|default(0) %}
+                {% if cac > 0 %}
+                    {{ (ltv / cac)|round(1) }}
+                {% else %}
+                    —
+                {% endif %}
+            </div>
+            <div class="sub">
+                LTV {{ "{:,.0f}".format(ltv) }} ₽
+                {% if cac > 0 %}
+                    · CAC {{ "{:,.0f}".format(cac) }} ₽
+                {% else %}
+                    · CAC нет данных
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="analytics-card" data-pkm="analytics-card" data-metric="retention" data-value="{{ data.retention|default(0)|round(1) }}%" data-formula="Удержание = (Активные ученики / Всего учеников) × 100%">
+            <div class="icon yellow"><i class="bi bi-people"></i></div>
+            <div class="label">Удержание</div>
+            <div class="value">{{ data.retention|default(0)|round(1) }}%</div>
+            <div class="sub">
+                {% set retention = data.retention|default(0) %}
+                {% if retention >= 80 %}
+                    <span class="badge badge-success"><i class="bi bi-check-circle-fill"></i> Отлично</span>
+                {% elif retention >= 60 %}
+                    <span class="badge badge-warning"><i class="bi bi-exclamation-triangle-fill"></i> Средне</span>
+                {% else %}
+                    <span class="badge badge-danger"><i class="bi bi-x-circle-fill"></i> Требует внимания</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Дерево заработка и ключевые метрики -->
+    <div class="grid-2">
+        <div class="card" data-pkm="card" data-metric="profit_tree">
+            <div class="card-header">
+                <h3><i class="bi bi-pie-chart-fill"></i> Дерево заработка</h3>
+                <span class="badge">{{ data.month|default('Текущий месяц') }}</span>
+            </div>
+            <div class="stat-row" data-pkm="stat-row" data-metric="revenue" data-value="{{ data.revenue|default(0) }}" data-formula="Выручка = Сумма всех оплаченных счетов">
+                <span class="label"><i class="bi bi-coin"></i> Выручка</span>
+                <span class="value" style="color:var(--success);">{{ "{:,.0f}".format(data.revenue|default(0)) }} ₽</span>
+            </div>
+            <div class="stat-row" data-pkm="stat-row" data-metric="gross_profit" data-value="{{ data.gross_profit|default(0) }}" data-formula="Валовая прибыль = Выручка − Себестоимость">
+                <span class="label"><i class="bi bi-arrow-up-circle"></i> Валовая прибыль</span>
+                <span class="value">{{ "{:,.0f}".format(data.gross_profit|default(0)) }} ₽</span>
+            </div>
+            <div class="stat-row" data-pkm="stat-row" data-metric="operating_profit" data-value="{{ data.operating_profit|default(0) }}" data-formula="Операционная прибыль = Валовая прибыль − Операционные расходы">
+                <span class="label"><i class="bi bi-arrow-right-circle"></i> Операционная прибыль</span>
+                <span class="value">{{ "{:,.0f}".format(data.operating_profit|default(0)) }} ₽</span>
+            </div>
+            <div class="stat-row" style="border-bottom: 2px solid var(--primary);" data-pkm="stat-row" data-metric="net_profit" data-value="{{ data.net_profit|default(0) }}" data-formula="Чистая прибыль = Операционная прибыль − Налоги">
+                <span class="label" style="font-weight:700;"><i class="bi bi-wallet2"></i> Чистая прибыль</span>
+                <span class="value" style="color:var(--primary);font-size:20px;">{{ "{:,.0f}".format(data.net_profit|default(0)) }} ₽</span>
+            </div>
+            <div class="stat-row" style="border-top: 2px solid var(--border-light); margin-top: 4px; padding-top: 12px;" data-pkm="stat-row" data-metric="tax" data-value="{{ data.tax|default(0) }}" data-formula="Фиксированный налог, установленный в настройках системы">
+                <span class="label"><i class="bi bi-receipt"></i> Налог (фикс.)</span>
+                <span class="value" style="color:#DC2626;">{{ "{:,.0f}".format(data.tax|default(0)) }} ₽</span>
+            </div>
+        </div>
+
+        <div class="card" data-pkm="card" data-metric="key_metrics">
+            <div class="card-header">
+                <h3><i class="bi bi-graph-up-arrow"></i> Ключевые метрики</h3>
+            </div>
+            <div class="stat-row" data-pkm="stat-row" data-metric="total_students" data-value="{{ data.total_students|default(0) }}">
+                <span class="label"><i class="bi bi-people-fill"></i> Всего учеников</span>
+                <span class="value">{{ data.total_students|default(0) }}</span>
+            </div>
+            <div class="stat-row" data-pkm="stat-row" data-metric="active_students" data-value="{{ data.active_students|default(0) }}">
+                <span class="label"><i class="bi bi-person-check-fill"></i> Активные ученики</span>
+                <span class="value">{{ data.active_students|default(0) }}</span>
+            </div>
+            <div class="stat-row" data-pkm="stat-row" data-metric="tutors_count" data-value="{{ data.tutors_count|default(data.total_tutors|default(0)) }}">
+                <span class="label"><i class="bi bi-person-badge-fill"></i> Репетиторов</span>
+                <span class="value">{{ data.tutors_count|default(data.total_tutors|default(0)) }}</span>
+            </div>
+            <div class="stat-row" data-pkm="stat-row" data-metric="managers_count" data-value="{{ data.managers_count|default(0) }}">
+                <span class="label"><i class="bi bi-person-fill"></i> Менеджеров</span>
+                <span class="value">{{ data.managers_count|default(0) }}</span>
+            </div>
+            <div class="stat-row" data-pkm="stat-row" data-metric="total_leads" data-value="{{ data.total_leads|default(0) }}">
+                <span class="label"><i class="bi bi-file-earmark-text-fill"></i> Заявок</span>
+                <span class="value">{{ data.total_leads|default(0) }}</span>
+            </div>
+            <div class="stat-row" style="border-bottom: none;" data-pkm="stat-row" data-metric="net_profit_margin" data-value="{{ data.net_profit_margin|default(0)|round(1) }}%" data-formula="Маржинальность = (Чистая прибыль / Выручка) × 100%">
+                <span class="label"><i class="bi bi-percent"></i> Маржинальность</span>
+                <span class="value" style="color: {% if data.net_profit_margin|default(0) >= 20 %}#059669{% elif data.net_profit_margin|default(0) >= 10 %}#D97706{% else %}#DC2626{% endif %};">
+                    {{ data.net_profit_margin|default(0)|round(1) }}%
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== ВКЛАДКА 2: РЕПЕТИТОРЫ ========== -->
+<div class="tab-content" id="tab-tutors">
+    <div class="card" data-pkm="card" data-metric="tutor_load">
+        <div class="card-header">
+            <h3><i class="bi bi-bar-chart-fill"></i> Загрузка репетиторов</h3>
+            <span class="badge">Норма: 54–60 ч/мес</span>
+        </div>
+        <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px;">
+            <span style="background: #ECFDF5; color: #059669; padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: 500;" data-pkm="badge" data-metric="tutors_free" data-value="{{ data.tutor_load.free|default(0) }}">
+                <i class="bi bi-check-circle-fill"></i> Свободны: {{ data.tutor_load.free|default(0) }}
+            </span>
+            <span style="background: #FEF3C7; color: #D97706; padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: 500;" data-pkm="badge" data-metric="tutors_optimal" data-value="{{ data.tutor_load.optimal|default(0) }}">
+                <i class="bi bi-exclamation-circle-fill"></i> Оптимально: {{ data.tutor_load.optimal|default(0) }}
+            </span>
+            <span style="background: #FEE2E2; color: #DC2626; padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: 500;" data-pkm="badge" data-metric="tutors_overload" data-value="{{ data.tutor_load.overload|default(0) }}">
+                <i class="bi bi-x-circle-fill"></i> Перегружены: {{ data.tutor_load.overload|default(0) }}
+            </span>
+        </div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th><i class="bi bi-person-fill"></i> Репетитор</th>
+                        <th><i class="bi bi-clock-fill"></i> Часов за месяц</th>
+                        <th><i class="bi bi-arrow-repeat"></i> Конверсия</th>
+                        <th><i class="bi bi-speedometer2"></i> Статус</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tutor in data.tutor_load.detail|default([]) %}
+                    <tr data-pkm="table-row" data-metric="tutor" data-id="{{ tutor.id }}" data-name="{{ tutor.name }}">
+                        <td class="name">{{ tutor.name }}</td>
+                        <td>{{ tutor.hours|round(1) }}</td>
+                        <td>
+                            {{ tutor.conversion|round(1) }}%
+                            <div class="progress-bar">
+                                <div class="fill" style="width: {{ tutor.conversion|round(0) }}%; background: {% if tutor.conversion >= 70 %}#059669{% elif tutor.conversion >= 40 %}#D97706{% else %}#DC2626{% endif %};"></div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if tutor.hours < 54 %}
+                                <span style="color: #059669;"><i class="bi bi-check-circle-fill"></i> Свободен</span>
+                            {% elif tutor.hours <= 60 %}
+                                <span style="color: #D97706;"><i class="bi bi-exclamation-circle-fill"></i> Оптимально</span>
+                            {% else %}
+                                <span style="color: #DC2626;"><i class="bi bi-x-circle-fill"></i> Перегружен</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ========== ВКЛАДКА 3: ВОРОНКА ========== -->
+<div class="tab-content" id="tab-funnel">
+    <div class="card" data-pkm="card" data-metric="funnel">
+        <div class="card-header">
+            <h3><i class="bi bi-funnel-fill"></i> Воронка продаж</h3>
+            <span class="badge">За текущий месяц</span>
+        </div>
+        <div class="funnel-step" data-pkm="funnel-step" data-metric="responses" data-value="{{ data.funnel.responses|default(0) }}">
+            <div class="step-icon" style="background: #EEF2FF; color: #4F46E5;">1</div>
+            <div class="step-info">
+                <div class="step-label"><i class="bi bi-chat-fill"></i> Отклики</div>
+                <div class="step-value">{{ data.funnel.responses|default(0) }}</div>
+            </div>
+            <div class="step-bar">
+                <div class="progress-bar">
+                    <div class="fill" style="width: 100%; background: #4F46E5;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="funnel-step" data-pkm="funnel-step" data-metric="read" data-value="{{ data.funnel.read|default(0) }}">
+            <div class="step-icon" style="background: #E0F7FA; color: #0891B2;">2</div>
+            <div class="step-info">
+                <div class="step-label"><i class="bi bi-eye-fill"></i> Прочитано</div>
+                <div class="step-value">{{ data.funnel.read|default(0) }}</div>
+            </div>
+            <div class="step-bar">
+                <div class="progress-bar">
+                    {% set read_percent = (data.funnel.read|default(0) / data.funnel.responses|default(1) * 100) if data.funnel.responses|default(0) > 0 else 0 %}
+                    <div class="fill" style="width: {{ read_percent|round(0) }}%; background: #0891B2;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="funnel-step" data-pkm="funnel-step" data-metric="answered" data-value="{{ data.funnel.answered|default(0) }}">
+            <div class="step-icon" style="background: #ECFDF5; color: #059669;">3</div>
+            <div class="step-info">
+                <div class="step-label"><i class="bi bi-check-circle-fill"></i> Ответили</div>
+                <div class="step-value">{{ data.funnel.answered|default(0) }}</div>
+            </div>
+            <div class="step-bar">
+                <div class="progress-bar">
+                    {% set answered_percent = (data.funnel.answered|default(0) / data.funnel.responses|default(1) * 100) if data.funnel.responses|default(0) > 0 else 0 %}
+                    <div class="fill" style="width: {{ answered_percent|round(0) }}%; background: #059669;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="funnel-step" data-pkm="funnel-step" data-metric="trial" data-value="{{ data.funnel.trial|default(0) }}">
+            <div class="step-icon" style="background: #FEF3C7; color: #D97706;">4</div>
+            <div class="step-info">
+                <div class="step-label"><i class="bi bi-star-fill"></i> Пробные</div>
+                <div class="step-value">{{ data.funnel.trial|default(0) }}</div>
+            </div>
+            <div class="step-bar">
+                <div class="progress-bar">
+                    {% set trial_percent = (data.funnel.trial|default(0) / data.funnel.responses|default(1) * 100) if data.funnel.responses|default(0) > 0 else 0 %}
+                    <div class="fill" style="width: {{ trial_percent|round(0) }}%; background: #D97706;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="funnel-step" data-pkm="funnel-step" data-metric="regular" data-value="{{ data.funnel.regular|default(0) }}">
+            <div class="step-icon" style="background: #F3E8FF; color: #7C3AED;">5</div>
+            <div class="step-info">
+                <div class="step-label"><i class="bi bi-trophy-fill"></i> Регулярные</div>
+                <div class="step-value">{{ data.funnel.regular|default(0) }}</div>
+            </div>
+            <div class="step-bar">
+                <div class="progress-bar">
+                    {% set regular_percent = (data.funnel.regular|default(0) / data.funnel.responses|default(1) * 100) if data.funnel.responses|default(0) > 0 else 0 %}
+                    <div class="fill" style="width: {{ regular_percent|round(0) }}%; background: #7C3AED;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== ВКЛАДКА 4: РЕЙТИНГ ========== -->
+<div class="tab-content" id="tab-leaderboard">
+    <div class="card" data-pkm="card" data-metric="leaderboard">
+        <div class="card-header">
+            <h3><i class="bi bi-trophy-fill"></i> Рейтинг менеджеров</h3>
+            <span class="badge">По конверсии</span>
+        </div>
+        {% if data.leaderboard|default([]) %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th><i class="bi bi-person-fill"></i> Менеджер</th>
+                        <th><i class="bi bi-chat-fill"></i> Отклики</th>
+                        <th><i class="bi bi-check-circle-fill"></i> Ответили</th>
+                        <th><i class="bi bi-star-fill"></i> Пробные</th>
+                        <th><i class="bi bi-trophy-fill"></i> Регулярные</th>
+                        <th><i class="bi bi-percent"></i> Конверсия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for manager in data.leaderboard %}
+                    <tr data-pkm="table-row" data-metric="manager" data-id="{{ manager.id }}" data-name="{{ manager.name }}">
+                        <td>
+                            {% if loop.index == 1 %}
+                                <span style="font-size: 20px; color: #F59E0B;">🥇</span>
+                            {% elif loop.index == 2 %}
+                                <span style="font-size: 20px; color: #9CA3AF;">🥈</span>
+                            {% elif loop.index == 3 %}
+                                <span style="font-size: 20px; color: #D97706;">🥉</span>
+                            {% else %}
+                                {{ loop.index }}
+                            {% endif %}
+                        </td>
+                        <td class="name">{{ manager.name }}</td>
+                        <td>{{ manager.responses }}</td>
+                        <td>{{ manager.answered }}</td>
+                        <td>{{ manager.trial }}</td>
+                        <td>{{ manager.regular }}</td>
+                        <td>
+                            <strong style="color: {% if manager.conversion >= 70 %}#059669{% elif manager.conversion >= 40 %}#D97706{% else %}#DC2626{% endif %};">
+                                {{ manager.conversion|round(1) }}%
+                            </strong>
+                            <div class="progress-bar">
+                                <div class="fill" style="width: {{ manager.conversion|round(0) }}%; background: {% if manager.conversion >= 70 %}#059669{% elif manager.conversion >= 40 %}#D97706{% else %}#DC2626{% endif %};"></div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-center text-muted" style="padding: 30px 0;">
+            <i class="bi bi-inbox-fill" style="font-size: 32px; display: block; margin-bottom: 8px;"></i>
+            Нет данных для рейтинга
+        </p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ========== ВКЛАДКА 5: АУДИТ ========== -->
+<div class="tab-content" id="tab-audit">
+    <div class="card" style="border-left: 4px solid #DC2626;" data-pkm="card" data-metric="audit">
+        <div class="card-header">
+            <h3><i class="bi bi-shield-exclamation" style="color:#DC2626;"></i> Журнал аудита</h3>
+            <span class="badge">Аномалии требующие внимания</span>
+        </div>
+        {% if data.audit_alerts|default([]) %}
+            {% for alert in data.audit_alerts %}
+            <div class="alert-item" data-pkm="alert-item" data-metric="audit_alert" data-title="{{ alert.title }}">
+                <div class="alert-icon">⚠️</div>
+                <div class="alert-content">
+                    <div class="alert-title">{{ alert.title }}</div>
+                    <div class="alert-desc">{{ alert.description }}</div>
+                    <div class="alert-time"><i class="bi bi-clock-fill"></i> {{ alert.created_at }}</div>
+                </div>
+                {% if alert.link %}
+                <a href="{{ alert.link }}" class="btn-sm">
+                    <i class="bi bi-arrow-right"></i> Перейти
+                </a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        {% else %}
+            <p class="text-center text-muted" style="padding: 30px 0;">
+                <i class="bi bi-check-circle-fill" style="color: #059669; font-size: 32px; display: block; margin-bottom: 8px;"></i>
+                Все показатели в норме, аномалий не обнаружено
+            </p>
+        {% endif %}
+    </div>
+
+    <!-- Финансовые показатели -->
+    <div class="card" style="border-left: 4px solid var(--primary); margin-top: 16px;" data-pkm="card" data-metric="financial_metrics">
+        <div class="card-header">
+            <h3><i class="bi bi-calculator-fill"></i> Финансовые показатели</h3>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;">
+            <div data-pkm="metric-block" data-metric="tax" data-value="{{ data.tax|default(0) }}">
+                <div style="font-size: 13px; color: var(--text-muted);"><i class="bi bi-receipt"></i> Налог (фикс.)</div>
+                <div style="font-size: 22px; font-weight: 700; color: #DC2626;">{{ "{:,.0f}".format(data.tax|default(0)) }} ₽</div>
+            </div>
+            <div data-pkm="metric-block" data-metric="net_profit" data-value="{{ data.net_profit|default(0) }}">
+                <div style="font-size: 13px; color: var(--text-muted);"><i class="bi bi-wallet2"></i> Чистая прибыль</div>
+                <div style="font-size: 22px; font-weight: 700; color: #059669;">{{ "{:,.0f}".format(data.net_profit|default(0)) }} ₽</div>
+            </div>
+            <div data-pkm="metric-block" data-metric="net_profit_margin" data-value="{{ data.net_profit_margin|default(0)|round(1) }}%">
+                <div style="font-size: 13px; color: var(--text-muted);"><i class="bi bi-percent"></i> Маржинальность</div>
+                <div style="font-size: 22px; font-weight: 700; color: {% if data.net_profit_margin|default(0) >= 20 %}#059669{% elif data.net_profit_margin|default(0) >= 10 %}#D97706{% else %}#DC2626{% endif %};">
+                    {{ data.net_profit_margin|default(0)|round(1) }}%
+                </div>
+            </div>
+            <div data-pkm="metric-block" data-metric="revenue" data-value="{{ data.revenue|default(0) }}">
+                <div style="font-size: 13px; color: var(--text-muted);"><i class="bi bi-coin"></i> Выручка</div>
+                <div style="font-size: 22px; font-weight: 700; color: var(--primary);">{{ "{:,.0f}".format(data.revenue|default(0)) }} ₽</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Переключение вкладок
+    const tabs = document.querySelectorAll('.tab-btn');
+    const contents = document.querySelectorAll('.tab-content');
+    
+    tabs.forEach(tab => {
+        tab.addEventListener('click', function() {
+            tabs.forEach(t => t.classList.remove('active'));
+            contents.forEach(c => c.classList.remove('active'));
+            this.classList.add('active');
+            const tabId = this.dataset.tab;
+            const content = document.getElementById('tab-' + tabId);
+            if (content) {
+                content.classList.add('active');
+            }
+        });
+    });
+
+    // Переинициализация ПКМ после загрузки вкладок
+    if (window.PkmMenu && typeof window.PkmMenu.init === 'function') {
+        setTimeout(function() {
+            window.PkmMenu.init();
+        }, 100);
+    }
+});
+</script>
+{% endblock %}

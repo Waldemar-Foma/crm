@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block page_title %}Дашборд HR{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px;">
+    <h2 style="font-size:24px; font-weight:700; margin:0;">
+        <i class="bi bi-person-badge" style="color:var(--primary);"></i>
+        Привет, {{ current_user.full_name }}!
+    </h2>
+    <p style="color:var(--text-muted); margin-top:4px;">HR-панель управления задачами и персоналом</p>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:24px;">
+    <div class="kpi">
+        <div class="icon purple"><i class="bi bi-people"></i></div>
+        <div class="label">Сотрудников</div>
+        <div class="value">{{ data.employees_count|default(0) }}</div>
+        <div class="sub">всего</div>
+    </div>
+    <div class="kpi">
+        <div class="icon green"><i class="bi bi-check2-square"></i></div>
+        <div class="label">Задач</div>
+        <div class="value">{{ data.tasks_count|default(0) }}</div>
+        <div class="sub">активных</div>
+    </div>
+    <div class="kpi">
+        <div class="icon blue"><i class="bi bi-clock"></i></div>
+        <div class="label">Просрочено</div>
+        <div class="value">{{ data.overdue_tasks|default(0) }}</div>
+        <div class="sub">требуют внимания</div>
+    </div>
+    <div class="kpi">
+        <div class="icon yellow"><i class="bi bi-person-badge"></i></div>
+        <div class="label">Репетиторов</div>
+        <div class="value">{{ data.tutors_count|default(0) }}</div>
+        <div class="sub">активных</div>
+    </div>
+</div>
+
+<div class="grid grid-2">
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="bi bi-list-task" style="color:var(--primary);"></i> Активные задачи</h3>
+            <a href="{{ url_for('tasks.list_tasks') }}" class="btn btn-sm btn-secondary">Все</a>
+        </div>
+        {% for task in data.recent_tasks|default([]) %}
+        <div class="task-item" style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border-light);">
+            <div>
+                <div style="font-weight:600;">{{ task.title }}</div>
+                <div style="font-size:12px; color:var(--text-muted);">Исполнитель: {{ task.assignee }}</div>
+            </div>
+            <span class="status-badge {{ task.status|lower }}">{{ task.status }}</span>
+        </div>
+        {% else %}
+        <div class="empty-state"><p class="text-muted">Нет активных задач</p></div>
+        {% endfor %}
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="bi bi-person-badge-fill" style="color:var(--primary);"></i> Репетиторы</h3>
+            <a href="{{ url_for('tutors.list_tutors') }}" class="btn btn-sm btn-secondary">Все</a>
+        </div>
+        {% for tutor in data.recent_tutors|default([]) %}
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border-light);">
+            <span>{{ tutor.name }}</span>
+            <span style="font-size:12px; color:var(--text-muted);">{{ tutor.hours }} ч/мес</span>
+        </div>
+        {% else %}
+        <div class="empty-state"><p class="text-muted">Нет репетиторов</p></div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

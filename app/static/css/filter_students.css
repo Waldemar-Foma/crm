@@ -1,0 +1,60 @@
+.filters-bar {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    align-items: center;
+}
+
+.filters-bar select {
+    min-width: 150px;
+}
+
+/* Стили для бейджей статусов */
+.status-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.status-badge.new {
+    background: #cce5ff;
+    color: #004085;
+}
+
+.status-badge.active {
+    background: #d4edda;
+    color: #155724;
+}
+
+.status-badge.paused {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.status-badge.archived {
+    background: #e2e3e5;
+    color: #383d41;
+}
+
+.status-badge.negative {
+    color: #e5484d;
+}
+
+.student-row {
+    transition: background 0.2s;
+}
+
+.student-row:hover {
+    background: var(--gray-50);
+}
+
+.text-small {
+    font-size: 12px;
+}
+
+.text-dim {
+    color: var(--text-muted);
+}

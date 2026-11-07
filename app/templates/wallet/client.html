@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% block title %}Мой баланс · TutorDesk{% endblock %}
+{% block page_title %}Мой баланс{% endblock %}
+
+{% block content %}
+<div class="wallet-page">
+
+    {# Баланс #}
+    <div class="wallet-kpi">
+        <div class="wallet-kpi__card wallet-kpi__card--available wallet-kpi__card--wide">
+            <div class="wallet-kpi__label">
+                <i class="bi bi-wallet2"></i>
+                Текущий баланс
+            </div>
+            <div class="wallet-kpi__value" style="font-size:42px;">
+                {{ wallet.balance|money }}
+            </div>
+            <div class="wallet-kpi__action">
+                <button class="btn btn-primary" onclick="window.openReplenishModal()">
+                    <i class="bi bi-plus-circle"></i> Пополнить баланс
+                </button>
+            </div>
+        </div>
+
+        <div class="wallet-kpi__card">
+            <div class="wallet-kpi__label">
+                <i class="bi bi-exclamation-circle"></i>
+                К оплате
+            </div>
+            <div class="wallet-kpi__value">{{ unpaid_amount|format_number }} ₽</div>
+            <div class="wallet-kpi__hint">
+                Неоплаченных занятий: {{ unpaid_lessons|length }}
+            </div>
+        </div>
+    </div>
+
+    {# Неоплаченные занятия #}
+    {% if unpaid_lessons %}
+    <div class="wallet-section">
+        <div class="wallet-section__header">
+            <h2 class="wallet-section__title">
+                <i class="bi bi-exclamation-triangle"></i> Неоплаченные занятия
+            </h2>
+            <span class="wallet-section__badge">{{ unpaid_lessons|length }}</span>
+        </div>
+
+        <div class="unpaid-list">
+            {% for l in unpaid_lessons %}
+            <div class="unpaid-item">
+                <div class="unpaid-item__date">{{ l.scheduled_at|format_date }}</div>
+                <div class="unpaid-item__subject">
+                    {{ l.student_subject.subject.full_name if l.student_subject and l.student_subject.subject else '—' }}
+                </div>
+                <div class="unpaid-item__price">
+                    {{ (l.student_subject.client_price * l.duration_hours)|int|format_number }} ₽
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {# История платежей #}
+    <div class="wallet-section">
+        <div class="wallet-section__header">
+            <h2 class="wallet-section__title">
+                <i class="bi bi-clock-history"></i> История платежей
+            </h2>
+            <span class="wallet-section__badge">{{ transactions|length }}</span>
+        </div>
+
+        {% if transactions %}
+        <div class="table-wrap">
+            <table class="wallet-table">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th class="text-right">Сумма</th>
+                        <th>Статус</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in transactions %}
+                    <tr>
+                        <td>{{ t.created_at|format_datetime }}</td>
+                        <td class="text-right text-mono"><b>{{ t.amount|money }}</b></td>
+                        <td>
+                            {% if t.status == 'PAID' %}
+                                <span class="badge badge--success">Оплачено</span>
+                            {% elif t.status == 'PENDING' %}
+                                <span class="badge badge--warning">Ожидает</span>
+                            {% elif t.status == 'EXPIRED' %}
+                                <span class="badge badge--muted">Просрочено</span>
+                            {% elif t.status == 'FAILED' %}
+                                <span class="badge badge--danger">Ошибка</span>
+                            {% else %}
+                                <span class="badge badge--muted">{{ t.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if t.status == 'PENDING' and t.payment_link %}
+                                <a href="{{ t.payment_link }}" target="_blank" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-box-arrow-up-right"></i> Оплатить
+                                </a>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-receipt empty-state__icon"></i>
+            <p class="empty-state__title">История платежей пуста</p>
+            <p class="empty-state__hint">Здесь появятся ваши пополнения и оплаты занятий</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+{# Модалка пополнения #}
+<div id="replenishModal" class="modal-overlay" style="display:none;">
+    <div class="modal" style="max-width:480px;">
+        <div class="modal-header">
+            <h3><i class="bi bi-plus-circle"></i> Пополнение баланса</h3>
+            <button onclick="closeReplenishModal()" class="modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+            <label class="replenish-modal__label">Сумма пополнения</label>
+
+            <div class="replenish-modal__input-wrap">
+                <input type="number" id="replenishAmount" class="replenish-modal__input"
+                       min="500" step="100" value="5000">
+            </div>
+
+            <div class="replenish-modal__quick">
+                <button type="button" class="replenish-modal__quick-btn" onclick="setQuick(1000)">1 000 ₽</button>
+                <button type="button" class="replenish-modal__quick-btn" onclick="setQuick(3000)">3 000 ₽</button>
+                <button type="button" class="replenish-modal__quick-btn" onclick="setQuick(5000)">5 000 ₽</button>
+                <button type="button" class="replenish-modal__quick-btn" onclick="setQuick(10000)">10 000 ₽</button>
+            </div>
+
+            <label class="replenish-modal__checkbox">
+                <input type="checkbox" id="acceptOffer">
+                <span>
+                    Я подтверждаю согласие с
+                    <a href="#" target="_blank">Публичной офертой</a>
+                </span>
+            </label>
+            <label class="replenish-modal__checkbox">
+                <input type="checkbox" id="acceptIpRules">
+                <span>
+                    Я ознакомлен(а) с
+                    <a href="#" target="_blank">Правилами оказания услуг ИП</a>
+                </span>
+            </label>
+
+            <button class="btn btn-primary replenish-modal__submit"
+                    style="width:100%; margin-top:16px;"
+                    id="payBtn" onclick="submitReplenish()" disabled>
+                <i class="bi bi-credit-card"></i> Перейти к оплате через Точка Банк
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+window.openReplenishModal = function() {
+    document.getElementById('replenishModal').style.display = 'flex';
+};
+
+window.closeReplenishModal = function() {
+    document.getElementById('replenishModal').style.display = 'none';
+};
+
+window.setQuick = function(amount) {
+    document.getElementById('replenishAmount').value = amount;
+    // Highlight active button
+    document.querySelectorAll('.replenish-modal__quick-btn').forEach(function(b) {
+        b.classList.remove('active');
+    });
+    event.target.classList.add('active');
+};
+
+// Активация кнопки только при 2 чекбоксах
+document.addEventListener('DOMContentLoaded', function() {
+    const offer = document.getElementById('acceptOffer');
+    const ip = document.getElementById('acceptIpRules');
+    const btn = document.getElementById('payBtn');
+
+    function check() {
+        btn.disabled = !(offer.checked && ip.checked);
+    }
+    if (offer && ip && btn) {
+        offer.addEventListener('change', check);
+        ip.addEventListener('change', check);
+    }
+});
+
+window.submitReplenish = async function() {
+    const amount = parseInt(document.getElementById('replenishAmount').value);
+    if (!amount || amount < 500) {
+        alert('Минимальная сумма: 500 ₽');
+        return;
+    }
+
+    try {
+        const res = await fetch('/api/wallet/client/replenish', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content
+            },
+            body: JSON.stringify({
+                amount: amount,
+                accept_offer: true
+            })
+        });
+        const data = await res.json();
+        if (data.success) {
+            window.location.href = data.payment_link;
+        } else {
+            alert('Ошибка: ' + (data.error || 'Неизвестная ошибка'));
+        }
+    } catch (e) {
+        alert('Ошибка сети: ' + e.message);
+    }
+};
+
+// Закрытие модалки по клику на фон
+document.addEventListener('click', function(e) {
+    if (e.target.id === 'replenishModal') {
+        closeReplenishModal();
+    }
+});
+</script>
+{% endblock %}

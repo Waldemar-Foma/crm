@@ -1,0 +1,900 @@
+/* ============================================
+   FILTER CHIPS (фильтры-таблетки)
+   ============================================ */
+   .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 8px 16px;
+    border-radius: 20px;
+
+    background: var(--surface-card, #FFFFFF);
+    border: 1.5px solid var(--border-light, #E4E5E8);
+    color: var(--text-secondary, #4A4C55);
+
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s ease;
+}
+
+.filter-chip i {
+    font-size: 14px;
+    color: var(--text-muted, #7A7D85);
+    transition: color 0.15s ease;
+}
+
+.filter-chip:hover {
+    background: var(--surface, #F8F9FC);
+    border-color: var(--primary-light, #A29BFE);
+    color: var(--primary, #6C5CE7);
+}
+
+.filter-chip:hover i {
+    color: var(--primary, #6C5CE7);
+}
+
+.filter-chip:active {
+    transform: scale(0.97);
+}
+
+.filter-chip.active {
+    background: var(--primary, #6C5CE7);
+    border-color: var(--primary, #6C5CE7);
+    color: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(108, 92, 231, 0.25);
+}
+
+.filter-chip.active i {
+    color: #FFFFFF;
+}
+
+/* Бейдж-счётчик внутри чипа */
+.filter-chip .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+
+    background: var(--primary, #6C5CE7);
+    color: #FFFFFF;
+    border-radius: 10px;
+}
+
+/* Бейдж внутри активного чипа — инвертируем */
+.filter-chip.active .badge {
+    background: #FFFFFF;
+    color: var(--primary, #6C5CE7);
+}
+
+.profile-container {
+    max-width: 900px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+.profile-card {
+    background: var(--surface-card);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-light);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+}
+
+
+/* ============================================================
+   ШАПКА ПРОФИЛЯ
+   ============================================================ */
+.profile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 28px 20px;
+    border-bottom: 1px solid var(--border-light);
+    flex-wrap: wrap;
+    gap: 12px;
+    background: var(--primary-bg);
+}
+
+.profile-header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.profile-avatar-wrapper {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+}
+
+.profile-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid var(--primary-light);
+    background: var(--surface);
+}
+
+.profile-avatar-edit {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    border: 2px solid var(--surface-card);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    cursor: pointer;
+    transition: var(--transition);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.profile-avatar-edit:hover {
+    background: var(--primary-dark);
+    transform: scale(1.1);
+}
+
+.profile-header-info h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.profile-header-info .sub {
+    font-size: 13px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+}
+
+.profile-header-info .sub i {
+    color: var(--primary);
+}
+
+.profile-header .badge-role {
+    background: var(--surface);
+    color: var(--primary);
+    padding: 4px 14px;
+    border-radius: var(--radius-full);
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+
+/* ============================================================
+   ВКЛАДКИ
+   ============================================================ */
+.profile-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 0 28px;
+    border-bottom: 1px solid var(--border-light);
+    background: var(--surface-2);
+    flex-wrap: wrap;
+}
+
+.profile-tab {
+    background: none;
+    border: none;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    transition: var(--transition);
+    font-family: var(--font-family);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: -1px;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.profile-tab:hover {
+    color: var(--text-primary);
+}
+
+.profile-tab.active {
+    color: var(--primary);
+    font-weight: 600;
+    border-bottom-color: var(--primary);
+    background: var(--surface);
+}
+
+.profile-tab i {
+    font-size: 14px;
+}
+
+.profile-tab-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+}
+
+
+/* ============================================================
+   КОНТЕНТ
+   ============================================================ */
+.profile-content {
+    padding: 24px 28px 28px;
+    min-height: 300px;
+}
+
+.profile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.profile-section {
+    background: var(--surface-2);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    border: 1px solid var(--border-light);
+}
+
+.profile-section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.profile-section-title i {
+    color: var(--primary);
+}
+
+.profile-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border-light);
+    font-size: 13px;
+    gap: 12px;
+}
+
+.profile-row:last-child {
+    border-bottom: none;
+}
+
+.profile-row .label {
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.profile-row .label i {
+    font-size: 13px;
+    color: var(--text-light);
+    width: 16px;
+    text-align: center;
+}
+
+.profile-row .value {
+    font-weight: 600;
+    color: var(--text-primary);
+    text-align: right;
+    word-break: break-word;
+}
+
+.profile-row .empty {
+    color: var(--text-light);
+    font-weight: 400;
+}
+
+.profile-hint {
+    margin-top: 16px;
+    padding: 10px 16px;
+    background: var(--primary-bg);
+    border-radius: var(--radius);
+    color: var(--primary);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid rgba(108, 92, 231, 0.08);
+}
+
+
+/* ============================================================
+   ФОРМА НАСТРОЕК
+   ============================================================ */
+.settings-form .form-group {
+    margin-bottom: 14px;
+}
+
+.settings-form .form-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    display: block;
+    margin-bottom: 4px;
+}
+
+.settings-form .form-group label i {
+    color: var(--primary);
+    margin-right: 4px;
+}
+
+.settings-form .btn {
+    font-size: 13px;
+    padding: 8px 20px;
+}
+
+
+/* ============================================================
+   TELEGRAM / MAX ПРИВЯЗКА
+   ============================================================ */
+.telegram-bind-section,
+.max-bind-section {
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    margin-bottom: 12px;
+}
+
+.telegram-bind-section > label,
+.max-bind-section > label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.telegram-status {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: var(--radius-full);
+    margin-left: auto;
+}
+
+.telegram-status.connected {
+    background: var(--success-bg);
+    color: var(--success-dark);
+}
+
+.telegram-status.disconnected {
+    background: var(--danger-bg);
+    color: var(--danger-dark);
+}
+
+.telegram-connected {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.telegram-user-info {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    background: var(--surface-2);
+    border-radius: var(--radius);
+    border: 1px solid var(--border-light);
+}
+
+.telegram-avatar-circle {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--primary-bg);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+}
+
+.telegram-user-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.telegram-username-display {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.telegram-user-id {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.telegram-notif-status {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.telegram-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.telegram-actions .btn {
+    white-space: nowrap;
+}
+
+.telegram-disconnected {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.telegram-empty-state {
+    text-align: center;
+    padding: 16px 10px;
+}
+
+.telegram-empty-icon {
+    font-size: 40px;
+    color: var(--text-light);
+    display: block;
+    margin-bottom: 8px;
+}
+
+.telegram-empty-state p {
+    margin: 0 0 4px;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.telegram-empty-hint {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+
+/* ============================================================
+   ЗАПРОСЫ НА ИЗМЕНЕНИЕ
+   ============================================================ */
+.requests-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.requests-header h4 {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.requests-header .badge-count {
+    background: var(--gray-100);
+    color: var(--text-muted);
+    padding: 2px 12px;
+    border-radius: var(--radius-full);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.request-item {
+    padding: 12px 16px;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: var(--transition);
+    background: var(--surface-2);
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.request-item:last-child {
+    margin-bottom: 0;
+}
+
+.request-item:hover {
+    border-color: var(--primary-light);
+    background: var(--surface);
+}
+
+.request-item .request-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.request-item .request-info .title {
+    font-weight: 600;
+    color: var(--text-primary);
+    font-size: 13px;
+}
+
+.request-item .request-info .desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.request-item .status-badge {
+    font-size: 11px;
+    padding: 3px 12px;
+    border-radius: var(--radius-full);
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.status-badge.pending  { background: var(--warning-bg); color: var(--warning-dark); }
+.status-badge.approved { background: var(--success-bg); color: var(--success-dark); }
+.status-badge.rejected { background: var(--danger-bg);  color: var(--danger-dark); }
+
+
+/* ============================================================
+   КАРТОЧКИ УВЕДОМЛЕНИЙ (в профиле)
+   ============================================================ */
+.notif-card {
+    background: var(--surface-card);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: 16px 20px;
+    margin-bottom: 10px;
+    transition: var(--transition);
+    position: relative;
+}
+
+.notif-card.unread {
+    border-left: 4px solid var(--primary);
+    background: var(--surface);
+}
+
+.notif-card.sticky {
+    border-left: 4px solid var(--warning);
+}
+
+.notif-card .notif-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.notif-card .notif-title {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.notif-card .notif-time {
+    font-size: 12px;
+    color: var(--text-light);
+    white-space: nowrap;
+}
+
+.notif-card .notif-message {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin: 6px 0;
+    white-space: pre-line;
+}
+
+.notif-card .notif-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+}
+
+
+/* ============================================================
+   МОДАЛКА АВАТАРОК
+   ============================================================ */
+#avatarModal .modal {
+    max-width: 480px;
+}
+
+#avatarGrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 8px 0;
+}
+
+.avatar-option {
+    position: relative;
+    cursor: pointer;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 3px solid transparent;
+    transition: all 0.2s ease;
+    aspect-ratio: 1 / 1;
+    background: var(--surface-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.avatar-option:hover {
+    transform: scale(1.05);
+    border-color: var(--primary-light);
+    box-shadow: var(--shadow);
+}
+
+.avatar-option.selected {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-bg), 0 0 0 6px var(--primary);
+}
+
+.avatar-option img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.avatar-option .check {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--success);
+    color: #fff;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.avatar-option.selected .check {
+    display: flex;
+}
+
+.avatar-option .avatar-label {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 6px;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.avatar-option:hover .avatar-label {
+    opacity: 1;
+}
+
+
+/* ============================================================
+   АДАПТИВНОСТЬ
+   ============================================================ */
+@media (max-width: 768px) {
+    .profile-header {
+        padding: 16px 20px 14px;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .profile-header-left {
+        width: 100%;
+    }
+
+    .profile-avatar-wrapper,
+    .profile-avatar {
+        width: 56px;
+        height: 56px;
+    }
+
+    .profile-avatar-edit {
+        width: 22px;
+        height: 22px;
+        font-size: 10px;
+    }
+
+    .profile-header-info h2 {
+        font-size: 18px;
+    }
+
+    .profile-tabs {
+        padding: 0 20px;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .profile-tab {
+        font-size: 12px;
+        padding: 8px 12px;
+        white-space: nowrap;
+    }
+
+    .profile-tab-actions {
+        display: none;
+    }
+
+    .profile-content {
+        padding: 16px 20px 20px;
+    }
+
+    .profile-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .profile-section {
+        padding: 14px 16px;
+    }
+
+    #avatarGrid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+}
+
+@media (max-width: 480px) {
+    .profile-header {
+        padding: 12px 16px 10px;
+    }
+
+    .profile-avatar-wrapper,
+    .profile-avatar {
+        width: 48px;
+        height: 48px;
+    }
+
+    .profile-header-info h2 {
+        font-size: 16px;
+    }
+
+    .profile-header-info .sub {
+        font-size: 12px;
+    }
+
+    .profile-content {
+        padding: 12px 16px 16px;
+    }
+
+    .profile-row {
+        font-size: 12px;
+        padding: 4px 0;
+    }
+
+    #avatarGrid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+    }
+
+    .telegram-user-info {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .telegram-actions {
+        justify-content: center;
+    }
+
+    .telegram-actions .btn {
+        font-size: 11px;
+        padding: 4px 10px;
+    }
+}
+
+
+/* ============================================================
+   ТЁМНАЯ ТЕМА
+   ============================================================ */
+[data-theme="dark"] .profile-tab {
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .profile-tab.active {
+    color: var(--primary);
+}
+
+[data-theme="dark"] .profile-card {
+    background: var(--surface-card);
+    border-color: var(--border-light);
+}
+
+[data-theme="dark"] .profile-header {
+    background: var(--primary-bg);
+}
+
+[data-theme="dark"] .profile-header-info h2 {
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .profile-header-info .sub {
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .profile-tabs {
+    background: var(--surface-2);
+}
+
+[data-theme="dark"] .profile-section {
+    background: var(--surface-2);
+    border-color: var(--border-light);
+}
+
+[data-theme="dark"] .profile-row {
+    border-bottom-color: var(--border-light);
+}
+
+[data-theme="dark"] .profile-hint {
+    background: var(--primary-bg);
+    color: var(--primary);
+}
+
+[data-theme="dark"] .request-item {
+    border-color: var(--border-light);
+    background: var(--surface-2);
+}
+
+[data-theme="dark"] .request-item:hover {
+    border-color: var(--primary-light);
+    background: var(--surface);
+}
+
+[data-theme="dark"] .avatar-option {
+    background: var(--surface-2);
+}
+
+[data-theme="dark"] .notif-card {
+    background: var(--surface-card);
+    border-color: var(--border-light);
+}

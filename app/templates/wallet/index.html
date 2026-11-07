@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Кошельки · TutorDesk{% endblock %}
+{% block page_title %}Кошельки{% endblock %}
+
+{% block content %}
+<div class="wallet-page">
+
+    {# KPI #}
+    <div class="wallet-kpi">
+        <div class="wallet-kpi__card">
+            <div class="wallet-kpi__label">
+                <i class="bi bi-people"></i>
+                Баланс клиентов
+            </div>
+            <div class="wallet-kpi__value">{{ total_client_balance|format_number }} ₽</div>
+            <div class="wallet-kpi__hint">Всего кошельков: {{ client_wallets|length }}</div>
+        </div>
+
+        <div class="wallet-kpi__card wallet-kpi__card--frozen">
+            <div class="wallet-kpi__label">
+                <i class="bi bi-snow2"></i>
+                Заморожено (репетиторы)
+            </div>
+            <div class="wallet-kpi__value">{{ total_frozen|format_number }} ₽</div>
+            <div class="wallet-kpi__hint">Разморозка в понедельник</div>
+        </div>
+
+        <div class="wallet-kpi__card wallet-kpi__card--available">
+            <div class="wallet-kpi__label">
+                <i class="bi bi-cash-coin"></i>
+                Доступно к выводу
+            </div>
+            <div class="wallet-kpi__value">{{ total_available|format_number }} ₽</div>
+            <div class="wallet-kpi__hint">Всего выведено: {{ total_withdrawn|format_number }} ₽</div>
+        </div>
+
+        <div class="wallet-kpi__card">
+            <div class="wallet-kpi__label">
+                <i class="bi bi-graph-up"></i>
+                Выручка (оплачено)
+            </div>
+            <div class="wallet-kpi__value">{{ total_revenue|format_number }} ₽</div>
+            <div class="wallet-kpi__hint">Ожидает оплаты: {{ pending_txns }} транзакций</div>
+        </div>
+    </div>
+
+    {# Кошельки клиентов #}
+    <div class="wallet-section">
+        <div class="wallet-section__header">
+            <h2 class="wallet-section__title">
+                <i class="bi bi-wallet2"></i> Кошельки клиентов
+            </h2>
+            <span class="wallet-section__badge">{{ client_wallets|length }}</span>
+        </div>
+
+        {% if client_wallets %}
+        <div class="table-wrap">
+            <table class="wallet-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Ученик</th>
+                        <th class="text-right">Баланс</th>
+                        <th>Обновлён</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for w in client_wallets %}
+                    <tr>
+                        <td class="text-muted">#{{ w.id }}</td>
+                        <td>
+                            {% if w.student %}
+                                <b>{{ w.student.full_name }}</b>
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td class="text-right text-mono"><b>{{ w.balance|money }}</b></td>
+                        <td class="text-muted">{{ w.updated_at|format_datetime if w.updated_at else '—' }}</td>
+                        <td>
+                            {% if w.student %}
+                            <a href="{{ url_for('students.view_student', student_id=w.student.id) }}"
+                               class="btn btn-sm btn-secondary">
+                                <i class="bi bi-arrow-right"></i> Открыть
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-wallet2 empty-state__icon"></i>
+            <p class="empty-state__title">Нет кошельков</p>
+            <p class="empty-state__hint">Кошельки создаются автоматически при первом пополнении</p>
+        </div>
+        {% endif %}
+    </div>
+
+    {# Кошельки репетиторов #}
+    <div class="wallet-section">
+        <div class="wallet-section__header">
+            <h2 class="wallet-section__title">
+                <i class="bi bi-person-badge"></i> Кошельки репетиторов
+            </h2>
+            <span class="wallet-section__badge">{{ tutor_wallets|length }}</span>
+        </div>
+
+        {% if tutor_wallets %}
+        <div class="table-wrap">
+            <table class="wallet-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Репетитор</th>
+                        <th class="text-right">Заморожено</th>
+                        <th class="text-right">Доступно</th>
+                        <th class="text-right">Всего выведено</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for w in tutor_wallets %}
+                    <tr>
+                        <td class="text-muted">#{{ w.id }}</td>
+                        <td><b>{{ w.tutor.full_name if w.tutor else '—' }}</b></td>
+                        <td class="text-right text-mono">{{ w.frozen_balance|format_number }} ₽</td>
+                        <td class="text-right text-mono"><b>{{ w.available_balance|format_number }} ₽</b></td>
+                        <td class="text-right text-mono">{{ w.total_withdrawn|format_number }} ₽</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-person-badge empty-state__icon"></i>
+            <p class="empty-state__title">Нет кошельков репетиторов</p>
+            <p class="empty-state__hint">Кошельки создаются при первом начислении</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

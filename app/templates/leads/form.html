@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% set is_edit = lead is defined and lead %}
+
+{% block page_title %}{{ 'Редактирование заявки' if is_edit else 'Новая заявка' }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:700px; margin:0 auto;">
+    <div class="card-header">
+        <h3>
+            <i class="bi {{ 'bi-pencil' if is_edit else 'bi-file-earmark-plus' }}"></i>
+            {{ 'Редактирование заявки #' ~ lead.id if is_edit else 'Новая заявка' }}
+        </h3>
+    </div>
+
+    <form method="POST"
+          action="{{ url_for('leads.edit_lead', lead_id=lead.id) if is_edit else url_for('leads.create_lead') }}"
+          id="leadForm">
+        {{ csrf_input()|safe }}
+
+        <!-- ===== УЧЕНИК ===== -->
+        <div style="margin-bottom:16px; padding:12px 16px; background:var(--gray-50); border-radius:var(--radius-sm); border:1px solid var(--border-light);">
+            <b style="font-size:13px; color:var(--text-secondary); display:block; margin-bottom:6px;">Ученик <span class="required">*</span></b>
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label for="student_name">ФИО <span class="required">*</span></label>
+                    <input type="text" id="student_name" name="student_name" class="form-control" required
+                           placeholder="Иванов Иван"
+                           value="{{ lead.student_name if is_edit else '' }}">
+                </div>
+                <div class="form-group">
+                    <label for="student_phone">Телефон <span class="required">*</span></label>
+                    <input type="text" id="student_phone" name="student_phone" class="form-control" required
+                           placeholder="+7 (999) 123-45-67"
+                           value="{{ lead.student_phone if is_edit else '' }}">
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== РОДИТЕЛЬ ===== -->
+        <div style="margin-bottom:16px; padding:12px 16px; background:var(--gray-50); border-radius:var(--radius-sm); border:1px solid var(--border-light);">
+            <b style="font-size:13px; color:var(--text-secondary); display:block; margin-bottom:6px;">Родитель <span style="color:var(--text-muted); font-weight:400; font-size:12px;">(необязательно)</span></b>
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label for="parent_name">ФИО</label>
+                    <input type="text" id="parent_name" name="parent_name" class="form-control"
+                           placeholder="Иванова Анна"
+                           value="{{ lead.parent_name if is_edit else '' }}">
+                </div>
+                <div class="form-group">
+                    <label for="parent_phone">Телефон</label>
+                    <input type="text" id="parent_phone" name="parent_phone" class="form-control"
+                           placeholder="+7 (999) 123-45-67"
+                           value="{{ lead.parent_phone if is_edit else '' }}">
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== КТО ОПЛАЧИВАЕТ ===== -->
+        <div class="form-group" style="margin-bottom:16px;">
+            <label for="who_pays">Кто оплачивает <span style="color:var(--text-muted); font-weight:400;">(информативно)</span></label>
+            <select id="who_pays" name="who_pays" class="form-control">
+                <option value="parent" {{ 'selected' if is_edit and lead.who_pays == 'parent' else '' }}>Родитель</option>
+                <option value="student" {{ 'selected' if is_edit and lead.who_pays == 'student' else '' }}>Ученик</option>
+            </select>
+        </div>
+
+        <!-- ===== ЗАЯВКА ===== -->
+        <div class="grid grid-2" style="margin-bottom:16px;">
+            <div class="form-group">
+                <label for="subject_id">Предмет <span class="required">*</span></label>
+                <select id="subject_id" name="subject_id" class="form-control" required>
+                    <option value="">Выберите предмет</option>
+                    {% for subject in subjects %}
+                    <option value="{{ subject.id }}"
+                        {{ 'selected' if is_edit and lead.subject_id == subject.id else '' }}>
+                        {{ subject.full_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="work_type">Вид работы <span class="required">*</span></label>
+                <select id="work_type" name="work_type" class="form-control" required>
+                    <option value="">Выберите вид работы</option>
+                    {% set work_types = [('EGE', 'ЕГЭ'), ('OGE', 'ОГЭ'), ('PROGRESS', 'Повышение успеваемости'), ('CONTROL', 'Контрольная/Самостоятельная'), ('VPR', 'МЦКО/ВПР'), ('ENTRY', 'Поступление')] %}
+                    {% for value, label in work_types %}
+                    <option value="{{ value }}" {{ 'selected' if is_edit and lead.work_type == value else '' }}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <!-- ===== ЭКОНОМИКА ===== -->
+        <div class="grid grid-2" style="margin-bottom:16px;">
+            <div class="form-group">
+                <label for="client_price">Цена клиента (₽/час) <span class="required">*</span></label>
+                <input type="number" id="client_price" name="client_price" class="form-control" required
+                       placeholder="2500" step="100" min="500" oninput="updateSpread()"
+                       value="{{ lead.client_price if is_edit else '' }}">
+            </div>
+            <div class="form-group">
+                <label>Ставка репетитора (₽/час) <span class="required">*</span></label>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span id="tutorRateDisplay" style="font-size:14px; font-weight:600; color:var(--text-primary);">
+                        {% if is_edit %}{{ lead.tutor_rate_snapshot }} ₽/час{% else %}—{% endif %}
+                    </span>
+                    <span id="spreadDisplay" style="font-size:13px; font-weight:500; margin-left:4px;">
+                        {% if is_edit %}
+                            {% set spread = lead.spread %}
+                            {% set cat = 'danger' if spread < 1200 else 'warning' if spread < 1600 else 'info' if spread < 2200 else 'success' %}
+                            {% set label = '⚠️ Недопустимый' if spread < 1200 else 'Слабый' if spread < 1600 else 'Средний' if spread < 2200 else 'Сильный' %}
+                            <span class="pill pill-{{ cat }}" style="font-size:12px; padding:2px 10px;">{{ spread }} ₽ · {{ label }}</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+                    Подставляется из карты ставок репетитора.
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== ТАРИФ ===== -->
+        <div class="grid grid-2" style="margin-bottom:16px;">
+            <div class="form-group">
+                <label for="tariff">Тариф <span class="required">*</span></label>
+                <select id="tariff" name="tariff" class="form-control" required onchange="toggleTariffCost()">
+                    <option value="RESPONSE" {{ 'selected' if is_edit and lead.tariff == 'RESPONSE' else '' }}>Отклик</option>
+                    <option value="COMMISSION" {{ 'selected' if is_edit and lead.tariff == 'COMMISSION' else '' }}>Комиссия</option>
+                </select>
+            </div>
+            <div class="form-group" id="tariffCostGroup" style="{{ 'display:block' if is_edit and lead.tariff == 'COMMISSION' else 'display:none' }};">
+                <label for="tariff_cost">Цена тарифа (₽) <span class="required">*</span></label>
+                <input type="number" id="tariff_cost" name="tariff_cost" class="form-control"
+                       placeholder="1800"
+                       value="{{ lead.tariff_cost if is_edit and lead.tariff_cost else '' }}">
+            </div>
+        </div>
+
+        <!-- ===== РЕПЕТИТОР ===== -->
+        <div class="form-group" style="margin-bottom:16px;">
+            <label for="tutor_id">Репетитор <span class="required">*</span></label>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <select id="tutor_id" name="tutor_id" class="form-control" required style="flex:1;" onchange="updateRate()">
+                    <option value="">Выберите репетитора</option>
+                    {% for tutor in tutors %}
+                    <option value="{{ tutor.id }}"
+                        {{ 'selected' if is_edit and lead.tutor_id == tutor.id else '' }}>
+                        {{ tutor.full_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+                {% if not is_edit %}
+                <button type="button" class="btn btn-primary btn-sm" onclick="openAddUserModal('TUTOR')" title="Добавить нового репетитора">
+                    <i class="bi bi-plus-lg"></i>
+                </button>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- ===== ПРОБНЫЙ ===== -->
+        <div class="form-group" style="margin-bottom:16px;">
+            <label for="trial_date">Дата и время пробного занятия</label>
+            <input type="datetime-local" id="trial_date" name="trial_date" class="form-control"
+                   value="{{ lead.trial_date.strftime('%Y-%m-%dT%H:%M') if is_edit and lead.trial_date else '' }}">
+        </div>
+
+        <!-- ===== КОММЕНТАРИЙ ===== -->
+        <div class="form-group" style="margin-bottom:16px;">
+            <label for="comment">Комментарий</label>
+            <textarea id="comment" name="comment" class="form-control" rows="3"
+                      placeholder="Дополнительная информация">{{ lead.comment if is_edit and lead.comment else '' }}</textarea>
+        </div>
+
+        {% if not is_edit %}
+        <div style="padding:10px 16px; background:var(--primary-bg); border-radius:var(--radius-sm); color:var(--primary); font-size:13px; margin-bottom:16px;">
+            <i class="bi bi-info-circle-fill"></i>
+            Статусы (пробное и итог) проставляются в таблице после создания заявки.
+        </div>
+        {% endif %}
+
+        <!-- ===== КНОПКИ ===== -->
+        <div style="display:flex; gap:12px;">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi {{ 'bi-check-circle-fill' if is_edit else 'bi-plus-circle-fill' }}"></i>
+                {{ 'Сохранить изменения' if is_edit else 'Создать заявку' }}
+            </button>
+            <a href="{{ url_for('leads.lead_detail', lead_id=lead.id) if is_edit else url_for('leads.list_leads') }}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Назад
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- ===== МОДАЛКА ДОБАВЛЕНИЯ ПОЛЬЗОВАТЕЛЯ (только для создания) ===== -->
+{% if not is_edit %}
+<div id="addUserModal" class="modal-overlay" style="display:none;">
+    <!-- ... оставь содержимое как было ... -->
+</div>
+{% endif %}
+
+<script>
+    // 1. Переключение цены тарифа
+    function toggleTariffCost() {
+        const tariff = document.getElementById('tariff');
+        const costGroup = document.getElementById('tariffCostGroup');
+        if (tariff.value === 'COMMISSION') {
+            costGroup.style.display = 'block';
+        } else {
+            costGroup.style.display = 'none';
+        }
+    }
+
+    // 2. Обновление ставки и спреда при выборе репетитора (только при создании)
+    function updateRate() {
+        const tutorId = document.getElementById('tutor_id').value;
+        const workType = document.getElementById('work_type').value;
+        const subjectId = document.getElementById('subject_id').value;
+        const priceInput = document.getElementById('client_price');
+
+        if (!tutorId || !workType || !subjectId) {
+            document.getElementById('tutorRateDisplay').textContent = '—';
+            document.getElementById('spreadDisplay').textContent = '';
+            return;
+        }
+
+        document.getElementById('tutorRateDisplay').textContent = 'Загрузка...';
+
+        fetch(`/api/leads/rate?tutor_id=${tutorId}&work_type=${workType}&subject_id=${subjectId}`)
+            .then(response => response.json())
+            .then(data => {
+                const display = document.getElementById('tutorRateDisplay');
+
+                if (data.error) {
+                    display.textContent = data.error;
+                    display.style.color = 'var(--danger)';
+                    document.getElementById('spreadDisplay').textContent = '';
+                    return;
+                }
+
+                display.textContent = `${data.rate} ₽/час`;
+                display.style.color = 'var(--success)';
+
+                const price = parseInt(priceInput.value) || 0;
+                if (price > 0) {
+                    updateSpreadDisplay(price, data.rate);
+                }
+            })
+            .catch(() => {
+                document.getElementById('tutorRateDisplay').textContent = 'Ошибка загрузки';
+                document.getElementById('spreadDisplay').textContent = '';
+            });
+    }
+
+    function updateSpread() {
+        const tutorId = document.getElementById('tutor_id').value;
+        if (!tutorId) return;
+
+        const price = parseInt(document.getElementById('client_price').value) || 0;
+        const rateText = document.getElementById('tutorRateDisplay').textContent;
+        const rate = parseInt(rateText.replace(/[₽\s\/час]/g, '')) || 0;
+
+        updateSpreadDisplay(price, rate);
+    }
+
+    function updateSpreadDisplay(price, rate) {
+        const display = document.getElementById('spreadDisplay');
+        if (!price || !rate) {
+            display.textContent = '';
+            return;
+        }
+
+        const spread = price - rate;
+        const cat = spread < 1200 ? 'danger' : spread < 1600 ? 'warning' : spread < 2200 ? 'info' : 'success';
+        const label = spread < 1200 ? '⚠️ Недопустимый' : spread < 1600 ? 'Слабый' : spread < 2200 ? 'Средний' : 'Сильный';
+
+        display.innerHTML = `
+            <span class="pill pill-${cat}" style="font-size:12px; padding:2px 10px;">
+                ${spread} ₽ · ${label}
+            </span>
+        `;
+    }
+
+    document.getElementById('leadForm').addEventListener('submit', function(e) {
+        const studentPhone = document.getElementById('student_phone').value.trim();
+        const parentPhone = document.getElementById('parent_phone').value.trim();
+        if (!studentPhone && !parentPhone) {
+            e.preventDefault();
+            alert('❌ Необходим хотя бы один контакт: телефон ученика или родителя.');
+        }
+    });
+
+    // Инициализация формы при редактировании
+    document.addEventListener('DOMContentLoaded', function() {
+        toggleTariffCost();
+    });
+</script>
+
+<style>
+.required { color: var(--danger); margin-left: 2px; font-weight: 700; }
+.pill-strong { background: #d4edda; color: #155724; }
+.pill-medium { background: #fff3cd; color: #856404; }
+.pill-weak { background: #fff3cd; color: #856404; }
+.pill-danger { background: #f8d7da; color: #721c24; }
+.pill-info { background: #cce5ff; color: #004085; }
+.pill-warning { background: #fff3cd; color: #856404; }
+.grid { display: grid; gap: 12px; }
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}

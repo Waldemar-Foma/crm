@@ -1,0 +1,73 @@
+<div class="panel-card">
+    <div class="panel-title">
+        <i class="bi bi-plus-circle-fill"></i> Добавить занятие
+    </div>
+
+    <form method="POST" action="{{ url_for('lessons.create_lesson') }}" class="panel-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="_mode" value="{{ mode }}">
+        <input type="hidden" name="_date" value="{{ cur.isoformat() }}">
+        <input type="hidden" name="_filter" value="{{ filter_type }}">
+        {% if tutor_id %}<input type="hidden" name="_tutor_id" value="{{ tutor_id }}">{% endif %}
+
+        <label class="pf-label">Ученик</label>
+        <select name="student_subject_id" class="pf-input" required>
+            <option value="">Выберите ученика</option>
+            {% for ss in student_subjects %}
+            <option value="{{ ss.id }}">{{ ss.student.full_name }} · {{ ss.subject.full_name }}</option>
+            {% endfor %}
+        </select>
+
+        <div class="pf-row">
+            <div>
+                <label class="pf-label">Дата</label>
+                <input type="date" name="date" class="pf-input" value="{{ preset_date }}" required>
+            </div>
+            <div>
+                <label class="pf-label">Время</label>
+                <input type="time" name="time" class="pf-input" value="{{ preset_time }}" required>
+            </div>
+        </div>
+
+        <label class="pf-label">Длительность (ч)</label>
+        <input type="number" name="duration_hours" class="pf-input"
+               step="0.5" min="0.5" max="4" value="1.0" required>
+
+        <label class="pf-check">
+            <input type="checkbox" name="is_trial">
+            Пробное занятие
+        </label>
+
+        <label class="pf-check">
+            <input type="checkbox" name="repeat" id="pf-repeat">
+            Повторять
+        </label>
+
+        <div id="pf-repeat-block" style="display:none;">
+            <label class="pf-label">Повторять до</label>
+            <input type="date" name="repeat_until" class="pf-input">
+            <div class="pf-hint">Занятия будут созданы еженедельно в тот же день и время.</div>
+        </div>
+
+        <div class="pf-actions">
+            <button type="submit" class="btn btn-primary w-full">
+                <i class="bi bi-check-circle-fill"></i> Создать
+            </button>
+            <button type="button" class="btn btn-secondary w-full" data-panel-cancel>
+                Отмена
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+(function () {
+    var cb = document.getElementById('pf-repeat');
+    var block = document.getElementById('pf-repeat-block');
+    if (cb && block) {
+        cb.addEventListener('change', function () {
+            block.style.display = this.checked ? 'block' : 'none';
+        });
+    }
+})();
+</script>

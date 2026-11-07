@@ -1,0 +1,159 @@
+<!-- app/templates/tasks/detail.html -->
+{% extends "base.html" %}
+
+{% block page_title %}Задача #{{ task.id }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3><i class="bi bi-check2-square"></i> {{ task.title }}</h3>
+        <span class="badge status-badge 
+            {% if task.status == 'DONE' or task.status == 'ACCEPTED' %}success
+            {% elif task.status == 'OVERDUE' %}danger
+            {% elif task.status == 'VIEWED' or task.status == 'SUBMITTED' %}warning
+            {% else %}info{% endif %}">
+            {% if task.status == 'ISSUED' %}Выдана
+            {% elif task.status == 'VIEWED' %}Просмотрена
+            {% elif task.status == 'ACCEPTED' %}Принята
+            {% elif task.status == 'SUBMITTED' %}Сдана
+            {% elif task.status == 'REVISE' %}На доработку
+            {% elif task.status == 'DONE' %}Выполнена
+            {% elif task.status == 'OVERDUE' %}Просрочена
+            {% else %}{{ task.status }}{% endif %}
+        </span>
+    </div>
+
+    <div class="grid grid-2" style="margin-bottom:16px;">
+        <div>
+            <div class="stat-row"><span class="label">От кого</span><span class="value">{{ task.from_user.full_name if task.from_user else 'Система' }}</span></div>
+            <div class="stat-row"><span class="label">Кому</span><span class="value">{{ task.to_user.full_name }}</span></div>
+        </div>
+        <div>
+            <div class="stat-row"><span class="label">Создана</span><span class="value">{{ task.created_at|format_datetime }}</span></div>
+            <div class="stat-row"><span class="label">Срок</span><span class="value">
+                {% if task.due_date %}
+                    {{ task.due_date|format_date }}
+                    {% if task.due_date < now %}
+                        <span class="text-danger">(просрочена)</span>
+                    {% endif %}
+                {% else %}
+                    <span class="text-muted">Не установлен</span>
+                {% endif %}
+            </span></div>
+        </div>
+    </div>
+
+    {% if task.description %}
+    <div class="stat-row" style="border-bottom:1px solid var(--border-light);padding-bottom:12px;margin-bottom:12px;">
+        <span class="label">Описание</span>
+        <span class="value" style="white-space:pre-wrap;">{{ task.description }}</span>
+    </div>
+    {% endif %}
+
+    <!-- Отчёт о выполнении -->
+    {% if task.submitted_report %}
+    <div class="stat-row" style="border-bottom:1px solid var(--border-light);padding-bottom:12px;margin-bottom:12px;">
+        <span class="label">Отчёт</span>
+        <span class="value" style="white-space:pre-wrap;">{{ task.submitted_report }}</span>
+    </div>
+    {% endif %}
+
+    <!-- Действия -->
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid var(--border-light);">
+        {% if current_user.id == task.to_user_id %}
+            {% if task.status != 'DONE' and task.status != 'ACCEPTED' %}
+                <form method="POST" action="{{ url_for('tasks.submit_task', task_id=task.id) }}" style="display:inline;">
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check-lg"></i> Выполнено
+                    </button>
+                </form>
+                <button class="btn btn-secondary" onclick="showReportModal()">
+                    <i class="bi bi-file-text"></i> Добавить отчёт
+                </button>
+            {% endif %}
+        {% endif %}
+
+        {% if current_user.id == task.from_user_id and task.status == 'SUBMITTED' %}
+            <form method="POST" action="{{ url_for('tasks.accept_task', task_id=task.id) }}" style="display:inline;">
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-check-lg"></i> Принять
+                </button>
+            </form>
+            <button class="btn btn-danger" onclick="showRevisionModal()">
+                <i class="bi bi-arrow-return-left"></i> На доработку
+            </button>
+        {% endif %}
+
+        <a href="{{ url_for('tasks.list_tasks') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Назад
+        </a>
+    </div>
+</div>
+
+<!-- Модалка для отчёта -->
+<div class="modal-overlay" id="reportModal" style="display:none;">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>Отчёт о выполнении</h3>
+            <button class="modal-close" onclick="closeModal('reportModal')">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('tasks.submit_task', task_id=task.id) }}">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="report">Что было сделано? <span class="required">*</span></label>
+                    <textarea id="report" name="report" class="form-control" rows="5" required placeholder="Опишите, что было сделано..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('reportModal')">Отмена</button>
+                <button type="submit" class="btn btn-primary">Отправить отчёт</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Модалка для доработки -->
+<div class="modal-overlay" id="revisionModal" style="display:none;">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>Отправить на доработку</h3>
+            <button class="modal-close" onclick="closeModal('revisionModal')">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('tasks.revise_task', task_id=task.id) }}">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="comment">Комментарий <span class="required">*</span></label>
+                    <textarea id="comment" name="comment" class="form-control" rows="4" required placeholder="Что нужно исправить?..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('revisionModal')">Отмена</button>
+                <button type="submit" class="btn btn-danger">Отправить на доработку</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function showReportModal() {
+    document.getElementById('reportModal').style.display = 'flex';
+}
+
+function showRevisionModal() {
+    document.getElementById('revisionModal').style.display = 'flex';
+}
+
+function closeModal(id) {
+    document.getElementById(id).style.display = 'none';
+}
+
+// Закрытие по клику вне модалки
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', function(e) {
+        if (e.target === this) {
+            this.style.display = 'none';
+        }
+    });
+});
+</script>
+{% endblock %}

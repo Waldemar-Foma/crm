@@ -1,0 +1,29 @@
+<div class="panel-card">
+    {% set fd = focus_date if focus_date else today %}
+    <div class="panel-title">
+        {{ DOW_FULL[fd.weekday()] }}
+        {% if fd == today %}<span class="badge-today">сегодня</span>{% endif %}
+    </div>
+
+    <div class="panel-row"><span>Занятия</span><b>{{ (focus_lessons or [])|length }}</b></div>
+    <div class="panel-row"><span>Дела</span><b>0</b></div>
+    <div class="panel-row"><span>Заметки</span><b>0</b></div>
+
+    {% if focus_lessons %}
+    <hr>
+    {% for l in focus_lessons %}
+    <div class="panel-lesson" data-lesson-id="{{ l.id }}">
+        <span class="dot" style="background:{{ l.color }};"></span>
+        {{ l.time_str }} · {{ l.student_short }} · {{ l.subject }}
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty" style="margin-top:12px;">Занятий нет</div>
+    {% endif %}
+
+    {% if current_user.role in ['TUTOR', 'MANAGER', 'DIRECTOR'] %}
+    <button class="btn btn-primary w-full" style="margin-top:14px;" data-cal-add>
+        <i class="bi bi-plus-circle"></i> Добавить занятие
+    </button>
+    {% endif %}
+</div>

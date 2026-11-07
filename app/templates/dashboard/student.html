@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block page_title %}Главная{% endblock %}
+
+{% block content %}
+<!-- Шапка: Привет, имя! -->
+<div style="margin-bottom:20px;">
+    <h2 style="font-size:24px; font-weight:700; margin:0;">Привет, {{ data.name|default('Ученик') }}!</h2>
+</div>
+
+<!-- Блок "Сегодня" -->
+<div class="card" style="margin-bottom:16px;">
+    <div class="card-header">
+        <h3><i class="bi bi-calendar-event-fill" style="color:var(--primary);"></i> Сегодня</h3>
+    </div>
+    <div id="todayLessons">
+        <!-- Загружается через JS -->
+    </div>
+</div>
+
+<!-- Блок "Баланс" -->
+<div class="card" style="margin-bottom:16px;">
+    <div class="card-header">
+        <h3><i class="bi bi-wallet2" style="color:var(--primary);"></i> Баланс</h3>
+        <a href="{{ url_for('profile.index') }}?tab=balance" class="btn btn-sm btn-secondary">Все</a>
+    </div>
+    <div id="balanceItems">
+        <!-- Загружается через JS -->
+    </div>
+    <div id="negativeBalanceWarning" style="display:none; margin-top:12px; padding:12px 16px; border-radius:var(--radius-sm); background:var(--warning-bg); color:var(--warning-dark); display:flex; align-items:center; gap:8px;">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        Отрицательный баланс. Репетитор пришлёт счёт на оплату в конце недели.
+    </div>
+</div>
+
+<div class="card" style="margin-bottom:16px;">
+    <div class="card-header">
+        <h3><i class="bi bi-pencil-square" style="color:var(--primary);"></i> Домашние задания</h3>
+    </div>
+    <div id="homeworkItems">
+        <!-- Загружается через JS -->
+    </div>
+</div>
+
+<!-- Блок "Последние уведомления" -->
+<div class="card">
+    <div class="card-header">
+        <h3><i class="bi bi-bell-fill" style="color:var(--primary);"></i> Последние уведомления</h3>
+        <a href="{{ url_for('profile.index') }}?tab=notifications" class="btn btn-sm btn-secondary">Все</a>
+    </div>
+    <div id="recentNotifications">
+        <!-- Загружается через JS -->
+    </div>
+</div>
+
+<script>
+// =============================================
+// ЗАГРУЗКА ДАННЫХ ДЛЯ ГЛАВНОЙ
+// =============================================
+
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date();
+    const start = today.toISOString().slice(0, 10) + 'T00:00:00';
+    const end = today.toISOString().slice(0, 10) + 'T23:59:59';
+
+    // --- 1. Занятия сегодня ---
+    fetch(`/api/calendar/lessons?start=${start}&end=${end}`)
+        .then(res => res.json())
+        .then(data => {
+            const container = document.getElementById('todayLessons');
+            if (!data.lessons || data.lessons.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <p class="text-muted">На сегодня уроков нет</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = data.lessons.map(l => {
+                const start = new Date(l.start);
+                const end = new Date(start.getTime() + l.duration * 60 * 60 * 1000);
+                const timeStr = `${String(start.getHours()).padStart(2,'0')}:${String(start.getMinutes()).padStart(2,'0')} – ${String(end.getHours()).padStart(2,'0')}:${String(end.getMinutes()).padStart(2,'0')}`;
+                const isPast = new Date(l.start) < new Date();
+                return `
+                    <div class="lesson-item" style="${isPast ? 'text-decoration:line-through; opacity:0.6;' : ''}">
+                        <div class="lesson-time">
+                            <span style="font-size:16px; font-weight:700;">${timeStr}</span>
+                            <div class="text-muted" style="font-size:12px;">${l.duration} ч</div>
+                        </div>
+                        <div class="lesson-info">
+                            <div class="student">
+                                <span class="dotp" style="background:${l.color};"></span>
+                                ${l.subject}
+                            </div>
+                            <div class="subject">${l.tutor}</div>
+                        </div>
+                        <button class="btn btn-sm btn-secondary" onclick="alert('Подробнее: ${l.student} · ${l.subject}')">
+                            Подробнее
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        })
+        .catch(() => {
+            document.getElementById('todayLessons').innerHTML = `
+                <div class="empty-state">
+                    <p class="text-muted">Ошибка загрузки занятий</p>
+                </div>
+            `;
+        });
+
+    // --- 2. Баланс (из данных шаблона) ---
+    const balanceContainer = document.getElementById('balanceItems');
+    let subjects = [];
+    try {
+        subjects = {{ data.subjects|tojson|default('[]')|safe }};
+    } catch(e) {
+        console.warn('Ошибка парсинга subjects:', e);
+        subjects = [];
+    }
+    
+    if (subjects.length === 0) {
+        balanceContainer.innerHTML = `
+            <div class="empty-state">
+                <p class="text-muted">У вас нет активных предметов</p>
+            </div>
+        `;
+    } else {
+        balanceContainer.innerHTML = subjects.map(s => `
+            <div class="lesson-item">
+                <div class="lesson-info">
+                    <div class="student">${s.name || '—'}</div>
+                    <div class="subject">${s.tutor || '—'}</div>
+                </div>
+                <div>
+                    <span class="status-badge ${s.hours_left <= 0 ? 'danger' : 'info'}">
+                        ${s.hours_left || 0} ч
+                    </span>
+                </div>
+            </div>
+        `).join('');
+        
+        // Предупреждение при отрицательном балансе
+        const totalBalance = subjects.reduce((sum, s) => sum + (s.hours_left || 0), 0);
+        if (totalBalance < 0) {
+            document.getElementById('negativeBalanceWarning').style.display = 'flex';
+        }
+    }
+
+    // --- 3. Домашние задания (через API) ---
+    fetch('/api/homework/student')
+        .then(res => res.json())
+        .then(data => {
+            const container = document.getElementById('homeworkItems');
+            const hw = data.homework || [];
+            if (hw.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <p class="text-muted">Всё сдано</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const statusMap = {
+                'ISSUED': { label: 'Выдано', class: 'info' },
+                'OVERDUE': { label: 'Просрочено', class: 'danger' },
+                'SUBMITTED': { label: 'Ждёт проверки', class: 'warning' },
+                'ACCEPTED': { label: 'Принято', class: 'success' },
+                'REVISE': { label: 'На доработку', class: 'warning' }
+            };
+
+            container.innerHTML = hw.map(h => {
+                const st = statusMap[h.status] || { label: h.status, class: 'info' };
+                const isActionNeeded = ['ISSUED', 'OVERDUE', 'REVISE'].includes(h.status);
+                return `
+                    <div class="lesson-item">
+                        <div>
+                            <div class="lead-name">${h.title || '—'}</div>
+                            <div class="lead-date">${h.subject || '—'} · дедлайн ${h.due_date || '—'}</div>
+                        </div>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <span class="status-badge ${st.class}">${st.label}</span>
+                            ${isActionNeeded ? `<button class="btn btn-sm btn-primary" onclick="alert('Выполнить: ${h.id}')">Выполнить</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        })
+        .catch(() => {
+            document.getElementById('homeworkItems').innerHTML = `
+                <div class="empty-state">
+                    <p class="text-muted">Ошибка загрузки заданий</p>
+                </div>
+            `;
+        });
+
+    // --- 4. Последние уведомления (через API) ---
+    fetch('/api/notifications?limit=3')
+        .then(res => res.json())
+        .then(data => {
+            const container = document.getElementById('recentNotifications');
+            const notifs = data.notifications || [];
+            if (notifs.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <p class="text-muted">Нет уведомлений</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = notifs.map(n => `
+                <div class="notification ${n.is_read ? 'read' : 'unread'}">
+                    <div class="icon" style="background:${n.type === 'warning' ? 'var(--warning-bg)' : 'var(--info-bg)'}; color:${n.type === 'warning' ? 'var(--warning-dark)' : 'var(--info-dark)'};">
+                        <i class="bi ${n.type === 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill'}"></i>
+                    </div>
+                    <div style="flex:1;">
+                        <div style="font-size:14px;">${n.title || 'Уведомление'}</div>
+                        <div class="text-muted" style="font-size:12px;">${n.created_at || ''}</div>
+                    </div>
+                    ${!n.is_read ? `<button class="btn btn-sm btn-secondary" onclick="markNotificationRead(${n.id})">Прочитано</button>` : ''}
+                </div>
+            `).join('');
+        })
+        .catch(() => {
+            document.getElementById('recentNotifications').innerHTML = `
+                <div class="empty-state">
+                    <p class="text-muted">Ошибка загрузки уведомлений</p>
+                </div>
+            `;
+        });
+});
+
+// --- Вспомогательная функция для отметки уведомления прочитанным ---
+function markNotificationRead(id) {
+    fetch(`/api/notifications/${id}/read`, { method: 'POST' })
+        .then(() => {
+            location.reload();
+        });
+}
+</script>
+{% endblock %}

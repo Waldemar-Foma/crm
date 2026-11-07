@@ -1,0 +1,32 @@
+/* ============================================
+   LOGO.CSS - ЛОГОТИП
+   ============================================ */
+
+   .brand a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+}
+
+.brand img {
+    height: 32px;
+    width: auto;
+    transition: height 0.3s ease;
+}
+
+@media (max-width: 880px) {
+    .brand img {
+        height: 24px !important;
+    }
+    .brand .brand-sub,
+    .brand span {
+        display: none !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .brand img {
+        height: 20px !important;
+    }
+}

@@ -1,0 +1,28 @@
+<div class="pkm-modal-form">
+    <form id="pkmForm" data-action="edit_lesson" data-id="{{ lesson.id }}">
+        <div class="form-group">
+            <label>Ученик</label>
+            <div class="form-control-static">{{ lesson.student.full_name }}</div>
+        </div>
+        <div class="form-group">
+            <label>Предмет</label>
+            <div class="form-control-static">{{ lesson.student_subject.subject.full_name }}</div>
+        </div>
+        <div class="form-group">
+            <label for="edit_scheduled_at">Дата и время <span class="required">*</span></label>
+            <input type="datetime-local" id="edit_scheduled_at" class="form-control" 
+                   value="{{ lesson.scheduled_at.strftime('%Y-%m-%dT%H:%M') if lesson.scheduled_at else '' }}" required>
+        </div>
+        <div class="form-group">
+            <label for="edit_duration_hours">Длительность (часы) <span class="required">*</span></label>
+            <input type="number" id="edit_duration_hours" class="form-control" step="0.5" min="0.5" 
+                   value="{{ lesson.duration_hours }}" required>
+        </div>
+        <div class="form-group">
+            <label>
+                <input type="checkbox" id="edit_is_trial" {% if lesson.is_trial %}checked{% endif %}>
+                Пробное занятие (вне денег)
+            </label>
+        </div>
+    </form>
+</div>

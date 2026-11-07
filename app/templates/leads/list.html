@@ -1,0 +1,389 @@
+{% extends "base.html" %}
+
+{% block page_title %}Заявки{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/table.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/filter_leads.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3><i class="bi bi-file-earmark-text"></i> Заявки</h3>
+        {% if current_user.role == 'MANAGER' %}
+        <a href="{{ url_for('leads.create_lead') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Новая заявка
+        </a>
+        {% endif %}
+    </div>
+    
+    <!-- Фильтры -->
+    <div class="filters-bar">
+        <select id="filterTariff" class="form-control" onchange="filterLeads()">
+            <option value="">Все тарифы</option>
+            <option value="RESPONSE">Отклик</option>
+            <option value="COMMISSION">Комиссия</option>
+        </select>
+        
+        <select id="filterOutcome" class="form-control" onchange="filterLeads()">
+            <option value="">Любой итог</option>
+            <option value="PENDING">Ожидание</option>
+            <option value="AGREED">Согласились</option>
+            <option value="REFUSED">Отказ</option>
+        </select>
+        
+        <input type="text" id="searchLead" class="form-control" placeholder="Поиск по ученику..." style="max-width: 200px;" oninput="filterLeads()">
+    </div>
+    
+    <div class="table-wrap">
+        <table id="leadsTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Ученик</th>
+                    <th>Предмет</th>
+                    <th>Цена</th>
+                    <th>Ставка</th>
+                    <th>Спред</th>
+                    <th>Тариф</th>
+                    <th>Репетитор</th>
+                    <th>Пробное</th>
+                    <th>Статус пробного</th>
+                    <th>Итог</th>
+                    <th>Фиксация</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody id="leadsBody">
+                <!-- Заполняется через API -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadLeads();
+});
+
+// Словарь статусов для отображения на русском
+const trialStatusMap = {
+    'NEW': 'Ожидают',
+    'TRIAL_SCHEDULED': 'Ожидают',
+    'TRIAL_CONDUCTED': 'Проведено',
+    'TRIAL_NOT_CONDUCTED': 'Не проведено'
+};
+
+const outcomeStatusMap = {
+    'PENDING': 'Ожидание',
+    'AGREED': 'Согласились',
+    'REFUSED': 'Отказ'
+};
+
+const tariffMap = {
+    'RESPONSE': 'Отклик',
+    'COMMISSION': 'Комиссия'
+};
+
+function loadLeads() {
+    fetch('/api/leads/')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('API Response:', data);
+            
+            const tbody = document.getElementById('leadsBody');
+            tbody.innerHTML = '';
+            
+            const leads = data.leads || data.items || data.data || [];
+            
+            if (!Array.isArray(leads)) {
+                console.error('Ожидался массив, получено:', leads);
+                tbody.innerHTML = '<tr><td colspan="13" class="text-center text-muted">Ошибка формата данных</td></tr>';
+                return;
+            }
+            
+            if (leads.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="13" class="text-center text-muted">Нет заявок</td></tr>';
+                return;
+            }
+            
+            leads.forEach(lead => {
+                const tr = document.createElement('tr');
+                tr.className = 'lead-row';
+                tr.dataset.id = lead.id;
+                tr.dataset.tariff = lead.tariff || '';
+                tr.dataset.outcome = lead.outcome || '';
+                tr.dataset.studentName = (lead.student_name || '').toLowerCase();
+                
+                tr.innerHTML = `
+                    <td>#${lead.id}</td>
+                    <td><strong>${lead.student_name || '—'}</strong></td>
+                    <td>${lead.subject_abbr || lead.subject || '—'}</td>
+                    <td>${lead.client_price || '—'} ₽</td>
+                    <td>${lead.tutor_rate || '—'} ₽</td>
+                    <td>
+                        <span class="pill pill-${lead.spread < 1200 ? 'danger' : lead.spread < 1600 ? 'weak' : lead.spread < 2200 ? 'medium' : 'strong'}">
+                            ${lead.spread || '—'} ₽
+                        </span>
+                    </td>
+                    <td>
+                        <span class="pill pill-${lead.tariff === 'COMMISSION' ? 'warning' : 'info'}">
+                            ${tariffMap[lead.tariff] || lead.tariff || '—'}
+                        </span>
+                        ${lead.tariff === 'COMMISSION' && lead.tariff_cost ? `<br><small class="text-muted">${lead.tariff_cost} ₽</small>` : ''}
+                    </td>
+                    <td>${lead.tutor_name || '—'}</td>
+                    <td>
+                        ${lead.trial_date ? new Date(lead.trial_date).toLocaleDateString('ru-RU') + ' ' + new Date(lead.trial_date).toLocaleTimeString('ru-RU', {hour: '2-digit', minute:'2-digit'}) : '—'}
+                    </td>
+                    <td>
+                        ${renderTrialStatusDropdown(lead)}
+                    </td>
+                    <td>
+                        ${renderOutcomeDropdown(lead)}
+                    </td>
+                    <td>${lead.is_fixed ? '🔒' : '📄'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-secondary" onclick="viewLead(${lead.id})">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                        ${!lead.is_fixed ? `
+                        <button class="btn btn-sm btn-success" onclick="fixLead(${lead.id})">
+                            <i class="bi bi-lock"></i>
+                        </button>
+                        ` : ''}
+                    </td>
+                `;
+                
+                tbody.appendChild(tr);
+            });
+            
+            // Инициализируем выпадающие меню
+            initStatusDropdowns();
+        })
+        .catch(error => {
+            console.error('Ошибка загрузки заявок:', error);
+            document.getElementById('leadsBody').innerHTML = 
+                '<tr><td colspan="13" class="text-center text-danger">Ошибка загрузки: ' + error.message + '</td></tr>';
+        });
+}
+
+// Рендеринг выпадающего меню для статуса пробного
+function renderTrialStatusDropdown(lead) {
+    const currentStatus = lead.trial_status || 'NEW';
+    const statusClass = currentStatus === 'TRIAL_CONDUCTED' ? 'trial-conducted' : 
+                        currentStatus === 'TRIAL_NOT_CONDUCTED' ? 'trial-not-conducted' : 
+                        'trial-pending';
+    
+    if (lead.is_fixed) {
+        return `<span class="status-trigger ${statusClass} locked">${trialStatusMap[currentStatus] || currentStatus}</span>`;
+    }
+    
+    return `
+        <div class="status-dropdown" data-lead-id="${lead.id}" data-status-type="trial">
+            <button class="status-trigger ${statusClass}" onclick="toggleDropdown(event, this)">
+                ${trialStatusMap[currentStatus] || currentStatus}
+            </button>
+            <div class="status-menu">
+                <div class="status-menu-item ${currentStatus === 'NEW' ? 'selected' : ''}" onclick="selectStatus(event, ${lead.id}, 'trial', 'NEW')">
+                    Ожидают ${currentStatus === 'NEW' ? '<span class="check">✓</span>' : ''}
+                </div>
+                <div class="status-menu-item ${currentStatus === 'TRIAL_CONDUCTED' ? 'selected' : ''}" onclick="selectStatus(event, ${lead.id}, 'trial', 'TRIAL_CONDUCTED')">
+                    Проведено ${currentStatus === 'TRIAL_CONDUCTED' ? '<span class="check">✓</span>' : ''}
+                </div>
+                <div class="status-menu-item ${currentStatus === 'TRIAL_NOT_CONDUCTED' ? 'selected' : ''}" onclick="selectStatus(event, ${lead.id}, 'trial', 'TRIAL_NOT_CONDUCTED')">
+                    Не проведено ${currentStatus === 'TRIAL_NOT_CONDUCTED' ? '<span class="check">✓</span>' : ''}
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// Рендеринг выпадающего меню для итога
+function renderOutcomeDropdown(lead) {
+    const currentOutcome = lead.outcome || 'PENDING';
+    const outcomeClass = currentOutcome === 'AGREED' ? 'outcome-agreed' : 
+                         currentOutcome === 'REFUSED' ? 'outcome-refused' : 
+                         'outcome-pending';
+    
+    if (lead.is_fixed) {
+        return `<span class="status-trigger ${outcomeClass} locked">${outcomeStatusMap[currentOutcome] || currentOutcome}</span>`;
+    }
+    
+    return `
+        <div class="status-dropdown" data-lead-id="${lead.id}" data-status-type="outcome">
+            <button class="status-trigger ${outcomeClass}" onclick="toggleDropdown(event, this)">
+                ${outcomeStatusMap[currentOutcome] || currentOutcome}
+            </button>
+            <div class="status-menu">
+                <div class="status-menu-item ${currentOutcome === 'PENDING' ? 'selected' : ''}" onclick="selectStatus(event, ${lead.id}, 'outcome', 'PENDING')">
+                    Ожидание ${currentOutcome === 'PENDING' ? '<span class="check">✓</span>' : ''}
+                </div>
+                <div class="status-menu-item ${currentOutcome === 'AGREED' ? 'selected' : ''}" onclick="selectStatus(event, ${lead.id}, 'outcome', 'AGREED')">
+                    Согласились ${currentOutcome === 'AGREED' ? '<span class="check">✓</span>' : ''}
+                </div>
+                <div class="status-menu-item ${currentOutcome === 'REFUSED' ? 'selected' : ''}" onclick="selectStatus(event, ${lead.id}, 'outcome', 'REFUSED')">
+                    Отказ ${currentOutcome === 'REFUSED' ? '<span class="check">✓</span>' : ''}
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// Переключение выпадающего меню
+function toggleDropdown(event, trigger) {
+    event.stopPropagation();
+    
+    // Закрываем все открытые меню
+    document.querySelectorAll('.status-menu.show').forEach(menu => {
+        if (menu !== trigger.nextElementSibling) {
+            menu.classList.remove('show');
+        }
+    });
+    
+    // Переключаем текущее меню
+    const menu = trigger.nextElementSibling;
+    if (menu) {
+        menu.classList.toggle('show');
+    }
+}
+
+// Выбор статуса
+function selectStatus(event, leadId, statusType, value) {
+    event.stopPropagation();
+    
+    // Закрываем меню
+    const dropdown = event.target.closest('.status-dropdown');
+    if (dropdown) {
+        const menu = dropdown.querySelector('.status-menu');
+        if (menu) {
+            menu.classList.remove('show');
+        }
+    }
+    
+    // Отправляем запрос на обновление
+    const data = {};
+    if (statusType === 'trial') {
+        data.trial_status = value;
+    } else {
+        data.outcome = value;
+    }
+    
+    fetch(`/api/leads/${leadId}/status`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': window.getCsrfToken()
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.error) {
+            alert('Ошибка: ' + result.error);
+        }
+        // Перезагружаем таблицу
+        loadLeads();
+    })
+    .catch(error => {
+        console.error('Ошибка:', error);
+        alert('Произошла ошибка при обновлении статуса');
+    });
+}
+
+// Закрытие меню при клике вне
+document.addEventListener('click', function(event) {
+    if (!event.target.closest('.status-dropdown')) {
+        document.querySelectorAll('.status-menu.show').forEach(menu => {
+            menu.classList.remove('show');
+        });
+    }
+});
+
+// Инициализация выпадающих меню
+function initStatusDropdowns() {
+    // Добавляем обработчики для закрытия меню
+    document.querySelectorAll('.status-dropdown').forEach(dropdown => {
+        dropdown.addEventListener('click', function(e) {
+            e.stopPropagation();
+        });
+    });
+}
+
+// Фильтрация заявок
+function filterLeads() {
+    const tariffFilter = document.getElementById('filterTariff').value;
+    const outcomeFilter = document.getElementById('filterOutcome').value;
+    const search = document.getElementById('searchLead').value.toLowerCase();
+    
+    const rows = document.querySelectorAll('.lead-row');
+    
+    rows.forEach(row => {
+        let show = true;
+        
+        // Фильтр по тарифу
+        if (tariffFilter && row.dataset.tariff !== tariffFilter) {
+            show = false;
+        }
+        
+        // Фильтр по итогу
+        if (outcomeFilter && row.dataset.outcome !== outcomeFilter) {
+            show = false;
+        }
+        
+        // Поиск по имени ученика
+        if (search && !row.dataset.studentName.includes(search)) {
+            show = false;
+        }
+        
+        row.style.display = show ? '' : 'none';
+    });
+}
+
+function viewLead(id) {
+    window.location.href = `/leads/${id}`;
+}
+
+function fixLead(id) {
+    if (!confirm('Зафиксировать заявку? После фиксации редактирование станет недоступным.')) {
+        return;
+    }
+    
+    fetch(`/api/leads/${id}/fix`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': window.getCsrfToken()
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.error) {
+            alert('Ошибка: ' + data.error);
+        } else {
+            alert(data.message);
+            loadLeads();
+        }
+    })
+    .catch(error => {
+        console.error('Ошибка фиксации:', error);
+        alert('Произошла ошибка при фиксации заявки');
+    });
+}
+</script>
+
+<style>
+.pill-strong { background: #d4edda; color: #155724; }
+.pill-medium { background: #fff3cd; color: #856404; }
+.pill-weak { background: #fff3cd; color: #856404; }
+.pill-danger { background: #f8d7da; color: #721c24; }
+.pill-info { background: #cce5ff; color: #004085; }
+.pill-warning { background: #fff3cd; color: #856404; }
+</style>
+{% endblock %}

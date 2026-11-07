@@ -1,0 +1,360 @@
+<!-- ============================================================
+     МОДАЛКА: РЕДАКТИРОВАНИЕ ЗАНЯТИЯ
+     ============================================================ -->
+     <div id="editLessonModal" class="pkm-modal-overlay">
+        <div class="pkm-modal-content">
+            <div class="pkm-modal-header">
+                <div>
+                    <h3><i class="bi bi-pencil"></i> Редактировать занятие</h3>
+                    <div class="sub">Измените параметры занятия</div>
+                </div>
+                <button class="pkm-modal-close" onclick="window.closeModal('editLessonModal')">✕</button>
+            </div>
+            <div class="pkm-modal-body">
+                <div id="editLessonInfo" class="modal-info-block"></div>
+                <form id="editLessonForm" onsubmit="event.preventDefault(); window.saveLessonEdit();">
+                    <div class="form-group">
+                        <label for="edit_scheduled_at">Дата и время <span class="required">*</span></label>
+                        <input type="datetime-local" id="edit_scheduled_at" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_duration_hours">Длительность (часы) <span class="required">*</span></label>
+                        <input type="number" id="edit_duration_hours" class="form-control" step="0.5" min="0.5" value="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-check">
+                            <input type="checkbox" id="edit_is_trial">
+                            <span>Пробное занятие (вне денег)</span>
+                        </label>
+                    </div>
+                    <div class="form-group" id="editOutcomeGroup" style="display:none;">
+                        <label>Исход занятия</label>
+                        <div id="editOutcomeDisplay" class="modal-outcome-display"></div>
+                    </div>
+                </form>
+            </div>
+            <div class="pkm-modal-footer">
+                <button class="btn btn-secondary" onclick="window.closeModal('editLessonModal')">
+                    <i class="bi bi-x-circle"></i> Отмена
+                </button>
+                <button class="btn btn-primary" onclick="window.saveLessonEdit()">
+                    <i class="bi bi-check-circle"></i> Сохранить
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ============================================================
+         МОДАЛКА: ПЕРЕНОС ЗАНЯТИЯ
+         ============================================================ -->
+    <div id="moveLessonModal" class="pkm-modal-overlay">
+        <div class="pkm-modal-content">
+            <div class="pkm-modal-header">
+                <div>
+                    <h3><i class="bi bi-arrow-right"></i> Перенос занятия</h3>
+                    <div class="sub">Укажите новое время и причину переноса</div>
+                </div>
+                <button class="pkm-modal-close" onclick="window.closeModal('moveLessonModal')">✕</button>
+            </div>
+            <div class="pkm-modal-body">
+                <div id="moveLessonInfo" class="modal-info-block"></div>
+                <form id="moveLessonForm" onsubmit="event.preventDefault(); window.submitMoveLesson();">
+                    <div class="form-group">
+                        <label for="move_new_time">Новое время <span class="required">*</span></label>
+                        <input type="datetime-local" id="move_new_time" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="move_reason">Причина переноса <span class="required">*</span></label>
+                        <textarea id="move_reason" class="form-control" rows="3"
+                                  placeholder="Опишите причину переноса (минимум 10 символов)" required></textarea>
+                        <div class="form-help">Минимум 10 символов</div>
+                    </div>
+                </form>
+            </div>
+            <div class="pkm-modal-footer">
+                <button class="btn btn-secondary" onclick="window.closeModal('moveLessonModal')">
+                    <i class="bi bi-x-circle"></i> Отмена
+                </button>
+                <button class="btn btn-primary" onclick="window.submitMoveLesson()">
+                    <i class="bi bi-arrow-right"></i> Перенести
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ============================================================
+         МОДАЛКА: ОТМЕНА ЗАНЯТИЯ
+         ============================================================ -->
+    <div id="cancelLessonModal" class="pkm-modal-overlay">
+        <div class="pkm-modal-content">
+            <div class="pkm-modal-header">
+                <div>
+                    <h3><i class="bi bi-x-circle" style="color:var(--danger);"></i> Отмена занятия</h3>
+                    <div class="sub">Укажите причину отмены</div>
+                </div>
+                <button class="pkm-modal-close" onclick="window.closeModal('cancelLessonModal')">✕</button>
+            </div>
+            <div class="pkm-modal-body">
+                <div id="cancelLessonInfo" class="modal-info-block"></div>
+                <div class="modal-alert modal-alert--danger">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    Внимание! Отменённое занятие не списывается с баланса ученика.
+                </div>
+                <form id="cancelLessonForm" onsubmit="event.preventDefault(); window.submitCancelLesson();">
+                    <div class="form-group">
+                        <label for="cancel_reason">Причина отмены <span class="required">*</span></label>
+                        <textarea id="cancel_reason" class="form-control" rows="3"
+                                  placeholder="Опишите причину отмены (минимум 10 символов)" required></textarea>
+                        <div class="form-help">Минимум 10 символов</div>
+                    </div>
+                </form>
+            </div>
+            <div class="pkm-modal-footer">
+                <button class="btn btn-secondary" onclick="window.closeModal('cancelLessonModal')">
+                    <i class="bi bi-x-circle"></i> Отмена
+                </button>
+                <button class="btn btn-danger" onclick="window.submitCancelLesson()">
+                    <i class="bi bi-x-circle"></i> Отменить занятие
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ============================================================
+         МОДАЛКА: СОЗДАНИЕ ЗАНЯТИЯ
+         ============================================================ -->
+    <div id="addLessonModal" class="pkm-modal-overlay">
+        <div class="pkm-modal-content">
+            <div class="pkm-modal-header">
+                <div>
+                    <h3><i class="bi bi-plus-circle"></i> Создать занятие</h3>
+                    <div class="sub">Добавьте новое занятие в расписание</div>
+                </div>
+                <button class="pkm-modal-close" onclick="window.closeModal('addLessonModal')">✕</button>
+            </div>
+            <div class="pkm-modal-body">
+                <form id="addLessonForm" onsubmit="event.preventDefault(); window.submitAddLesson();">
+                    <div class="form-group">
+                        <label for="add_student_subject_id">Ученик и предмет <span class="required">*</span></label>
+                        <select id="add_student_subject_id" class="form-control" required>
+                            <option value="">Выберите ученика и предмет</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="add_scheduled_at">Дата и время <span class="required">*</span></label>
+                        <input type="datetime-local" id="add_scheduled_at" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="add_duration_hours">Длительность (часы) <span class="required">*</span></label>
+                        <input type="number" id="add_duration_hours" class="form-control" step="0.5" min="0.5" value="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-check">
+                            <input type="checkbox" id="add_is_trial">
+                            <span>Пробное занятие (вне денег)</span>
+                        </label>
+                    </div>
+                </form>
+            </div>
+            <div class="pkm-modal-footer">
+                <button class="btn btn-secondary" onclick="window.closeModal('addLessonModal')">
+                    <i class="bi bi-x-circle"></i> Отмена
+                </button>
+                <button class="btn btn-primary" onclick="window.submitAddLesson()">
+                    <i class="bi bi-plus-circle"></i> Создать
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ============================================================
+         МОДАЛКА: ЗАКРЫТИЕ ЗАНЯТИЯ
+         ============================================================ -->
+    <div id="closeLessonModal" class="pkm-modal-overlay">
+        <div class="pkm-modal-content">
+            <div class="pkm-modal-header">
+                <div>
+                    <h3><i class="bi bi-check-circle"></i> Закрыть занятие</h3>
+                    <div class="sub">Выберите исход занятия</div>
+                </div>
+                <button class="pkm-modal-close" onclick="window.closeModal('closeLessonModal')">✕</button>
+            </div>
+            <div class="pkm-modal-body">
+                <div id="closeLessonInfo" class="modal-info-block"></div>
+                <form id="closeLessonForm" onsubmit="event.preventDefault(); window.submitCloseLesson();">
+                    <div class="form-group">
+                        <label for="close_outcome">Исход занятия <span class="required">*</span></label>
+                        <select id="close_outcome" class="form-control" required onchange="window.toggleCloseComment()">
+                            <option value="">Выберите исход</option>
+                            <option value="CONDUCTED">Проведён (списание часов)</option>
+                            <option value="CHARGED">Списан (поздняя отмена/неявка)</option>
+                            <option value="CUSTOM">Свой вариант (комментарий обязателен)</option>
+                            <option value="CANCELLED">Отменён (без списания)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="closeCommentGroup">
+                        <label for="close_comment">Комментарий</label>
+                        <textarea id="close_comment" class="form-control" rows="3"
+                                  placeholder="Обязателен для 'Свой вариант' и 'Отменён'"></textarea>
+                        <div class="form-help" id="closeCommentHelp">Минимум 10 символов для "Свой вариант" и "Отменён"</div>
+                    </div>
+                </form>
+            </div>
+            <div class="pkm-modal-footer">
+                <button class="btn btn-secondary" onclick="window.closeModal('closeLessonModal')">
+                    <i class="bi bi-x-circle"></i> Отмена
+                </button>
+                <button class="btn btn-primary" onclick="window.submitCloseLesson()">
+                    <i class="bi bi-check-circle"></i> Закрыть занятие
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ============================================================
+         МОДАЛКА: ФИКСАЦИЯ ЗАЯВКИ
+         ============================================================ -->
+    <div id="fixLeadModal" class="pkm-modal-overlay">
+        <div class="pkm-modal-content">
+            <div class="pkm-modal-header">
+                <div>
+                    <h3><i class="bi bi-lock"></i> Фиксация заявки</h3>
+                    <div class="sub">Подтвердите фиксацию заявки</div>
+                </div>
+                <button class="pkm-modal-close" onclick="window.closeModal('fixLeadModal')">✕</button>
+            </div>
+            <div class="pkm-modal-body">
+                <div id="fixLeadInfo" class="modal-info-block"></div>
+                <div class="modal-alert modal-alert--warning">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    После фиксации заявка становится недоступной для редактирования.
+                </div>
+                <p class="modal-hint">Вы уверены, что хотите зафиксировать эту заявку?</p>
+            </div>
+            <div class="pkm-modal-footer">
+                <button class="btn btn-secondary" onclick="window.closeModal('fixLeadModal')">
+                    <i class="bi bi-x-circle"></i> Отмена
+                </button>
+                <button class="btn btn-primary" onclick="window.submitFixLead()">
+                    <i class="bi bi-lock"></i> Зафиксировать
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ============================================================
+         МОДАЛКА: КОНВЕРТАЦИЯ ЗАЯВКИ В УЧЕНИКА
+         ============================================================ -->
+    <div id="convertLeadModal" class="pkm-modal-overlay">
+        <div class="pkm-modal-content">
+            <div class="pkm-modal-header">
+                <div>
+                    <h3><i class="bi bi-person-plus"></i> Конвертация в ученика</h3>
+                    <div class="sub">Создать ученика из заявки</div>
+                </div>
+                <button class="pkm-modal-close" onclick="window.closeModal('convertLeadModal')">✕</button>
+            </div>
+            <div class="pkm-modal-body">
+                <div id="convertLeadInfo" class="modal-info-block"></div>
+                <div class="modal-alert modal-alert--success">
+                    <i class="bi bi-info-circle-fill"></i>
+                    Для конвертации требуется: заявка зафиксирована, пробное проведено, итог "Согласились".
+                </div>
+                <p class="modal-hint">Будет создан ученик с предметом и назначен текущий репетитор.</p>
+            </div>
+            <div class="pkm-modal-footer">
+                <button class="btn btn-secondary" onclick="window.closeModal('convertLeadModal')">
+                    <i class="bi bi-x-circle"></i> Отмена
+                </button>
+                <button class="btn btn-success" onclick="window.submitConvertLead()">
+                    <i class="bi bi-person-plus"></i> Конвертировать
+                </button>
+            </div>
+        </div>
+    </div>
+
+<div id="createInvoiceModal" class="pkm-modal-overlay">
+    <div class="pkm-modal-content" style="max-width:560px;">
+        <div class="pkm-modal-header">
+            <div>
+                <h3><i class="bi bi-file-earmark-text"></i> Счёт на оплату</h3>
+                <div class="sub" id="createInvoiceSubtitle">Загрузка...</div>
+            </div>
+            <button class="pkm-modal-close" onclick="window.InvoiceModal.close()">✕</button>
+        </div>
+
+        <!-- СОСТОЯНИЕ 1: превью долга + кнопка "Создать и отправить" -->
+        <div class="pkm-modal-body" id="invoiceStepPreview">
+            <div id="invoiceDebtInfo">
+                <div style="text-align:center; padding:20px; color:var(--text-muted);">
+                    <i class="bi bi-arrow-repeat" style="font-size:24px; animation:spin 1s linear infinite;"></i>
+                    <p style="margin-top:8px;">Загрузка...</p>
+                </div>
+            </div>
+
+            <div id="invoicePendingWarning" style="display:none; margin-top:12px; padding:12px 16px; border-radius:8px; background:var(--warning-bg, #FEF3C7); color:var(--warning-dark, #92400E); border-left:4px solid var(--warning, #F59E0B);">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span id="invoicePendingWarningText"></span>
+            </div>
+        </div>
+
+        <!-- СОСТОЯНИЕ 2: счёт создан, ссылка -->
+        <div class="pkm-modal-body" id="invoiceStepDone" style="display:none;">
+            <div style="text-align:center; padding:12px 0 20px;">
+                <div style="width:64px; height:64px; border-radius:50%; background:var(--success-bg, #D1FAE5); color:var(--success, #10B981); display:inline-flex; align-items:center; justify-content:center; font-size:32px;">
+                    <i class="bi bi-check-circle-fill"></i>
+                </div>
+                <h4 style="margin-top:12px;" id="invoiceDoneTitle">Счёт создан</h4>
+                <p style="color:var(--text-muted); font-size:14px; margin-top:4px;" id="invoiceDoneMessage">
+                    Уведомление отправлено ученику
+                </p>
+            </div>
+
+            <div class="form-group">
+                <label>Ссылка на оплату</label>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="invoicePaymentLink" class="form-control" readonly style="flex:1;">
+                    <button type="button" class="btn btn-secondary" onclick="window.InvoiceModal.copyLink()">
+                        <i class="bi bi-clipboard"></i>
+                    </button>
+                </div>
+                <div class="form-help">Ссылка активна в течение 3 дней</div>
+            </div>
+
+            <div style="display:flex; gap:8px; margin-top:8px;">
+                <div style="flex:1;">
+                    <label style="font-size:13px; color:var(--text-muted);">Сумма</label>
+                    <div style="font-size:20px; font-weight:700;" id="invoiceAmount">—</div>
+                </div>
+                <div style="flex:1;">
+                    <label style="font-size:13px; color:var(--text-muted);">Действует до</label>
+                    <div style="font-size:14px; font-weight:500; margin-top:4px;" id="invoiceExpires">—</div>
+                </div>
+            </div>
+
+            <!-- Песочница: симуляция оплаты -->
+            <div id="invoiceSandboxBlock" style="display:none; margin-top:20px; padding:16px; border-radius:8px; background:var(--gray-50, #F9FAFB); border:1px dashed var(--border, #E5E7EB);">
+                <div style="font-size:13px; color:var(--text-muted); margin-bottom:8px;">
+                    <i class="bi bi-lightning-charge-fill" style="color:var(--warning, #F59E0B);"></i>
+                    <b>Режим песочницы</b>
+                </div>
+                <p style="font-size:13px; color:var(--text-secondary); margin:0 0 10px;">
+                    Можно сымитировать оплату, чтобы посмотреть, как списываются деньги с баланса ученика.
+                </p>
+                <button type="button" class="btn btn-warning btn-sm" style="width:100%;" onclick="window.InvoiceModal.simulate()">
+                    <i class="bi bi-lightning-charge"></i> Симулировать оплату
+                </button>
+            </div>
+        </div>
+
+        <!-- ФУТЕР -->
+        <div class="pkm-modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="window.InvoiceModal.close()">
+                <i class="bi bi-x-circle"></i> Закрыть
+            </button>
+            <button type="button" class="btn btn-primary" id="invoiceCreateBtn" onclick="window.InvoiceModal.createAndSend()">
+                <i class="bi bi-send"></i> Создать и отправить
+            </button>
+        </div>
+    </div>
+</div>

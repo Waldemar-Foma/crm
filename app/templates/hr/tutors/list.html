@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block page_title %}Репетиторы (HR){% endblock %}
+
+{% block content %}
+<div class="dashboard">
+
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="bi bi-person-badge-fill"></i> Репетиторы</h3>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <span class="badge">{{ tutors|length }}</span>
+                <a href="{{ url_for('hr.create_tutor') }}" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus-lg"></i> Добавить репетитора
+                </a>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Репетитор</th>
+                        <th>Предметы</th>
+                        <th>Телефон</th>
+                        <th>Менеджер</th>
+                        <th>Статус</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tutor in tutors %}
+                    <tr class="tutor-row" data-pkm="tutor-row" data-id="{{ tutor.id }}"
+                        data-name="{{ tutor.full_name }}">
+                        <td>
+                            <a href="{{ url_for('tutors.tutor_detail', tutor_id=tutor.id) }}" class="btn-link">
+                                <strong>{{ tutor.full_name }}</strong>
+                            </a>
+                            <div style="font-size:12px; color:var(--text-muted);">{{ tutor.email }}</div>
+                        </td>
+                        <td>
+                            {% set subj_list = tutor.tutor_subjects|selectattr('is_active')|list %}
+                            {% if subj_list %}
+                                <div style="display:flex; flex-wrap:wrap; gap:4px;">
+                                    {% for ts in subj_list %}
+                                        <span class="badge badge--primary" style="font-size:11px;">
+                                            {% if ts.is_primary %}
+                                                <i class="bi bi-star-fill" style="font-size:9px;"></i>
+                                            {% endif %}
+                                            {{ ts.subject.full_name if ts.subject else '—' }}
+                                        </span>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ tutor.phone or '—' }}</td>
+                        <td>
+                            {% if tutor.manager %}
+                                {{ tutor.manager.full_name }}
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if tutor.is_active %}
+                                <span class="status-badge success">Активен</span>
+                            {% else %}
+                                <span class="status-badge danger">Неактивен</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('hr.edit_tutor', tutor_id=tutor.id) }}"
+                               class="btn btn-sm btn-secondary">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{{ url_for('tutors.tutor_detail', tutor_id=tutor.id) }}"
+                               class="btn btn-sm btn-secondary">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted">
+                            <i class="bi bi-inbox-fill" style="font-size:32px; display:block; margin-bottom:8px;"></i>
+                            Нет репетиторов
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

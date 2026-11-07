@@ -1,0 +1,275 @@
+<!-- app/templates/tutors/rates.html -->
+{% extends "base.html" %}
+
+{% block page_title %}Ставки репетитора: {{ tutor.full_name }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 900px; margin: 0 auto;">
+    <div class="card-header">
+        <h3><i class="bi bi-cash-coin"></i> Карта ставок — {{ tutor.full_name }}</h3>
+        <div>
+            <a href="{{ url_for('tutors.tutor_detail', tutor_id=tutor.id) }}" class="btn btn-sm btn-secondary">
+                <i class="bi bi-arrow-left"></i> К репетитору
+            </a>
+            <button class="btn btn-sm btn-primary" onclick="showAddRateForm()">
+                <i class="bi bi-plus-lg"></i> Добавить строку
+            </button>
+        </div>
+    </div>
+    
+    <!-- Пояснение -->
+    <div style="background: var(--info-bg); padding: 12px 16px; border-radius: var(--radius-sm); margin-bottom: 16px; font-size: 13px; color: var(--info-dark);">
+        <i class="bi bi-info-circle-fill"></i>
+        Ставка выбирается первым совпадением сверху вниз. Изменение карты действует на будущие назначения.
+    </div>
+    
+    <!-- Таблица ставок -->
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th style="width: 40px;">#</th>
+                    <th>Вид работы</th>
+                    <th>Предмет</th>
+                    <th>Ставка (₽/час)</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody id="ratesTable">
+                {% for card in rate_cards %}
+                <tr data-id="{{ card.id }}">
+                    <td>{{ loop.index }}</td>
+                    <td>
+                        {% if card.work_type == 'ANY' %}
+                            <span class="badge">Любой</span>
+                        {% else %}
+                            {{ card.work_type }}
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if card.subject_id %}
+                            {{ card.subject.full_name if card.subject else '—' }}
+                        {% else %}
+                            <span class="badge">Любой</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="rate-value">{{ card.rate }} ₽</span>
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-secondary" onclick="editRate({{ card.id }}, {{ card.rate }})">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteRate({{ card.id }})">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center text-muted">
+                        <i class="bi bi-inbox-fill" style="font-size: 32px; display: block; margin-bottom: 8px;"></i>
+                        Нет настроенных ставок
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Кнопка "Применить ко всем" -->
+    <div style="margin-top: 16px; display: flex; justify-content: flex-end;">
+        <button class="btn btn-warning" onclick="applyToAll()">
+            <i class="bi bi-arrow-repeat"></i> Применить ко всем ученикам
+        </button>
+    </div>
+</div>
+
+<!-- Модальное окно добавления -->
+<div id="rateModal" class="modal-overlay" style="display:none;">
+    <div class="modal" style="max-width: 500px;">
+        <div class="modal-header">
+            <h3 id="modalTitle"><i class="bi bi-plus-circle"></i> Добавить ставку</h3>
+            <button onclick="closeModal()" class="modal-close">✕</button>
+        </div>
+        <div class="modal-body" style="padding: 20px 24px;">
+            <form id="rateForm" method="POST" action="{{ url_for('tutors.tutor_rates', tutor_id=tutor.id) }}">
+                {{ csrf_input()|safe }}
+                <input type="hidden" id="rate_card_id" value="">
+                
+                <div class="form-group">
+                    <label for="work_type">Вид работы</label>
+                    <select id="work_type" name="work_type" class="form-control" required>
+                        <option value="ANY">Любой</option>
+                        <option value="EGE">ЕГЭ</option>
+                        <option value="OGE">ОГЭ</option>
+                        <option value="PROGRESS">Повышение успеваемости</option>
+                        <option value="CONTROL">Контрольная/Самостоятельная</option>
+                        <option value="VPR">МЦКО/ВПР</option>
+                        <option value="ENTRY">Поступление</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="subject_id">Предмет</label>
+                    <select id="subject_id" name="subject_id" class="form-control">
+                        <option value="">Любой</option>
+                        {% for subject in subjects %}
+                        <option value="{{ subject.id }}">{{ subject.full_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="rate">Ставка (₽/час) <span class="required">*</span></label>
+                    <input type="number" id="rate" name="rate" class="form-control" required placeholder="1200" step="100" min="0">
+                </div>
+                
+                <div class="form-group">
+                    <label for="position">Приоритет (порядок)</label>
+                    <input type="number" id="position" name="position" class="form-control" placeholder="1" min="1">
+                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+                        Чем меньше число, тем выше приоритет
+                    </div>
+                </div>
+                
+                <div style="display: flex; gap: 12px; margin-top: 16px;">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> Сохранить
+                    </button>
+                    <button type="button" onclick="closeModal()" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i> Отмена
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function showAddRateForm() {
+    document.getElementById('modalTitle').innerHTML = '<i class="bi bi-plus-circle"></i> Добавить ставку';
+    document.getElementById('rate_card_id').value = '';
+    document.getElementById('work_type').value = 'ANY';
+    document.getElementById('subject_id').value = '';
+    document.getElementById('rate').value = '';
+    document.getElementById('position').value = '';
+    
+    document.getElementById('rateModal').style.display = 'flex';
+}
+
+function closeModal() {
+    document.getElementById('rateModal').style.display = 'none';
+}
+
+function editRate(id, currentRate) {
+    document.getElementById('modalTitle').innerHTML = '<i class="bi bi-pencil"></i> Редактировать ставку';
+    document.getElementById('rate_card_id').value = id;
+    document.getElementById('rate').value = currentRate;
+    
+    // Находим строку в таблице
+    const row = document.querySelector(`tr[data-id="${id}"]`);
+    if (row) {
+        const cells = row.querySelectorAll('td');
+        // Получаем work_type и subject_id из ячеек
+        // ... (упрощенно)
+    }
+    
+    document.getElementById('rateModal').style.display = 'flex';
+}
+
+function deleteRate(id) {
+    if (!confirm('Удалить эту ставку?')) {
+        return;
+    }
+    
+    fetch(`/tutors/rates/${id}/delete`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken()
+        }
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            location.reload();
+        } else {
+            alert(result.error);
+        }
+    });
+}
+
+function applyToAll() {
+    if (!confirm('Применить текущую карту ставок ко всем ученикам репетитора?')) {
+        return;
+    }
+    
+    fetch(`/tutors/{{ tutor.id }}/rates/apply-all`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken()
+        }
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            alert(result.message);
+        } else {
+            alert(result.error);
+        }
+    });
+}
+
+function getCsrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.content : '';
+}
+</script>
+
+<style>
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+.modal {
+    background: #fff;
+    border-radius: 8px;
+    max-width: 90%;
+    max-height: 90%;
+    overflow-y: auto;
+}
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    border-bottom: 1px solid #e0e0e0;
+}
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    color: #666;
+}
+.modal-body {
+    padding: 20px 24px;
+}
+.required { color: var(--danger); }
+.rate-value {
+    font-weight: 600;
+    color: var(--primary);
+    font-size: 16px;
+}
+</style>
+{% endblock %}

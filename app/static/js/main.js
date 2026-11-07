@@ -1,0 +1,462 @@
+(function() {
+    'use strict';
+
+    // ============================================
+    // HELPERS
+    // ============================================
+    function getCsrfToken() {
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.getAttribute('content') : '';
+    }
+
+    // ============================================
+    // УВЕДОМЛЕНИЯ
+    // ============================================
+
+    window.toggleNotifications = function() {
+        var panel = document.getElementById('notificationsPanel');
+        if (!panel) return;
+
+        if (panel.classList.contains('active')) {
+            panel.classList.remove('active');
+        } else {
+            panel.classList.add('active');
+            loadNotifications('unread');
+        }
+    };
+
+    window.closeNotifications = function() {
+        var panel = document.getElementById('notificationsPanel');
+        if (panel) panel.classList.remove('active');
+    };
+
+    function loadNotifications(filter) {
+        filter = filter || 'unread';
+        var list = document.getElementById('notificationsList');
+        if (!list) return;
+
+        list.innerHTML = `
+            <div style="text-align:center; padding:40px 20px; color:var(--text-muted);">
+                <i class="bi bi-arrow-repeat" style="font-size:32px; display:block; margin-bottom:8px; animation: spin 1s linear infinite;"></i>
+                <span style="font-size:14px;">Загрузка...</span>
+            </div>
+        `;
+
+        fetch('/api/notifications/?filter=' + filter, { credentials: 'same-origin' })
+            .then(function(response) {
+                if (!response.ok) throw new Error('Ошибка загрузки');
+                return response.json();
+            })
+            .then(function(data) {
+                var notifications = data.notifications || [];
+
+                if (notifications.length === 0) {
+                    list.innerHTML =
+                        '<div class="empty-state">' +
+                            '<i class="bi bi-inbox"></i>' +
+                            '<p>Нет уведомлений</p>' +
+                        '</div>';
+                } else {
+                    list.innerHTML = notifications.map(function(notif) {
+                        var iconMap = {
+                            'info': 'bi bi-info-circle',
+                            'success': 'bi bi-check-circle',
+                            'warning': 'bi bi-exclamation-triangle',
+                            'danger': 'bi bi-x-circle',
+                            'primary': 'bi bi-star'
+                        };
+                        var iconClass = iconMap[notif.type] || 'bi bi-bell';
+                        var iconType = notif.type || 'info';
+                        var badgeClass = notif.is_read ? 'read' : 'unread';
+                        var time = notif.created_at ? formatTime(notif.created_at) : '';
+
+                        return (
+                            '<div class="notification-item" data-id="' + notif.id + '" onclick="window.markRead(' + notif.id + ')">' +
+                                '<div class="notif-icon ' + iconType + '">' +
+                                    '<i class="' + iconClass + '"></i>' +
+                                '</div>' +
+                                '<div class="notif-content">' +
+                                    '<div class="title">' + (notif.title || 'Уведомление') + '</div>' +
+                                    '<div class="desc">' + (notif.message || '') + '</div>' +
+                                    (time ? '<div class="time"><i class="bi bi-clock"></i> ' + time + '</div>' : '') +
+                                    (notif.link ? '<a href="' + notif.link + '" class="notif-link" onclick="event.stopPropagation();">Подробнее →</a>' : '') +
+                                '</div>' +
+                                '<div class="notif-badge ' + badgeClass + '"></div>' +
+                            '</div>'
+                        );
+                    }).join('');
+                }
+
+                updateBadge();
+            })
+            .catch(function(error) {
+                console.error('Ошибка загрузки уведомлений:', error);
+                list.innerHTML =
+                    '<div style="text-align:center; padding:40px 20px; color:var(--danger);">' +
+                        '<i class="bi bi-exclamation-triangle" style="font-size:32px; display:block; margin-bottom:8px;"></i>' +
+                        '<span style="font-size:14px;">Ошибка загрузки</span>' +
+                        '<button onclick="loadNotifications(\'unread\')" class="btn btn-sm btn-primary" style="margin-top:12px;">' +
+                            '<i class="bi bi-arrow-repeat"></i> Повторить' +
+                        '</button>' +
+                    '</div>';
+            });
+    }
+
+    function formatTime(isoString) {
+        var date = new Date(isoString);
+        var now = new Date();
+        var diff = Math.floor((now - date) / 1000);
+
+        if (diff < 60) return 'только что';
+        if (diff < 3600) return Math.floor(diff / 60) + ' минут назад';
+        if (diff < 86400) return Math.floor(diff / 3600) + ' часов назад';
+        if (diff < 172800) return 'вчера';
+        if (diff < 604800) return Math.floor(diff / 86400) + ' дней назад';
+
+        return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+    }
+
+    window.updateBadge = function() {
+        fetch('/api/notifications/count', { credentials: 'same-origin' })
+            .then(function(response) {
+                if (!response.ok) throw new Error('Ошибка счетчика');
+                return response.json();
+            })
+            .then(function(data) {
+                var count = data.count || 0;
+                var badge = document.getElementById('notificationBadge');
+                var countEl = document.getElementById('notificationCount');
+
+                if (count > 0) {
+                    if (badge) {
+                        badge.style.display = 'inline-block';
+                        badge.textContent = count > 99 ? '99+' : count;
+                    }
+                    if (countEl) {
+                        countEl.style.display = 'inline-block';
+                        countEl.textContent = count;
+                    }
+                } else {
+                    if (badge) badge.style.display = 'none';
+                    if (countEl) countEl.style.display = 'none';
+                }
+            })
+            .catch(function(error) {
+                console.error('Ошибка обновления счетчика:', error);
+            });
+    };
+
+    window.markRead = function(id) {
+        fetch('/api/notifications/' + id + '/read', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            },
+            credentials: 'same-origin',
+            body: '{}'
+        })
+            .then(function(response) {
+                if (!response.ok) throw new Error('Ошибка отметки');
+                return response.json();
+            })
+            .then(function() {
+                loadNotifications('unread');
+            })
+            .catch(function(error) {
+                console.error('Ошибка:', error);
+            });
+    };
+
+    window.markAllRead = function() {
+        fetch('/api/notifications/read-all', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            },
+            credentials: 'same-origin',
+            body: '{}'
+        })
+            .then(function(response) {
+                if (!response.ok) throw new Error('Ошибка отметки');
+                return response.json();
+            })
+            .then(function() {
+                loadNotifications('unread');
+                if (window.showToast) window.showToast('Все уведомления прочитаны', 'success');
+            })
+            .catch(function(error) {
+                console.error('Ошибка:', error);
+            });
+    };
+
+    window.loadAllNotifications = function() {
+        loadNotifications('all');
+        var header = document.querySelector('#notificationsPanel .modal-header h3');
+        if (header) {
+            header.innerHTML = '<i class="bi bi-bell-fill" style="color:var(--primary);"></i> Все уведомления';
+        }
+    };
+
+    // ============================================
+    // TOAST (fallback)
+    // ============================================
+    if (!window.showToast) {
+        window.showToast = function(message, type) {
+            type = type || 'info';
+            var container = document.getElementById('flashContainer');
+            if (!container) return;
+
+            var iconMap = {
+                'success': 'bi-check-circle-fill',
+                'warning': 'bi-exclamation-triangle-fill',
+                'danger': 'bi-x-circle-fill',
+                'info': 'bi-info-circle-fill'
+            };
+            var toast = document.createElement('div');
+            toast.className = 'flash-toast flash-' + type;
+            toast.innerHTML =
+                '<i class="bi ' + (iconMap[type] || 'bi-info-circle-fill') + '"></i> ' +
+                message +
+                '<button onclick="this.parentElement.remove()" class="flash-close">&times;</button>';
+            container.appendChild(toast);
+
+            setTimeout(function() {
+                if (toast.parentElement) toast.remove();
+            }, 5000);
+        };
+    }
+
+    // ============================================
+    // МЕНЮ ПОЛЬЗОВАТЕЛЯ
+    // ============================================
+    window.toggleUserMenu = function() {
+        var menu = document.getElementById('userMenu');
+        var arrow = document.getElementById('userMenuArrow');
+        if (!menu) return;
+
+        document.querySelectorAll('.user-popover.open').forEach(function(el) {
+            if (el !== menu) {
+                el.classList.remove('open');
+                el.style.display = 'none';
+            }
+        });
+
+        if (menu.classList.contains('open')) {
+            menu.classList.remove('open');
+            menu.style.display = 'none';
+            if (arrow) arrow.style.transform = 'rotate(0deg)';
+            document.body.style.overflow = '';
+        } else {
+            menu.style.display = 'flex';
+            menu.classList.add('open');
+            if (arrow) arrow.style.transform = 'rotate(180deg)';
+            if (window.innerWidth <= 880) document.body.style.overflow = 'hidden';
+        }
+    };
+
+    document.addEventListener('click', function(e) {
+        var menu = document.getElementById('userMenu');
+        var userbox = document.querySelector('.userbox');
+        if (menu && userbox && menu.classList.contains('open') && !userbox.contains(e.target)) {
+            menu.classList.remove('open');
+            menu.style.display = 'none';
+            var arrow = document.getElementById('userMenuArrow');
+            if (arrow) arrow.style.transform = 'rotate(0deg)';
+            document.body.style.overflow = '';
+        }
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            var menu = document.getElementById('userMenu');
+            if (menu && menu.classList.contains('open')) {
+                menu.classList.remove('open');
+                menu.style.display = 'none';
+                var arrow = document.getElementById('userMenuArrow');
+                if (arrow) arrow.style.transform = 'rotate(0deg)';
+                document.body.style.overflow = '';
+            }
+        }
+    });
+
+    // ============================================
+    // ПОДДЕРЖКА
+    // ============================================
+    window.toggleSupportModal = function() {
+        var modal = document.getElementById('supportModal');
+        if (!modal) return;
+
+        if (modal.classList.contains('active')) {
+            modal.classList.remove('active');
+        } else {
+            modal.classList.add('active');
+            window.loadSupportContent();
+        }
+    };
+
+    window.closeSupportModal = function() {
+        var modal = document.getElementById('supportModal');
+        if (modal) modal.classList.remove('active');
+    };
+
+    window.loadSupportContent = function() {
+        var container = document.getElementById('supportContent');
+        if (!container) return;
+
+        container.innerHTML =
+            '<div style="margin-bottom:12px;">' +
+                '<p style="color:var(--text-muted); font-size:14px;">Выберите проблему, и мы поможем вам её решить.</p>' +
+            '</div>' +
+            '<div style="display:flex; flex-direction:column; gap:8px;">' +
+                '<button onclick="window.supportSelect(\'password\')" class="support-option">' +
+                    '<i class="bi bi-key-fill" style="color:var(--warning);"></i> Забыли пароль' +
+                '</button>' +
+                '<button onclick="window.supportSelect(\'access\')" class="support-option">' +
+                    '<i class="bi bi-lock-fill" style="color:var(--danger);"></i> Проблемы с доступом' +
+                '</button>' +
+                '<button onclick="window.supportSelect(\'faq\')" class="support-option">' +
+                    '<i class="bi bi-question-circle" style="color:var(--info-dark);"></i> Часто задаваемые вопросы' +
+                '</button>' +
+                '<button onclick="window.supportSelect(\'other\')" class="support-option">' +
+                    '<i class="bi bi-chat-dots-fill" style="color:var(--primary);"></i> Другая проблема' +
+                '</button>' +
+            '</div>';
+    };
+
+    window.supportSelect = function(type) {
+        var container = document.getElementById('supportContent');
+        if (!container) return;
+
+        var backBtn = '<div style="margin-bottom:12px;">' +
+            '<button onclick="window.loadSupportContent()" class="support-back">' +
+                '<i class="bi bi-arrow-left"></i> Назад' +
+            '</button>' +
+        '</div>';
+
+        if (type === 'password') {
+            container.innerHTML = backBtn +
+                '<h4 class="support-title"><i class="bi bi-key-fill" style="color:var(--warning);"></i> Сброс пароля</h4>' +
+                '<p class="support-desc">Укажите ваш ID или email, чтобы мы могли отправить запрос на сброс вашему менеджеру.</p>' +
+                '<div class="form-group">' +
+                    '<label for="resetEmail">ID или Email</label>' +
+                    '<input type="text" id="resetEmail" class="form-control" placeholder="ST001 или email@example.com" required>' +
+                '</div>' +
+                '<button type="button" onclick="window.submitSupport(\'password\', document.getElementById(\'resetEmail\').value)" class="btn btn-primary" style="width:100%; margin-top:8px;">' +
+                    '<i class="bi bi-send-fill"></i> Отправить запрос' +
+                '</button>';
+        } else if (type === 'access') {
+            container.innerHTML = backBtn +
+                '<h4 class="support-title"><i class="bi bi-lock-fill" style="color:var(--danger);"></i> Проблемы с доступом</h4>' +
+                '<p class="support-desc">Опишите проблему, с которой вы столкнулись при входе.</p>' +
+                '<div class="form-group">' +
+                    '<label for="accessDescription">Описание проблемы</label>' +
+                    '<textarea id="accessDescription" class="form-control" rows="3" placeholder="Например: не могу войти, пишет ошибка..." required></textarea>' +
+                '</div>' +
+                '<button type="button" onclick="window.submitSupport(\'access\', null, document.getElementById(\'accessDescription\').value)" class="btn btn-primary" style="width:100%; margin-top:8px;">' +
+                    '<i class="bi bi-send-fill"></i> Отправить' +
+                '</button>';
+        } else if (type === 'faq') {
+            container.innerHTML = backBtn +
+                '<h4 class="support-title"><i class="bi bi-question-circle" style="color:var(--info-dark);"></i> Часто задаваемые вопросы</h4>' +
+                '<div class="support-faq">' +
+                    '<div class="support-faq-item">' +
+                        '<strong>Как изменить свой пароль?</strong>' +
+                        '<p>Пароль можно изменить в настройках профиля. Если вы забыли пароль, используйте форму сброса.</p>' +
+                    '</div>' +
+                    '<div class="support-faq-item">' +
+                        '<strong>Как связаться с менеджером?</strong>' +
+                        '<p>Отправьте запрос через раздел «Запросы» в профиле или через форму поддержки.</p>' +
+                    '</div>' +
+                    '<div class="support-faq-item">' +
+                        '<strong>Что делать, если не получается войти?</strong>' +
+                        '<p>Проверьте правильность ввода email и пароля. Если проблема сохраняется — обратитесь в поддержку.</p>' +
+                    '</div>' +
+                '</div>';
+        } else if (type === 'other') {
+            container.innerHTML = backBtn +
+                '<h4 class="support-title"><i class="bi bi-chat-dots-fill" style="color:var(--primary);"></i> Другая проблема</h4>' +
+                '<p class="support-desc">Опишите вашу проблему, и мы постараемся помочь.</p>' +
+                '<div class="form-group">' +
+                    '<label for="otherDescription">Описание</label>' +
+                    '<textarea id="otherDescription" class="form-control" rows="3" placeholder="Опишите вашу проблему..." required></textarea>' +
+                '</div>' +
+                '<button type="button" onclick="window.submitSupport(\'other\', null, document.getElementById(\'otherDescription\').value)" class="btn btn-primary" style="width:100%; margin-top:8px;">' +
+                    '<i class="bi bi-send-fill"></i> Отправить' +
+                '</button>';
+        }
+    };
+
+    window.submitSupport = function(category, email_or_id, description) {
+        var data = {
+            category: category,
+            email_or_id: email_or_id || '',
+            description: description || ''
+        };
+
+        fetch('/api/support/submit', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify(data)
+        })
+            .then(function(response) { return response.json(); })
+            .then(function(result) {
+                if (result.success) {
+                    if (window.showToast) window.showToast(result.message, 'success');
+                    window.closeSupportModal();
+                } else {
+                    if (window.showToast) window.showToast(result.error || 'Ошибка отправки', 'danger');
+                }
+            })
+            .catch(function(error) {
+                console.error('Ошибка отправки:', error);
+                if (window.showToast) window.showToast('Произошла ошибка при отправке', 'danger');
+            });
+    };
+
+    // ============================================
+    // ГЛОБАЛЬНЫЕ ОБРАБОТЧИКИ МОДАЛОК
+    // ============================================
+    document.addEventListener('click', function(e) {
+        // Закрытие модалки по клику на фон
+        if (e.target.classList && e.target.classList.contains('modal-overlay')) {
+            if (e.target.classList.contains('pkm-modal-overlay')) return; // PKM обрабатывается отдельно
+            e.target.classList.remove('active');
+        }
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.modal-overlay.active').forEach(function(m) {
+                if (!m.classList.contains('pkm-modal-overlay')) {
+                    m.classList.remove('active');
+                }
+            });
+        }
+    });
+
+    // ============================================
+    // АНИМАЦИЯ SPINNER
+    // ============================================
+    if (!document.getElementById('__spin_keyframes')) {
+        var style = document.createElement('style');
+        style.id = '__spin_keyframes';
+        style.textContent = '@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }';
+        document.head.appendChild(style);
+    }
+
+    // ============================================
+    // ЗАПУСК
+    // ============================================
+    document.addEventListener('DOMContentLoaded', function() {
+        window.updateBadge();
+        setInterval(window.updateBadge, 30000);
+    });
+
+    console.log('✅ main.js загружен');
+})();
