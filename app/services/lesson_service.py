@@ -7,6 +7,7 @@ from app.models.enums import LessonOutcome, Role, PayoutStatus
 from app.services.balance_service import BalanceService
 from app.services.audit_service import AuditService
 from datetime import datetime
+from app.utils.datetime_utils import DateTimeUtils
 from decimal import Decimal
 
 
@@ -15,7 +16,7 @@ class LessonService:
     Управление занятиями.
     
     Экономика:
-    - tutor_earned_rub = duration_hours * tutor_rate_snapshot
+    - tutor_earned_rub считается динамической ставкой в момент закрытия
     - is_paid = False → урок не оплачен
     - payout_status = PENDING → FROZEN → AVAILABLE → PAID
     """
@@ -119,15 +120,32 @@ class LessonService:
             lesson.curriculum_plan = curriculum_plan
 
         # Начисляем репетитору (если урок проведён и не пробный)
-        if outcome in [LessonOutcome.CONDUCTED.value, LessonOutcome.CHARGED.value]:
+        paid_outcomes = [
+            LessonOutcome.CONDUCTED.value,
+            LessonOutcome.CHARGED.value,
+            LessonOutcome.CUSTOM.value,
+        ]
+        if outcome in paid_outcomes:
             if not lesson.is_trial and lesson.student_subject:
                 ss = lesson.student_subject
-                earned = int(
-                    Decimal(str(ss.tutor_rate_snapshot)) * Decimal(str(lesson.duration_hours))
+                from app.services.dynamic_rate import quote_rate, context_for
+                minutes = int(round(float(lesson.duration_hours or 0) * 60))
+                weekly, active_days, summer = context_for(
+                    lesson.tutor_id, lesson.student_id, lesson.scheduled_at or datetime.utcnow()
                 )
-                lesson.tutor_earned_rub = earned
+                quoted = quote_rate(
+                    ss.work_type,
+                    weekly_hours=weekly,
+                    active_days=active_days,
+                    minutes=minutes,
+                    summer=summer,
+                )
+                lesson.tutor_earned_rub = quoted['payout']
 
         db.session.flush()
+        if outcome in paid_outcomes and not lesson.is_trial:
+            from app.services.balance_service import BalanceService
+            BalanceService.consume_prepaid_on_close(lesson)
         return lesson
 
     # ============================================================
@@ -146,6 +164,9 @@ class LessonService:
         if not lesson.outcome:
             raise ValueError('Занятие не закрыто')
 
+        if lesson.payout_status == PayoutStatus.PAID.value:
+            raise ValueError('Час уже выплачен репетитору, откат через Консоль невозможен')
+
         if user.role not in [Role.DIRECTOR.value, Role.MANAGER.value]:
             raise PermissionError('Только директор/менеджер может откатывать')
 
@@ -158,12 +179,18 @@ class LessonService:
         lesson.outcome = None
         lesson.tutor_earned_rub = 0
 
-        # Списываем с заморозки репетитора
-        if old_earned and old_earned > 0:
-            wallet = lesson.tutor.tutor_wallet
-            if wallet and wallet.frozen_balance >= old_earned:
-                wallet.frozen_balance -= old_earned
-                wallet.available_balance += old_earned  # возвращаем
+        # Оплаченный клиентом час возвращается предоплатой, из выплаты уходит
+        if lesson.is_paid and lesson.student_subject_id:
+            from app.services.balance_service import BalanceService
+            if old_earned and old_earned > 0:
+                wallet = lesson.tutor.tutor_wallet
+                if wallet:
+                    wallet.frozen_balance = max(0, int(wallet.frozen_balance or 0) - int(old_earned))
+            BalanceService.add_prepaid_hours(lesson.student_subject_id, lesson.duration_hours)
+            lesson.is_paid = False
+            lesson.paid_at = None
+            lesson.payout_status = PayoutStatus.PENDING.value
+            lesson.weekly_task_id = None
 
         # Аудит
         AuditService.log_rollback_lesson(
@@ -280,7 +307,7 @@ class LessonService:
             ),
             'tutor_id': lesson.tutor_id,
             'tutor_name': lesson.tutor.full_name if lesson.tutor else 'Репетитор',
-            'scheduled_at': lesson.scheduled_at.isoformat(),
+            'scheduled_at': DateTimeUtils.utc_iso(lesson.scheduled_at),
             'duration_hours': float(lesson.duration_hours),
             'is_trial': lesson.is_trial,
             'is_offer_signed': lesson.is_offer_signed,

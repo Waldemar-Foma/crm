@@ -35,6 +35,76 @@
         </div>
     </div>
 
+    <div class="wallet-section">
+        <div class="wallet-section__header">
+            <h2 class="wallet-section__title"><i class="bi bi-hourglass-split"></i> Баланс часов</h2>
+        </div>
+        {% if subject_rows %}
+        <div class="table-wrap">
+            <table class="wallet-table">
+                <thead>
+                    <tr>
+                        <th>Предмет</th>
+                        <th class="text-right">Предоплата</th>
+                        <th class="text-right">Списано, не оплачено</th>
+                        <th class="text-right">Остаток</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in subject_rows %}
+                    <tr>
+                        <td>{{ row.name }}</td>
+                        <td class="text-right">{{ row.prepaid }} ч</td>
+                        <td class="text-right">{{ row.debt }} ч</td>
+                        <td class="text-right" style="color:{{ 'var(--danger)' if row.left < 0 else 'inherit' }};">{{ row.left }} ч</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">Предметов пока нет.</p>
+        {% endif %}
+    </div>
+
+    <div class="wallet-section">
+        <div class="wallet-section__header">
+            <h2 class="wallet-section__title"><i class="bi bi-dash-circle"></i> Списания</h2>
+        </div>
+        {% if charges %}
+        <div class="table-wrap">
+            <table class="wallet-table">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Предмет</th>
+                        <th class="text-right">Часы</th>
+                        <th class="text-right">Сумма</th>
+                        <th>Оплата</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for lesson in charges %}
+                    <tr>
+                        <td>{{ lesson.scheduled_at|format_date }}</td>
+                        <td>{{ lesson.student_subject.subject.full_name if lesson.student_subject and lesson.student_subject.subject else '—' }}</td>
+                        <td class="text-right">{{ lesson.duration_hours }} ч</td>
+                        <td class="text-right text-mono">
+                            {% if lesson.student_subject %}
+                                {{ (lesson.student_subject.client_price * lesson.duration_hours)|int|format_number }} ₽
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>{% if lesson.is_paid %}Оплачено{% else %}Ждёт оплаты{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">Списаний пока нет.</p>
+        {% endif %}
+    </div>
+
     {# Неоплаченные занятия #}
     {% if unpaid_lessons %}
     <div class="wallet-section">
@@ -65,7 +135,7 @@
     <div class="wallet-section">
         <div class="wallet-section__header">
             <h2 class="wallet-section__title">
-                <i class="bi bi-clock-history"></i> История платежей
+                <i class="bi bi-plus-circle"></i> Пополнения
             </h2>
             <span class="wallet-section__badge">{{ transactions|length }}</span>
         </div>
@@ -206,7 +276,7 @@ document.addEventListener('DOMContentLoaded', function() {
 window.submitReplenish = async function() {
     const amount = parseInt(document.getElementById('replenishAmount').value);
     if (!amount || amount < 500) {
-        alert('Минимальная сумма: 500 ₽');
+        window.showToast('Минимальная сумма: 500 ₽', 'warning');
         return;
     }
 
@@ -226,10 +296,10 @@ window.submitReplenish = async function() {
         if (data.success) {
             window.location.href = data.payment_link;
         } else {
-            alert('Ошибка: ' + (data.error || 'Неизвестная ошибка'));
+            window.showToast('Ошибка: ' + (data.error || 'Неизвестная ошибка'), 'danger');
         }
     } catch (e) {
-        alert('Ошибка сети: ' + e.message);
+        window.showToast('Ошибка сети: ' + e.message, 'danger');
     }
 };
 

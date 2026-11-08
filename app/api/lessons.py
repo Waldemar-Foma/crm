@@ -6,6 +6,7 @@ from app.models.enums import LessonOutcome, Role
 from app.api.decorators import api_protected
 from app.services.lesson_service import LessonService
 from datetime import datetime, timedelta
+from app.utils.datetime_utils import DateTimeUtils
 
 lessons_api_bp = Blueprint('lessons_api', __name__)
 
@@ -57,7 +58,7 @@ def create_lesson():
         return jsonify({'error': 'Укажите предмет и время'}), 400
     
     try:
-        scheduled_dt = datetime.fromisoformat(scheduled_at.replace('Z', '+00:00'))
+        scheduled_dt = DateTimeUtils.parse_wall(scheduled_at)
     except ValueError:
         return jsonify({'error': 'Неверный формат времени'}), 400
     
@@ -94,7 +95,7 @@ def move_lesson(lesson_id):
         return jsonify({'error': 'Укажите новое время'}), 400
     
     try:
-        new_dt = datetime.fromisoformat(new_time.replace('Z', '+00:00'))
+        new_dt = DateTimeUtils.parse_wall(new_time)
     except ValueError:
         return jsonify({'error': 'Неверный формат времени'}), 400
     

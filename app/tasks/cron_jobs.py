@@ -43,27 +43,41 @@ def _safe_run(name: str, fn, *args, **kwargs) -> None:
             logger.exception('[cron:%s] FAIL: %s', name, e)
 
 
+def _console_configured() -> bool:
+    from flask import current_app
+    return bool(current_app.config.get('CONSOLE_API_TOKEN'))
+
+
+def _run_if_console(name: str, fn) -> None:
+    def _wrapped():
+        if not _console_configured():
+            return 'skip: нет CONSOLE_API_TOKEN'
+        return fn()
+    _safe_run(name, _wrapped)
+
+
 def job_check_assignments() -> None:
     """Каждые 30 минут: проверка откликов и договоров."""
     from app.services.console_service import ConsoleService
-    _safe_run('check_task_assignments_and_contracts',
-              ConsoleService.check_task_assignments_and_contracts)
+    _run_if_console(
+        'check_task_assignments_and_contracts',
+        ConsoleService.check_task_assignments_and_contracts,
+    )
 
 
 def job_poll_unpaid_acts() -> None:
     """Каждый час: опрос актов, оплата, проверка чеков."""
     from app.services.console_service import ConsoleService
-    _safe_run('sync_payout_execution', ConsoleService.sync_payout_execution)
+    _run_if_console('sync_payout_execution', ConsoleService.sync_payout_execution)
 
 
 def job_create_period_tasks() -> None:
     """
-    Раз в сутки: создание заданий на следующую неделю.
-    Внутри create_period_tasks есть проверка на дубликаты —
-    повторный запуск безопасен.
+    Задания на уже проведённые часы создаёт руководитель кнопкой
+    «Выдать задания». Автосоздание «брони на будущую неделю» отключено:
+    Консоль не принимает заднее число, а бизнес-правило — только оплаченные часы.
     """
-    from app.services.console_service import ConsoleService
-    _safe_run('create_period_tasks', ConsoleService.create_period_tasks)
+    logger.info('[cron:create_period_tasks] пропуск: выдачу запускает руководитель')
 
 
 # ============================================================

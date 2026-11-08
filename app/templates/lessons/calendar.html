@@ -3,37 +3,16 @@
 {% block page_title %}Расписание{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/table.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/calendar.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/calendar-module.css') }}?v=10">
 {% endblock %}
 
 {% block content %}
-<div class="card">
-    <div id="calHead">
-        {% include 'lessons/_head.html' %}
-    </div>
-
-    <div class="calwrap">
-        <div class="card" style="padding:12px;">
-            <div id="calGrid">
-                {% include 'lessons/_' + mode + '.html' %}
-            </div>
-        </div>
-        <div id="calPanel">
-            {% include 'lessons/_panel_summary.html' %}
-        </div>
-    </div>
-</div>
+<div id="calendarModule" class="cm"></div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-window.CAL_STATE = {
-    mode: {{ mode|tojson }},
-    date: {{ cur.isoformat()|tojson }},
-    filter: {{ filter_type|tojson }},
-    tutorId: {{ (tutor_id or '')|tojson }}
-};
+window.CAL_MODULE = {{ module|tojson }};
 </script>
-<script src="{{ url_for('static', filename='js/calendar.js') }}"></script>
+<script src="{{ url_for('static', filename='js/calendar-module.js') }}?v=10"></script>
 {% endblock %}

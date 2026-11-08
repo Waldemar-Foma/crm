@@ -4,7 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#6C5CE7">
+    <meta name="theme-color" content="#5B4FD6">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="TutorDesk">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='images/favicon-32x32.png') }}">
@@ -33,13 +38,14 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/analytics.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/calendar.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}?v=3">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pkm-menu.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/table.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/wallet.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/logo.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/stories.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/engage.css') }}?v=3">
     {% block extra_css %}{% endblock %}
 </head>
 
@@ -76,7 +82,7 @@
                 {% endif %}
 
                 {% if current_user.role in ['MANAGER', 'DIRECTOR', 'TUTOR'] %}
-                <a href="{{ url_for('students.list_students') }}" class="nav-item {% if request.endpoint in ['students.list_students', 'students.view_student', 'students.create_student'] %}active{% endif %}">
+                <a href="{{ url_for('students.list_students') }}" data-onboarding="clients-nav" class="nav-item {% if request.endpoint in ['students.list_students', 'students.view_student', 'students.create_student'] %}active{% endif %}">
                     <i class="bi bi-people-fill"></i>
                     <span>Ученики</span>
                 </a>
@@ -89,13 +95,13 @@
                 </a>
                 {% endif %}
 
-                {% if current_user.role in ['TUTOR', 'DIRECTOR', 'MANAGER', 'STUDENT', 'PARENT'] %}
+                {% if current_user.role in ['TUTOR', 'DIRECTOR', 'MANAGER', 'HR', 'STUDENT', 'PARENT'] %}
                 <a href="{{ url_for('wallet.index') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('wallet.') %}active{% endif %}">
                     <i class="bi bi-wallet-fill"></i>
                     <span>
                         {% if current_user.role in ['STUDENT', 'PARENT'] %}
                             Мой баланс
-                        {% elif current_user.role == 'TUTOR' %}
+                        {% elif current_user.role in ['TUTOR', 'MANAGER', 'HR'] %}
                             Мой доход
                         {% else %}
                             Кошельки
@@ -105,16 +111,30 @@
                 {% endif %}
 
                 {% if current_user.role in ['MANAGER', 'DIRECTOR'] %}
-                <a href="{{ url_for('tutors.list_tutors') }}" class="nav-item {% if request.endpoint == 'tutors.list_tutors' %}active{% endif %}">
+                <a href="{{ url_for('tutors.list_tutors') }}" class="nav-item {% if request.endpoint in ['tutors.list_tutors', 'tutors.tutor_detail', 'tutors.tutor_rates'] %}active{% endif %}">
                     <i class="bi bi-person-badge-fill"></i>
                     <span>Репетиторы</span>
                 </a>
                 {% endif %}
 
                 {% if current_user.role == 'DIRECTOR' %}
-                <a href="{{ url_for('analytics.dashboard') }}" class="nav-item {% if request.endpoint == 'analytics.dashboard' %}active{% endif %}">
-                    <i class="bi bi-graph-up-arrow"></i>
-                    <span>Аналитика</span>
+                <div class="nav-divider"></div>
+                <div class="nav-label">Консоль</div>
+                <a href="{{ url_for('console_desk.index') }}#console-tasks" class="nav-sub" data-nav-hash="console-tasks">
+                    <i class="bi bi-list-task"></i>
+                    <span>Задания</span>
+                </a>
+                <a href="{{ url_for('console_desk.index') }}#console-acts" class="nav-sub" data-nav-hash="console-acts">
+                    <i class="bi bi-file-earmark-text"></i>
+                    <span>Акты</span>
+                </a>
+                <a href="{{ url_for('console_desk.index') }}#console-new" class="nav-sub" data-nav-hash="console-new">
+                    <i class="bi bi-plus-circle"></i>
+                    <span>Новое задание</span>
+                </a>
+                <a href="{{ url_for('tutors.payouts') }}" class="nav-sub {% if request.endpoint == 'tutors.payouts' %}active{% endif %}">
+                    <i class="bi bi-cash-stack"></i>
+                    <span>Выплаты</span>
                 </a>
                 {% endif %}
 
@@ -142,7 +162,7 @@
 
                 {% if current_user.role in ['TUTOR', 'MANAGER'] %}
                 <div class="nav-divider"></div>
-                <a href="{{ url_for('instruction') }}" class="nav-item {% if request.endpoint == 'instruction' %}active{% endif %}">
+                <a href="{{ url_for('instruction') }}" data-onboarding="help-docs" class="nav-item {% if request.endpoint == 'instruction' %}active{% endif %}">
                     <i class="bi bi-question-circle"></i>
                     <span>Инструкция</span>
                 </a>
@@ -150,6 +170,7 @@
                 <div class="nav-divider"></div>
                 <a href="javascript:void(0)"
                     class="nav-item"
+                    {% if current_user.role not in ['TUTOR', 'MANAGER'] %}data-onboarding="help-docs"{% endif %}
                     onclick="window.Stories.open(); return false;">
                     <i class="bi bi-stars"></i>
                     <span>О TutorDesk</span>
@@ -158,7 +179,7 @@
             {% endif %}
 
             <div class="userbox">
-                <div class="userbox-inner" onclick="window.toggleUserMenu()">
+                <div class="userbox-inner" data-onboarding="user-profile" onclick="window.toggleUserMenu()">
                     <div class="ava" id="userAvatar">
                         {% if current_user.is_authenticated %}
                             {% if current_user.avatar %}
@@ -176,21 +197,19 @@
                     <div class="user-info">
                         {% if current_user.is_authenticated %}
                             <b>{{ current_user.full_name.split(' ')[0] }} {{ current_user.full_name.split(' ')[1] if current_user.full_name.split(' ')|length > 1 else '' }}</b>
-                            <span>
-                                <small>{{ current_user.display_id }}</small>
-                                <span class="role-badge role-badge--{{ current_user.role|lower }}">
-                                    <i class="bi
-                                        {% if current_user.role == 'DIRECTOR' %}bi-person-fill
-                                        {% elif current_user.role == 'MANAGER' %}bi-person-check-fill
-                                        {% elif current_user.role == 'TUTOR' %}bi-pencil-square
-                                        {% elif current_user.role == 'STUDENT' %}bi-person-vcard-fill
-                                        {% elif current_user.role == 'GUEST' %}bi-person-fill
-                                        {% elif current_user.role == 'HR' %}bi-person-badge-fill
-                                        {% elif current_user.role == 'PARENT' %}bi-person-lines-fill
-                                        {% else %}bi-person{% endif %}"></i>
-                                    {{ current_user.role|role_ru }}
-                                </span>
+                            <span class="role-badge role-badge--{{ current_user.role|lower }}">
+                                <i class="bi
+                                    {% if current_user.role == 'DIRECTOR' %}bi-person-fill
+                                    {% elif current_user.role == 'MANAGER' %}bi-person-check-fill
+                                    {% elif current_user.role == 'TUTOR' %}bi-pencil-square
+                                    {% elif current_user.role == 'STUDENT' %}bi-person-vcard-fill
+                                    {% elif current_user.role == 'GUEST' %}bi-person-fill
+                                    {% elif current_user.role == 'HR' %}bi-person-badge-fill
+                                    {% elif current_user.role == 'PARENT' %}bi-person-lines-fill
+                                    {% else %}bi-person{% endif %}"></i>
+                                {{ current_user.role|role_ru }}
                             </span>
+                            <small class="user-id">{{ current_user.display_id }}</small>
                         {% else %}
                             <b>Гость</b>
                             <span>
@@ -221,6 +240,10 @@
                     </a>
                     {% endif %}
                     <div class="user-menu-divider"></div>
+                    <div class="user-menu-item" onclick="if (window.Onboarding) window.Onboarding.restart(); window.toggleUserMenu();">
+                        <i class="bi bi-question-circle" style="color:var(--primary);"></i>
+                        <span>Инструкция</span>
+                    </div>
                     <div class="user-menu-item" onclick="window.toggleSupportModal(); window.toggleUserMenu();">
                         <i class="bi bi-headset" style="color:var(--primary);"></i>
                         <span>Поддержка</span>
@@ -242,9 +265,36 @@
 
         <div class="main">
             <div class="topbar">
-                <h1 class="topbar__title">
-                    <span>{% block page_title %}Дашборд{% endblock %}</span>
-                </h1>
+                {% set page_notes = {
+                    'dashboard.index': 'Сводка кабинета на сегодня',
+                    'leads.list_leads': 'Заявки до перевода в ученики',
+                    'leads.lead_detail': 'Карточка заявки и пробный урок',
+                    'leads.create_lead': 'Новая заявка с площадки',
+                    'leads.edit_lead': 'Правка заявки до фиксации',
+                    'students.list_students': 'Ученики и их предметы',
+                    'students.view_student': 'Карточка ученика',
+                    'students.create_student': 'Новый ученик',
+                    'lessons.calendar': 'Расписание: слот на сетке открывает карточку занятия',
+                    'wallet.index': 'Балансы и движение денег',
+                    'wallet.invoices': 'Счета клиентам',
+                    'wallet.income': 'Начисления за проведённые часы',
+                    'tutors.list_tutors': 'Штат репетиторов, загрузка и выплаты',
+                    'tutors.payouts': 'Часы к заданию в Консоль.Про',
+                    'tutors.tutor_detail': 'Карточка репетитора',
+                    'tutors.tutor_rates': 'Карта ставок',
+                    'console_desk.index': 'Задания и акты Консоль.Про',
+                    'tasks.list_tasks': 'Поручения и их статусы',
+                    'tasks.view_task': 'Карточка задачи',
+                    'analytics.dashboard': 'Деньги и воронка за месяц',
+                    'profile.index': 'Профиль и часовой пояс',
+                    'profile.manager_requests': 'Запросы, которые ждут решения',
+                    'hr.list_tutors': 'Репетиторы, которых ведёт HR',
+                    'instruction': 'Как устроена работа в кабинете'
+                } %}
+                <p class="topbar__status">
+                    <i class="bi bi-circle-fill"></i>
+                    <span>{% block page_status %}{{ page_notes.get(request.endpoint, 'Рабочий экран TutorDesk') }}{% endblock %}</span>
+                </p>
 
                 {% if current_user.is_authenticated %}
                 <div class="topbar__clock">
@@ -264,6 +314,7 @@
                     {% if current_user.is_authenticated %}
                         <button class="topbar__notify"
                                 id="notificationsBtn"
+                                data-onboarding="bots-integration"
                                 onclick="window.toggleNotifications()"
                                 aria-label="Уведомления">
                             <i class="bi bi-bell-fill"></i>
@@ -344,6 +395,24 @@
                 {% endfor %}
             {% endif %}
         {% endwith %}
+    </div>
+
+    <div id="crmDialog" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="crmDialogTitle">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3 id="crmDialogTitle"><i class="bi bi-info-circle" id="crmDialogIcon"></i> <span id="crmDialogHeading">Подтверждение</span></h3>
+                <button type="button" class="modal-close" data-crm-cancel aria-label="Закрыть">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="crmDialogText" class="crm-dialog__text"></p>
+                <input id="crmDialogInput" class="form-control" type="text" autocomplete="off" style="display:none; margin-top:12px;">
+                <p id="crmDialogHint" class="form-help" style="display:none;"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-crm-cancel>Отмена</button>
+                <button type="button" class="btn btn-primary" id="crmDialogOk">Подтвердить</button>
+            </div>
+        </div>
     </div>
 
     {% if current_user.is_authenticated %}
@@ -434,13 +503,18 @@
 
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
     <script src="{{ url_for('static', filename='js/api.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}?v=2"></script>
     <script src="{{ url_for('static', filename='js/stories.js') }}"></script>
     <script src="{{ url_for('static', filename='js/pkm-menu.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/profile.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/profile.js') }}?v=5"></script>
     <script src="{{ url_for('static', filename='js/csrf.js') }}"></script>
     <script src="{{ url_for('static', filename='js/time.js') }}"></script>
     <script src="{{ url_for('static', filename='js/invoice.js') }}"></script>
+    {% if current_user.is_authenticated %}
+    <script>window.CRM_AUTH = true;</script>
+    <script src="{{ url_for('static', filename='js/push-notifications.js') }}?v=2"></script>
+    <script src="{{ url_for('static', filename='js/onboarding.js') }}?v=2"></script>
+    {% endif %}
 
     <script>
         window.USER_TIMEZONE = '{{ current_user.timezone if current_user.is_authenticated else "Europe/Moscow" }}';
@@ -460,6 +534,21 @@
             var savedTheme = localStorage.getItem('theme') || 'light';
             if (typeof window.updateThemeLabel === 'function') {
                 window.updateThemeLabel(savedTheme);
+            }
+            var hashLinks = document.querySelectorAll('[data-nav-hash]');
+            function markHash() {
+                if (location.pathname.indexOf('/console') === -1) {
+                    hashLinks.forEach(function (link) { link.classList.remove('active'); });
+                    return;
+                }
+                var hash = (location.hash || '#console-tasks').replace('#', '');
+                hashLinks.forEach(function (link) {
+                    link.classList.toggle('active', link.getAttribute('data-nav-hash') === hash);
+                });
+            }
+            if (hashLinks.length) {
+                markHash();
+                window.addEventListener('hashchange', markHash);
             }
         });
 

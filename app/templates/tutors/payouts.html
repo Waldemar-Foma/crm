@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Выплаты · TutorDesk{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="kpi-grid kpi-grid--3">
+        <div class="kpi-card kpi-card--primary">
+            <div class="kpi-card__label"><i class="bi bi-hourglass-split"></i> К заданию</div>
+            <div class="kpi-card__value">{{ payout.to_issue_amount|format_number }} ₽</div>
+            <div class="kpi-card__hint">Часы, которые клиент уже оплатил</div>
+        </div>
+        <div class="kpi-card kpi-card--frozen">
+            <div class="kpi-card__label"><i class="bi bi-pause-circle"></i> Ждут выплаты</div>
+            <div class="kpi-card__value">{{ payout.waiting_amount|format_number }} ₽</div>
+            <div class="kpi-card__hint">Задание выдано, перевод ещё не ушёл</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-card__label"><i class="bi bi-people"></i> Репетиторы</div>
+            <div class="kpi-card__value">{{ payout.rows|length }}</div>
+            <div class="kpi-card__hint">С проведёнными часами за период</div>
+        </div>
+    </div>
+
+    <section class="section">
+        <div class="section__header">
+            <h2 class="section__title"><i class="bi bi-cash-stack"></i> Выплаты исполнителям</h2>
+            <div class="btn-row">
+                <a class="btn btn-secondary" href="{{ url_for('console_desk.index') }}">Открыть Консоль</a>
+                <button type="button" class="btn btn-secondary" id="payTutorsBtn">Выплатить</button>
+                <button type="button" class="btn btn-primary" id="issueTasksBtn">Выдать задания</button>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Репетитор</th>
+                        <th class="text-right">Проведено</th>
+                        <th class="text-right">Оплачено</th>
+                        <th class="text-right">К выплате</th>
+                        <th>Статус</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in payout.rows %}
+                    <tr data-pkm="tutor" data-id="{{ row.tutor_id }}">
+                        <td><b>{{ row.tutor_name }}</b></td>
+                        <td class="text-right">{{ row.conducted_hours }} ч</td>
+                        <td class="text-right">{{ row.paid_hours }} ч</td>
+                        <td class="text-right text-mono">{{ row.amount|format_number }} ₽</td>
+                        <td>
+                            {% if row.state == 'Выплачено' %}
+                                <span class="badge badge--success">{{ row.state }}</span>
+                            {% elif row.state == 'Задание выдано' %}
+                                <span class="badge badge--info">{{ row.state }}</span>
+                            {% elif row.state == 'Ожидает задания' %}
+                                <span class="badge badge--warning">{{ row.state }}</span>
+                            {% else %}
+                                <span class="badge badge--muted">{{ row.state }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5">Нет проведённых часов</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+<script>
+(function () {
+    function token() {
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.getAttribute('content') : '';
+    }
+    function post(url, body) {
+        return fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': token()},
+            body: JSON.stringify(body || {})
+        }).then(function (r) {
+            return r.json().then(function (d) { return {ok: r.ok, data: d}; });
+        });
+    }
+    function done(btn, res, okText) {
+        btn.disabled = false;
+        if (window.showToast) window.showToast(res.ok ? okText : (res.data.error || 'Не получилось'), res.ok ? 'success' : 'danger');
+        if (res.ok) setTimeout(function () { location.reload(); }, 700);
+    }
+    document.getElementById('issueTasksBtn').addEventListener('click', function () {
+        var btn = this;
+        btn.disabled = true;
+        post('/api/wallet/director/issue-tasks', {}).then(function (res) {
+            done(btn, res, 'Задания выданы: ' + ((res.data.created || []).length));
+        });
+    });
+    document.getElementById('payTutorsBtn').addEventListener('click', function () {
+        var btn = this;
+        btn.disabled = true;
+        post('/api/wallet/director/pay-tutors', {
+            reason: 'Выплата репетиторам за уже проведённые и оплаченные клиентами часы'
+        }).then(function (res) {
+            done(btn, res, 'Выплачено ' + (res.data.total_paid || 0) + ' ₽');
+        });
+    });
+})();
+</script>
+{% endblock %}

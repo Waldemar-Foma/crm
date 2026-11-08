@@ -1,0 +1,373 @@
+{% extends "base.html" %}
+
+{% block title %}Консоль.Про · TutorDesk{% endblock %}
+{% block page_title %}Консоль.Про{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+
+    <div class="wallet-kpi">
+        <div class="wallet-kpi__card">
+            <div class="wallet-kpi__label"><i class="bi bi-plug"></i> Связь</div>
+            <div class="wallet-kpi__value" style="font-size:22px;">{{ health.status or 'нет ответа' }}</div>
+            <div class="wallet-kpi__hint">GET /v2/health</div>
+        </div>
+        <div class="wallet-kpi__card wallet-kpi__card--available">
+            <div class="wallet-kpi__label"><i class="bi bi-bank"></i> Номинальный счёт</div>
+            <div class="wallet-kpi__value">{{ balance if balance is not none else '—' }}</div>
+            <div class="wallet-kpi__hint">Проверяется перед оплатой актов</div>
+        </div>
+        <div class="wallet-kpi__card">
+            <div class="wallet-kpi__label"><i class="bi bi-list-task"></i> Задания</div>
+            <div class="wallet-kpi__value">{{ tasks|length }}</div>
+            <div class="wallet-kpi__hint">Репетиторы, менеджеры, HR</div>
+        </div>
+        <div class="wallet-kpi__card">
+            <div class="wallet-kpi__label"><i class="bi bi-file-earmark-text"></i> Акты</div>
+            <div class="wallet-kpi__value">{{ acts|length }}</div>
+            <div class="wallet-kpi__hint">Подпись и оплата — здесь</div>
+        </div>
+    </div>
+
+    {% for error in errors %}
+    <div class="income-note">{{ error }}</div>
+    {% endfor %}
+
+    <div class="card" id="console-new">
+        <div class="card-header">
+            <h3><i class="bi bi-plus-circle"></i> Новое задание</h3>
+            <span class="badge">черновик</span>
+        </div>
+        <form method="post" action="{{ url_for('console_desk.create_task') }}" class="console-task-form">
+            {{ csrf_input()|safe }}
+            <div class="console-task-form__grid">
+                <div class="form-group console-task-form__wide">
+                    <label for="taskUser">Исполнитель <span class="required">*</span></label>
+                    <div class="ds-select ds-select--field">
+                        <select id="taskUser" name="user_id" class="ds-select__native" required tabindex="-1" aria-hidden="true">
+                            {% for person in staff %}
+                            <option value="{{ person.id }}">{{ role_labels.get(person.role, person.role) }} · {{ person.full_name }}{% if person.phone %} · {{ person.phone }}{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group console-task-form__wide">
+                    <label for="taskTitle">Название <span class="required">*</span></label>
+                    <input id="taskTitle" class="form-control" name="title" required placeholder="Услуга по занятиям">
+                </div>
+                <div class="form-group">
+                    <label for="taskSince">Начало <span class="required">*</span></label>
+                    <input id="taskSince" class="form-control" type="date" name="since_date" value="{{ tomorrow.isoformat() }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="taskUpto">Окончание <span class="required">*</span></label>
+                    <input id="taskUpto" class="form-control" type="date" name="upto_date" value="{{ day_after.isoformat() }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="taskQty">Часы <span class="required">*</span></label>
+                    <input id="taskQty" class="form-control" type="number" name="quantity" min="1" value="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="taskPrice">Ставка, ₽/час <span class="required">*</span></label>
+                    <input id="taskPrice" class="form-control" type="number" name="price" min="1" value="500" required>
+                </div>
+                <div class="form-group console-task-form__full">
+                    <label for="taskComment">Комментарий компании</label>
+                    <input id="taskComment" class="form-control" name="company_comment" placeholder="Видит только компания, исполнителю не показывается">
+                </div>
+            </div>
+            <div class="console-task-form__bar">
+                <p>Исполнитель ищется в Консоли по телефону. Начало — не раньше завтра. Сумма не меньше 100 ₽. После создания задание нужно опубликовать.</p>
+                <button class="btn btn-primary" type="submit" id="createDraftBtn"><i class="bi bi-send"></i> Создать черновик</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card" id="console-tasks">
+        <div class="card-header">
+            <h3><i class="bi bi-list-task"></i> Задания</h3>
+            <form method="get" action="{{ url_for('console_desk.index') }}">
+                <div class="ds-select ds-select--filter" data-submit="1">
+                    <select name="state" class="ds-select__native" tabindex="-1" aria-hidden="true">
+                        <option value="">Все состояния</option>
+                        <option value="created" {{ 'selected' if state_code == 'created' }}>Черновик</option>
+                        <option value="submitted" {{ 'selected' if state_code == 'submitted' }}>Опубликовано</option>
+                        <option value="started" {{ 'selected' if state_code == 'started' }}>В работе</option>
+                        <option value="accepted" {{ 'selected' if state_code == 'accepted' }}>Принято</option>
+                        <option value="rejected" {{ 'selected' if state_code == 'rejected' }}>Отклонено</option>
+                        <option value="revoked" {{ 'selected' if state_code == 'revoked' }}>Отозвано</option>
+                        <option value="finalized" {{ 'selected' if state_code == 'finalized' }}>Акт создан</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Задание</th>
+                        <th>Период</th>
+                        <th>Сумма</th>
+                        <th>Состояние</th>
+                        <th>Действия API</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in tasks %}
+                    {% set tid = task.id or task.task_id %}
+                    <tr>
+                        <td>
+                            <b>{{ task.title or 'Задание' }}</b>
+                            <div class="text-muted">{{ tid }}</div>
+                        </td>
+                        <td>{{ task.since_date or '—' }} — {{ task.upto_date or '—' }}</td>
+                        <td>{{ task.estimated_amount or task.amount or '—' }}</td>
+                        <td>{{ task.state_code or task.state or task.status or '—' }}</td>
+                        <td>
+                            {% if tid %}
+                            <form method="post" action="{{ url_for('console_desk.task_action', task_id=tid, action='submit') }}" style="display:inline;">{{ csrf_input()|safe }}<button class="btn btn-sm btn-primary" type="submit">Опубликовать</button></form>
+                            <form method="post" action="{{ url_for('console_desk.task_action', task_id=tid, action='accept') }}" style="display:inline;">{{ csrf_input()|safe }}<button class="btn btn-sm btn-secondary" type="submit">Принять</button></form>
+                            <form method="post" action="{{ url_for('console_desk.task_action', task_id=tid, action='reject') }}" style="display:inline;">{{ csrf_input()|safe }}<button class="btn btn-sm btn-secondary" type="submit">Отклонить</button></form>
+                            <form method="post" action="{{ url_for('console_desk.task_action', task_id=tid, action='revoke') }}" style="display:inline;">{{ csrf_input()|safe }}<button class="btn btn-sm btn-secondary" type="submit">Отозвать</button></form>
+                            <form method="post" action="{{ url_for('console_desk.task_action', task_id=tid, action='finalize') }}" style="display:inline;">{{ csrf_input()|safe }}<button class="btn btn-sm btn-secondary" type="submit">Создать акт</button></form>
+                            {% for duty in task.duties or [] %}
+                            {% if duty.id %}
+                            <form method="post" action="{{ url_for('console_desk.update_duty', duty_id=duty.id) }}" style="display:inline-flex; gap:4px; margin-top:6px;">
+                                {{ csrf_input()|safe }}
+                                <input class="form-control" type="number" name="quantity" min="1" value="{{ duty.quantity or 1 }}" style="width:70px;">
+                                <input class="form-control" type="number" name="price" min="1" value="{{ duty.price or '' }}" placeholder="₽" style="width:80px;">
+                                <button class="btn btn-sm btn-secondary" type="submit">Объём</button>
+                            </form>
+                            {% endif %}
+                            {% endfor %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="text-center text-muted">Заданий в Консоли не найдено</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card" id="console-acts">
+        <div class="card-header">
+            <h3><i class="bi bi-file-earmark-text"></i> Акты</h3>
+        </div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Акт</th>
+                        <th>Статус</th>
+                        <th>Сумма</th>
+                        <th>Оплата</th>
+                        <th>Действия API</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for act in acts %}
+                    {% set aid = act.id %}
+                    <tr>
+                        <td>
+                            <b>{{ act.title or act.number or 'Акт' }}</b>
+                            <div class="text-muted">{{ aid }}</div>
+                        </td>
+                        <td>{{ act.status or '—' }}</td>
+                        <td>{{ act.amount or act.payment_amount or '—' }}</td>
+                        <td>{{ (act.payment or {}).status if act.payment is mapping else (act.payment or '—') }}</td>
+                        <td>
+                            {% if aid %}
+                            <a class="btn btn-sm btn-secondary" href="{{ url_for('console_desk.act_pdf', act_id=aid) }}">PDF</a>
+                            <form method="post" action="{{ url_for('console_desk.act_action', act_id=aid, action='sign') }}" style="display:inline;">{{ csrf_input()|safe }}<button class="btn btn-sm btn-primary" type="submit">Подписать</button></form>
+                            <form method="post" action="{{ url_for('console_desk.act_action', act_id=aid, action='pay') }}" style="display:inline;">{{ csrf_input()|safe }}<button class="btn btn-sm btn-secondary" type="submit">Оплатить</button></form>
+                            <form method="post" action="{{ url_for('console_desk.act_action', act_id=aid, action='annul') }}" style="display:inline-flex; gap:4px;">
+                                {{ csrf_input()|safe }}
+                                <input class="form-control" name="comment" placeholder="Причина аннулирования" style="width:180px;">
+                                <button class="btn btn-sm btn-secondary" type="submit">Аннулировать</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="text-center text-muted">Актов пока нет</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="bi bi-people"></i> Кому можно выдать задание</h3>
+        </div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>Роль</th><th>Имя</th><th>Телефон для Консоли</th></tr>
+                </thead>
+                <tbody>
+                    {% for person in staff %}
+                    <tr>
+                        <td>{{ role_labels.get(person.role, person.role) }}</td>
+                        <td>{{ person.full_name }}</td>
+                        <td>{{ person.phone or '—' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3" class="text-center text-muted">Нет исполнителей</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if local_tasks %}
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="bi bi-link-45deg"></i> Задания, созданные из выплат CRM</h3>
+        </div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>Исполнитель</th><th>Неделя</th><th>Часы</th><th>Сумма</th><th>Статус CRM</th><th>ID в Консоли</th></tr>
+                </thead>
+                <tbody>
+                    {% for task in local_tasks %}
+                    <tr>
+                        <td>{{ task.tutor.full_name if task.tutor else task.tutor_id }}</td>
+                        <td>{{ task.week_start }}</td>
+                        <td>{{ task.conducted_lessons_count }}</td>
+                        <td>{{ task.total_payout_amount }} ₽</td>
+                        <td>{{ task.status }}</td>
+                        <td>{{ task.reserve_task_id or '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="modal-overlay" id="vpnModal">
+    <div class="modal modal-sm" role="dialog" aria-labelledby="vpnModalTitle">
+        <div class="modal-header">
+            <div>
+                <h3 id="vpnModalTitle"><i class="bi bi-shield-exclamation"></i> Для корректной работы отключите VPN</h3>
+            </div>
+            <button type="button" class="modal-close" data-vpn-close aria-label="Закрыть">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p style="margin:0; color:var(--text-secondary); line-height:1.5;">С включённым VPN запросы к Консоль.Про обрываются до ответа. Отключите его и откройте страницу ещё раз.</p>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" data-vpn-close>Понятно</button>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    var form = document.querySelector('.console-task-form');
+    if (!form) return;
+    form.addEventListener('submit', function (event) {
+        var btn = document.getElementById('createDraftBtn');
+        if (!btn) return;
+        if (btn.dataset.busy === '1') {
+            event.preventDefault();
+            return;
+        }
+        btn.dataset.busy = '1';
+        btn.classList.add('is-busy');
+        btn.setAttribute('aria-busy', 'true');
+        btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Создаём черновик';
+        setTimeout(function () { btn.disabled = true; }, 0);
+    });
+})();
+(function () {
+    function closeAll(except) {
+        document.querySelectorAll('.ds-select.is-open').forEach(function (node) {
+            if (node === except) return;
+            node.classList.remove('is-open');
+            var btn = node.querySelector('.ds-select__trigger');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+        });
+    }
+
+    document.querySelectorAll('.ds-select').forEach(function (root) {
+        var native = root.querySelector('select');
+        if (!native || root.querySelector('.ds-select__trigger')) return;
+        var trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'ds-select__trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.innerHTML = '<span class="ds-select__value"></span><i class="bi bi-chevron-down"></i>';
+        var valueEl = trigger.querySelector('.ds-select__value');
+        var menu = document.createElement('div');
+        menu.className = 'ds-select__menu';
+        menu.setAttribute('role', 'listbox');
+        root.appendChild(trigger);
+        root.appendChild(menu);
+
+        function paint() {
+            var current = native.options[native.selectedIndex];
+            valueEl.textContent = current ? current.text : '';
+            menu.innerHTML = '';
+            Array.prototype.forEach.call(native.options, function (option) {
+                var item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'ds-select__option' + (option.selected ? ' is-selected' : '');
+                item.setAttribute('role', 'option');
+                item.setAttribute('aria-selected', option.selected ? 'true' : 'false');
+                item.dataset.value = option.value;
+                item.innerHTML = '<span></span><i class="bi bi-check2"></i>';
+                item.querySelector('span').textContent = option.text;
+                item.addEventListener('click', function () {
+                    native.value = option.value;
+                    root.classList.remove('is-open');
+                    trigger.setAttribute('aria-expanded', 'false');
+                    paint();
+                    if (root.dataset.submit === '1' && native.form) native.form.submit();
+                });
+                menu.appendChild(item);
+            });
+        }
+
+        trigger.addEventListener('click', function () {
+            var willOpen = !root.classList.contains('is-open');
+            closeAll(root);
+            root.classList.toggle('is-open', willOpen);
+            trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+        paint();
+    });
+
+    document.addEventListener('click', function (event) {
+        if (!event.target.closest('.ds-select')) closeAll(null);
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeAll(null);
+    });
+})();
+(function () {
+    var modal = document.getElementById('vpnModal');
+    if (!modal) return;
+    function closeVpn() {
+        modal.classList.remove('active');
+        try { sessionStorage.setItem('consoleVpnHint', '1'); } catch (e) {}
+    }
+    var seen = false;
+    try { seen = sessionStorage.getItem('consoleVpnHint') === '1'; } catch (e) {}
+    if (!seen) {
+        modal.classList.add('active');
+    }
+    modal.querySelectorAll('[data-vpn-close]').forEach(function (btn) {
+        btn.addEventListener('click', closeVpn);
+    });
+    modal.addEventListener('click', function (event) {
+        if (event.target === modal) closeVpn();
+    });
+})();
+</script>
+{% endblock %}

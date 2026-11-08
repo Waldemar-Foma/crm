@@ -53,6 +53,30 @@ def tochka_webhook():
         return jsonify({'error': 'Internal server error'}), 500
 
 
+@webhooks_bp.route('/tochka/acquiring', methods=['POST'])
+def tochka_acquiring_webhook():
+    """
+    Вебхук интернет-эквайринга Точки.
+    Тело — JWT или JSON события acquiringInternetPayment.
+    Зачисление только если operationId / paymentLinkId есть в наших счетах.
+    Повтор идемпотентен.
+    """
+    raw = request.get_data() or b''
+    parsed = TochkaService.parse_incoming_webhook(raw, request.get_json(silent=True))
+    if not parsed.get('payment_id') and not parsed.get('operation_id'):
+        return jsonify({'error': 'Нет paymentLinkId или operationId'}), 400
+    if not parsed.get('status'):
+        return jsonify({'status': 'ignored'}), 200
+    try:
+        result = TochkaService.handle_webhook(parsed)
+        db.session.commit()
+        return jsonify(result), 200
+    except ValueError as e:
+        db.session.rollback()
+        logger.warning('Tochka acquiring webhook: %s', e)
+        return jsonify({'error': str(e)}), 400
+
+
 @webhooks_bp.route('/tochka/test', methods=['POST'])
 def test_tochka_webhook():
     """Тестовый эндпоинт для генерации подписи (для Qt6-эмулятора)."""

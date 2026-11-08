@@ -37,7 +37,11 @@
             </thead>
             <tbody id="ratesTable">
                 {% for card in rate_cards %}
-                <tr data-id="{{ card.id }}">
+                <tr data-id="{{ card.id }}"
+                    data-work="{{ card.work_type }}"
+                    data-subject="{{ card.subject_id or '' }}"
+                    data-rate="{{ card.rate }}"
+                    data-position="{{ card.position }}">
                     <td>{{ loop.index }}</td>
                     <td>
                         {% if card.work_type == 'ANY' %}
@@ -57,10 +61,12 @@
                         <span class="rate-value">{{ card.rate }} ₽</span>
                     </td>
                     <td>
-                        <button class="btn btn-sm btn-secondary" onclick="editRate({{ card.id }}, {{ card.rate }})">
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="moveRate({{ card.id }}, 'up')" title="Выше">↑</button>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="moveRate({{ card.id }}, 'down')" title="Ниже">↓</button>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="editRate({{ card.id }})">
                             <i class="bi bi-pencil"></i>
                         </button>
-                        <button class="btn btn-sm btn-danger" onclick="deleteRate({{ card.id }})">
+                        <button type="button" class="btn btn-sm btn-danger" onclick="deleteRate({{ card.id }})">
                             <i class="bi bi-trash"></i>
                         </button>
                     </td>
@@ -95,7 +101,7 @@
         <div class="modal-body" style="padding: 20px 24px;">
             <form id="rateForm" method="POST" action="{{ url_for('tutors.tutor_rates', tutor_id=tutor.id) }}">
                 {{ csrf_input()|safe }}
-                <input type="hidden" id="rate_card_id" value="">
+                <input type="hidden" id="rate_card_id" name="rate_card_id" value="">
                 
                 <div class="form-group">
                     <label for="work_type">Вид работы</label>
@@ -155,70 +161,73 @@ function showAddRateForm() {
     document.getElementById('rate').value = '';
     document.getElementById('position').value = '';
     
-    document.getElementById('rateModal').style.display = 'flex';
+    document.getElementById('rateModal').classList.add('active');
 }
 
 function closeModal() {
-    document.getElementById('rateModal').style.display = 'none';
+    document.getElementById('rateModal').classList.remove('active');
 }
 
-function editRate(id, currentRate) {
+function editRate(id) {
+    var row = document.querySelector('tr[data-id="' + id + '"]');
+    if (!row) return;
     document.getElementById('modalTitle').innerHTML = '<i class="bi bi-pencil"></i> Редактировать ставку';
     document.getElementById('rate_card_id').value = id;
-    document.getElementById('rate').value = currentRate;
-    
-    // Находим строку в таблице
-    const row = document.querySelector(`tr[data-id="${id}"]`);
-    if (row) {
-        const cells = row.querySelectorAll('td');
-        // Получаем work_type и subject_id из ячеек
-        // ... (упрощенно)
-    }
-    
-    document.getElementById('rateModal').style.display = 'flex';
+    document.getElementById('work_type').value = row.getAttribute('data-work') || 'ANY';
+    document.getElementById('subject_id').value = row.getAttribute('data-subject') || '';
+    document.getElementById('rate').value = row.getAttribute('data-rate') || '';
+    document.getElementById('position').value = row.getAttribute('data-position') || '';
+    document.getElementById('rateModal').classList.add('active');
 }
 
-function deleteRate(id) {
-    if (!confirm('Удалить эту ставку?')) {
-        return;
-    }
-    
-    fetch(`/tutors/rates/${id}/delete`, {
+function moveRate(id, direction) {
+    fetch('/tutors/rates/' + id + '/move', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
             'X-CSRFToken': getCsrfToken()
-        }
-    })
-    .then(response => response.json())
-    .then(result => {
-        if (result.success) {
-            location.reload();
-        } else {
-            alert(result.error);
-        }
+        },
+        body: JSON.stringify({direction: direction})
+    }).then(function (response) { return response.json(); })
+      .then(function (result) {
+          if (result.success) location.reload();
+          else window.showToast(result.error || 'Не удалось изменить порядок', 'danger');
+      });
+}
+
+function deleteRate(id) {
+    window.crmConfirm('Удалить эту ставку?', { danger: true, okText: 'Удалить' }).then(function (ok) {
+        if (!ok) return;
+        fetch('/tutors/rates/' + id + '/delete', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            }
+        })
+        .then(function (response) { return response.json(); })
+        .then(function (result) {
+            if (result.success) location.reload();
+            else window.showToast(result.error || 'Не удалось удалить ставку', 'danger');
+        });
     });
 }
 
 function applyToAll() {
-    if (!confirm('Применить текущую карту ставок ко всем ученикам репетитора?')) {
-        return;
-    }
-    
-    fetch(`/tutors/{{ tutor.id }}/rates/apply-all`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': getCsrfToken()
-        }
-    })
-    .then(response => response.json())
-    .then(result => {
-        if (result.success) {
-            alert(result.message);
-        } else {
-            alert(result.error);
-        }
+    window.crmConfirm('Применить текущую карту ставок ко всем ученикам репетитора?', { okText: 'Применить' }).then(function (ok) {
+        if (!ok) return;
+        fetch('/tutors/{{ tutor.id }}/rates/apply-all', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            }
+        })
+        .then(function (response) { return response.json(); })
+        .then(function (result) {
+            if (result.success) window.showToast(result.message, 'success');
+            else window.showToast(result.error || 'Не удалось применить карту', 'danger');
+        });
     });
 }
 

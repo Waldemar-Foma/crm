@@ -140,7 +140,7 @@ function loadLeads() {
                     </td>
                     <td>${lead.tutor_name || '—'}</td>
                     <td>
-                        ${lead.trial_date ? new Date(lead.trial_date).toLocaleDateString('ru-RU') + ' ' + new Date(lead.trial_date).toLocaleTimeString('ru-RU', {hour: '2-digit', minute:'2-digit'}) : '—'}
+                        ${lead.trial_date ? (window.formatUserDateTime ? window.formatUserDateTime(lead.trial_date) : lead.trial_date) : '—'}
                     </td>
                     <td>
                         ${renderTrialStatusDropdown(lead)}
@@ -286,14 +286,14 @@ function selectStatus(event, leadId, statusType, value) {
     .then(response => response.json())
     .then(result => {
         if (result.error) {
-            alert('Ошибка: ' + result.error);
+            window.showToast('Ошибка: ' + result.error, 'danger');
         }
         // Перезагружаем таблицу
         loadLeads();
     })
     .catch(error => {
         console.error('Ошибка:', error);
-        alert('Произошла ошибка при обновлении статуса');
+        window.showToast('Произошла ошибка при обновлении статуса', 'danger');
     });
 }
 
@@ -351,29 +351,27 @@ function viewLead(id) {
 }
 
 function fixLead(id) {
-    if (!confirm('Зафиксировать заявку? После фиксации редактирование станет недоступным.')) {
-        return;
-    }
-    
-    fetch(`/api/leads/${id}/fix`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': window.getCsrfToken()
-        }
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.error) {
-            alert('Ошибка: ' + data.error);
-        } else {
-            alert(data.message);
-            loadLeads();
-        }
-    })
-    .catch(error => {
-        console.error('Ошибка фиксации:', error);
-        alert('Произошла ошибка при фиксации заявки');
+    window.crmConfirm('Зафиксировать заявку? После фиксации редактирование станет недоступным.', { okText: 'Зафиксировать' }).then(function (ok) {
+        if (!ok) return;
+        fetch('/api/leads/' + id + '/fix', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': window.getCsrfToken()
+            }
+        })
+        .then(function (response) { return response.json(); })
+        .then(function (data) {
+            if (data.error) window.showToast('Ошибка: ' + data.error, 'danger');
+            else {
+                window.showToast(data.message, 'success');
+                loadLeads();
+            }
+        })
+        .catch(function (error) {
+            console.error('Ошибка фиксации:', error);
+            window.showToast('Произошла ошибка при фиксации заявки', 'danger');
+        });
     });
 }
 </script>

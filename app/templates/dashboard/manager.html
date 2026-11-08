@@ -3,7 +3,26 @@
 {% block page_title %}Главная{% endblock %}
 
 {% block content %}
-<div class="grid grid-4" style="margin-bottom:24px;">
+{% set conv = (data.conversions / data.leads_count * 100) if data.leads_count else 0 %}
+<div class="bento">
+    <section class="bento-hero">
+        <div>
+            <div class="bento-hero__kicker">Сейчас в работе</div>
+            <h2 class="bento-hero__title">{{ data.leads_count }} заявок</h2>
+            <div class="bento-hero__meta">{{ data.conversions }} уже перешли в регулярные</div>
+        </div>
+        <div class="meter" style="background:rgba(255,255,255,.25);"><span style="width: {{ conv if conv < 100 else 100 }}%; background:#fff;"></span></div>
+    </section>
+    <aside class="notice-rail">
+        <h3>Лента заявок</h3>
+        {% for lead in (data.recent_leads or [])[:5] %}
+        <div class="notice-rail__item"><span>{{ lead.name }}</span><b>{{ lead.date }}</b></div>
+        {% else %}
+        <div class="notice-rail__item"><span>Новых заявок нет</span></div>
+        {% endfor %}
+    </aside>
+</div>
+<div class="grid grid-4" style="margin-bottom:32px;">
     <div class="kpi">
         <div class="icon purple"><i class="bi bi-file-earmark-text"></i></div>
         <div class="label">Заявки</div>

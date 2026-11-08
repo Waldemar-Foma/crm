@@ -381,11 +381,31 @@
     }
 
     function getGenericMenu(el) {
-        return [
-            { icon: 'bi bi-clipboard', label: 'Копировать текст', action: function () {
-                sendAction('copy_text', { text: el.textContent.trim() });
-            }}
-        ];
+        var items = [];
+        var type = (el.dataset && el.dataset.pkm) || '';
+        var id = (el.dataset && (el.dataset.id || el.dataset.lessonId)) || '';
+        var href = {
+            tutor: '/tutors/',
+            task: '/tasks/',
+            student: '/students/',
+            lead: '/leads/'
+        }[type];
+        if (href && id) {
+            items.push({ icon: 'bi bi-box-arrow-up-right', label: 'Открыть', action: function () {
+                window.location.href = href + id;
+            }});
+        } else if (el.querySelector) {
+            var link = el.querySelector('a[href]');
+            if (link) {
+                items.push({ icon: 'bi bi-box-arrow-up-right', label: 'Открыть', action: function () {
+                    window.location.href = link.href;
+                }});
+            }
+        }
+        items.push({ icon: 'bi bi-clipboard', label: 'Копировать текст', action: function () {
+            sendAction('copy_text', { text: (el.textContent || '').trim() });
+        }});
+        return items;
     }
 
     // ============================================
@@ -528,18 +548,29 @@
         ensureMenuInBody();
 
         // ПКМ
+        function tagRow(node) {
+            var tr = node.closest('tr');
+            if (!tr || tr.dataset.pkm) return tr;
+            var link = tr.querySelector('a[href]');
+            if (!link) return tr;
+            var href = link.getAttribute('href') || '';
+            var match = href.match(/\/(students|leads|tutors|tasks|lessons)\/(\d+)/);
+            if (!match) return tr;
+            var kind = { students: 'student', leads: 'lead', tutors: 'tutor', tasks: 'task', lessons: 'lesson' }[match[1]];
+            tr.dataset.pkm = kind;
+            tr.dataset.id = match[2];
+            if (kind === 'student') tr.dataset.studentId = match[2];
+            if (kind === 'lead') tr.dataset.leadId = match[2];
+            return tr;
+        }
+
         document.addEventListener('contextmenu', function (e) {
             if (e.target.closest(SKIP_SELECTOR)) return;
-
+            tagRow(e.target);
+            var el = e.target.closest(SELECTOR) || e.target.closest('tr[data-pkm], .card, .kpi, .kpi-card, .section');
+            if (!el) return;
             e.preventDefault();
-            e.stopPropagation();
-
-            var el = e.target.closest(SELECTOR);
-            if (el) {
-                showContextMenu(e, el);
-            } else {
-                hideMenu();
-            }
+            showContextMenu(e, el);
         }, false);
 
         // Alt + клик

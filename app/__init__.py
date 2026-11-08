@@ -1,4 +1,4 @@
-from flask import Flask, redirect, url_for, render_template
+from flask import Flask, redirect, url_for, render_template, send_from_directory
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, login_required
 from flask_migrate import Migrate
@@ -39,8 +39,10 @@ def create_app():
     from app.api.max_api import max_api_bp
     from app.routes.max_webhook import max_webhook_bp
     from app.api.homework import homework_api_bp
+    from app.api.push import push_api_bp
 
     app.register_blueprint(homework_api_bp, url_prefix='/api/homework')
+    app.register_blueprint(push_api_bp, url_prefix='/api/push')
     app.register_blueprint(tutors_api_bp, url_prefix='/api/tutors')
     app.register_blueprint(wallet_api_bp, url_prefix='/api/wallet')
     app.register_blueprint(pkm_api_bp, url_prefix='/api/pkm')
@@ -70,6 +72,7 @@ def create_app():
     from app.routes.profile import profile_bp
     from app.routes.guest import guest_bp
     from app.routes.hr import hr_bp
+    from app.routes.console_desk import console_bp
     
     app.register_blueprint(hr_bp, url_prefix='/hr')
     app.register_blueprint(guest_bp, url_prefix='/guest')
@@ -83,6 +86,7 @@ def create_app():
     app.register_blueprint(tutors_bp, url_prefix='/tutors')
     app.register_blueprint(wallet_bp, url_prefix='/wallet')
     app.register_blueprint(tasks_bp, url_prefix='/tasks')
+    app.register_blueprint(console_bp, url_prefix='/console')
     
 
     from app.utils.datetime_utils import DateTimeUtils
@@ -103,6 +107,23 @@ def create_app():
             'datetime_utils': DateTimeUtils
         }
     
+    public_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'public'))
+
+    @app.route('/manifest.json')
+    def pwa_manifest():
+        return send_from_directory(public_dir, 'manifest.json', mimetype='application/manifest+json')
+
+    @app.route('/sw.js')
+    def service_worker():
+        response = send_from_directory(public_dir, 'sw.js', mimetype='application/javascript')
+        response.headers['Service-Worker-Allowed'] = '/'
+        response.headers['Cache-Control'] = 'no-cache'
+        return response
+
+    @app.route('/icons/<path:name>')
+    def pwa_icon(name):
+        return send_from_directory(os.path.join(public_dir, 'icons'), name)
+
     @app.route('/')
     def index():
         return redirect(url_for('dashboard.index'))
@@ -207,17 +228,45 @@ def create_app():
             'PARENT': 'Родитель'
         }.get(role, role)
     
+    def _viewer_clock(value):
+        """Наивный datetime в базе — UTC. На экране он в поясе зрителя. date не сдвигаем."""
+        if not isinstance(value, datetime):
+            return value
+        from app.utils.datetime_utils import DateTimeUtils
+        shown = DateTimeUtils.to_user_timezone(value, DateTimeUtils.viewer_timezone())
+        if shown is None:
+            return value
+        return shown.replace(tzinfo=None)
+
     @app.template_filter('format_date')
     def format_date(value, format='%d.%m.%Y'):
         if value is None:
             return ''
+        value = _viewer_clock(value)
         return value.strftime(format)
     
     @app.template_filter('format_datetime')
     def format_datetime(value):
         if value is None:
             return ''
+        value = _viewer_clock(value)
         return value.strftime('%d.%m.%Y %H:%M')
+
+    @app.template_filter('local_input')
+    def local_input(value):
+        """Значение для input datetime-local в поясе зрителя."""
+        if value is None:
+            return ''
+        value = _viewer_clock(value)
+        return value.strftime('%Y-%m-%dT%H:%M')
+
+    @app.template_filter('local_date')
+    def local_date(value):
+        """Календарная дата в поясе зрителя, формат поля date."""
+        if value is None:
+            return ''
+        value = _viewer_clock(value)
+        return value.strftime('%Y-%m-%d')
     
     @app.template_filter('date_short')
     def date_short(value):
@@ -228,6 +277,7 @@ def create_app():
                 value = datetime.strptime(value, '%Y-%m-%d')
             except:
                 return value
+        value = _viewer_clock(value)
         return value.strftime('%d.%m.%y')
     
     @app.template_filter('datetime_short')
@@ -242,6 +292,7 @@ def create_app():
                     value = datetime.strptime(value, '%Y-%m-%dT%H:%M:%S')
                 except:
                     return value
+        value = _viewer_clock(value)
         return value.strftime('%d.%m.%y %H:%M')
     
     @app.template_filter('date_long')
@@ -253,6 +304,7 @@ def create_app():
                 value = datetime.strptime(value, '%Y-%m-%d')
             except:
                 return value
+        value = _viewer_clock(value)
         
         months = [
             'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
@@ -285,6 +337,13 @@ def create_app():
             'csrf_input': csrf_input
         }
     
+
+    with app.app_context():
+        try:
+            from app.services.push_service import ensure_table
+            ensure_table()
+        except Exception:
+            pass
 
     return app
 

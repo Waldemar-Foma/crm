@@ -14,7 +14,18 @@ class Config:
     TOCHKA_API_URL = os.environ.get('TOCHKA_API_URL', 'https://enter.tochka.com/uapi')
     TOCHKA_JWT_TOKEN = os.environ.get('TOCHKA_JWT_TOKEN', '')
     TOCHKA_MERCHANT_ID = os.environ.get('TOCHKA_MERCHANT_ID', '')
+    TOCHKA_CUSTOMER_CODE = os.environ.get('TOCHKA_CUSTOMER_CODE', '')
+    TOCHKA_ACCOUNT_ID = os.environ.get('TOCHKA_ACCOUNT_ID', '')
     TOCHKA_WEBHOOK_SECRET = os.environ.get('TOCHKA_WEBHOOK_SECRET', '')
+    TOCHKA_SSL_VERIFY = os.environ.get('TOCHKA_SSL_VERIFY', 'true').lower() == 'true'
+    # Статичная умная ссылка из кабинета Точки. Сумма, назначение и номер заказа
+    # подставляются параметрами. Пусто — ссылку создаёт API эквайринга.
+    TOCHKA_SMART_LINK = os.environ.get('TOCHKA_SMART_LINK', '').strip()
+    # Реквизиты номинального счёта Консоли. Пустые — перевод с расчётного счёта не создаётся.
+    CONSOLE_NOMINAL_BIK = os.environ.get('CONSOLE_NOMINAL_BIK', '')
+    CONSOLE_NOMINAL_ACCOUNT = os.environ.get('CONSOLE_NOMINAL_ACCOUNT', '')
+    CONSOLE_NOMINAL_NAME = os.environ.get('CONSOLE_NOMINAL_NAME', '')
+    CONSOLE_NOMINAL_INN = os.environ.get('CONSOLE_NOMINAL_INN', '')
 
     SESSION_COOKIE_HTTPONLY = True
     PERMANENT_SESSION_LIFETIME = timedelta(days=7)

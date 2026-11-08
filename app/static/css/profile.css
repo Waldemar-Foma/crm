@@ -81,7 +81,7 @@
 }
 
 .profile-container {
-    max-width: 900px;
+    max-width: 1040px;
     margin: 0 auto;
     width: 100%;
 }
@@ -102,11 +102,11 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 24px 28px 20px;
+    padding: 24px 28px;
     border-bottom: 1px solid var(--border-light);
     flex-wrap: wrap;
-    gap: 12px;
-    background: var(--primary-bg);
+    gap: 16px;
+    background: var(--surface-card);
 }
 
 .profile-header-left {
@@ -155,21 +155,48 @@
     transform: scale(1.1);
 }
 
+.profile-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
 .profile-header-info h2 {
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 700;
     color: var(--text-primary);
     margin: 0;
+    letter-spacing: -0.02em;
 }
 
-.profile-header-info .sub {
-    font-size: 13px;
-    color: var(--text-muted);
+.profile-meta {
     display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.profile-meta span {
+    display: inline-flex;
     align-items: center;
     gap: 6px;
-    flex-wrap: wrap;
-    margin-top: 2px;
+    padding: 4px 10px;
+    border-radius: var(--radius-full);
+    background: var(--gray-50);
+    border: 1px solid var(--border-light);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 550;
+}
+
+.profile-meta i {
+    color: var(--primary);
+    font-size: 13px;
+}
+
+.profile-back {
+    flex-shrink: 0;
 }
 
 .profile-header-info .sub i {
@@ -177,14 +204,14 @@
 }
 
 .profile-header .badge-role {
-    background: var(--surface);
+    background: var(--primary-bg);
     color: var(--primary);
-    padding: 4px 14px;
+    padding: 4px 12px;
     border-radius: var(--radius-full);
     font-size: 12px;
-    font-weight: 600;
-    border: 1px solid var(--border-light);
-    display: flex;
+    font-weight: 650;
+    border: none;
+    display: inline-flex;
     align-items: center;
     gap: 6px;
 }
@@ -195,41 +222,43 @@
    ============================================================ */
 .profile-tabs {
     display: flex;
-    gap: 2px;
-    padding: 0 28px;
+    gap: 6px;
+    padding: 12px 20px;
     border-bottom: 1px solid var(--border-light);
-    background: var(--surface-2);
+    background: var(--gray-50);
     flex-wrap: wrap;
 }
 
 .profile-tab {
-    background: none;
-    border: none;
-    padding: 10px 16px;
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 8px 14px;
     font-size: 13px;
-    font-weight: 500;
-    color: var(--text-muted);
-    border-bottom: 3px solid transparent;
+    font-weight: 550;
+    color: var(--text-secondary);
+    border-radius: var(--radius-full);
     cursor: pointer;
     transition: var(--transition);
     font-family: var(--font-family);
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 6px;
-    margin-bottom: -1px;
+    margin: 0;
     white-space: nowrap;
     -webkit-tap-highlight-color: transparent;
 }
 
 .profile-tab:hover {
     color: var(--text-primary);
+    background: var(--surface-card);
 }
 
 .profile-tab.active {
     color: var(--primary);
-    font-weight: 600;
-    border-bottom-color: var(--primary);
-    background: var(--surface);
+    font-weight: 650;
+    background: var(--surface-card);
+    border-color: var(--border-light);
+    box-shadow: var(--shadow-sm);
 }
 
 .profile-tab i {
@@ -320,6 +349,107 @@
 .profile-row .empty {
     color: var(--text-light);
     font-weight: 400;
+}
+
+.pf-facts {
+    display: flex;
+    flex-direction: column;
+}
+
+.pf-fact {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.pf-fact:first-child {
+    padding-top: 2px;
+}
+
+.pf-fact:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.pf-fact__k {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 550;
+    color: var(--text-muted);
+}
+
+.pf-fact__k i {
+    width: 16px;
+    text-align: center;
+    color: var(--primary);
+    font-size: 13px;
+}
+
+.pf-fact__v {
+    padding-left: 22px;
+    font-size: 14px;
+    font-weight: 650;
+    color: var(--text-primary);
+    word-break: break-word;
+}
+
+.pf-fact__v .empty {
+    color: var(--text-light);
+    font-weight: 450;
+}
+
+.pf-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.pf-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pf-empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--text-muted);
+}
+
+.pf-empty i {
+    font-size: 36px;
+    display: block;
+    margin-bottom: 10px;
+    color: var(--primary);
+}
+
+.pf-empty span {
+    font-size: 15px;
+}
+
+.profile-tab .badge {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 6px;
+    margin-left: 2px;
+    border-radius: var(--radius-full);
+    background: var(--primary);
+    color: var(--text-inverse, #fff);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
 }
 
 .profile-hint {
@@ -580,54 +710,90 @@
    КАРТОЧКИ УВЕДОМЛЕНИЙ (в профиле)
    ============================================================ */
 .notif-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
     background: var(--surface-card);
     border: 1px solid var(--border-light);
-    border-radius: var(--radius-lg);
-    padding: 16px 20px;
+    border-radius: var(--radius);
+    padding: 14px 16px;
     margin-bottom: 10px;
     transition: var(--transition);
-    position: relative;
 }
 
 .notif-card.unread {
-    border-left: 4px solid var(--primary);
-    background: var(--surface);
+    background: var(--primary-bg);
+    border-color: transparent;
+    box-shadow: inset 3px 0 0 var(--primary);
 }
 
 .notif-card.sticky {
-    border-left: 4px solid var(--warning);
+    box-shadow: inset 3px 0 0 var(--warning);
+}
+
+.notif-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: var(--primary-bg);
+    color: var(--primary);
+    font-size: 18px;
+}
+
+.notif-mark--info {
+    background: var(--surface-card);
+    border: 1px solid var(--border-light);
+}
+
+.notif-card.unread.sticky {
+    background: var(--warning-bg);
+    box-shadow: inset 3px 0 0 var(--warning);
+}
+
+.notif-mark--success { background: var(--success-bg); color: var(--success-dark); }
+.notif-mark--warning { background: var(--warning-bg); color: var(--warning-dark); }
+.notif-mark--danger { background: var(--danger-bg); color: var(--danger-dark); }
+
+.notif-main {
+    flex: 1;
+    min-width: 0;
 }
 
 .notif-card .notif-header {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 8px;
-    margin-bottom: 6px;
+    gap: 12px;
 }
 
 .notif-card .notif-title {
-    font-weight: 600;
+    font-weight: 650;
+    font-size: 14px;
     color: var(--text-primary);
 }
 
 .notif-card .notif-time {
     font-size: 12px;
-    color: var(--text-light);
+    color: var(--text-muted);
     white-space: nowrap;
 }
 
 .notif-card .notif-message {
-    font-size: 14px;
+    font-size: 13px;
+    line-height: 1.5;
     color: var(--text-secondary);
-    margin: 6px 0;
+    margin: 6px 0 0;
     white-space: pre-line;
 }
 
 .notif-card .notif-actions {
     display: flex;
     gap: 8px;
-    margin-top: 10px;
+    margin-top: 12px;
     flex-wrap: wrap;
 }
 
@@ -851,7 +1017,7 @@
 }
 
 [data-theme="dark"] .profile-header {
-    background: var(--primary-bg);
+    background: var(--surface-card);
 }
 
 [data-theme="dark"] .profile-header-info h2 {

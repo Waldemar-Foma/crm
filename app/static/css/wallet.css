@@ -9,7 +9,7 @@
    .wallet-page {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-md);
+    gap: 32px;
 }
 
 /* ============================================================
@@ -44,8 +44,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 14px;
+    gap: 16px;
+    margin-bottom: 16px;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--border-light);
     flex-wrap: wrap;
@@ -507,5 +507,228 @@
     .qr-block__code svg {
         width: 160px;
         height: 160px;
+    }
+}
+
+/* ============================================================
+   7. ВЫВОД И ФОРМУЛА СТАВКИ
+   ============================================================ */
+.income-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.income-step {
+    background: var(--gray-50);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.income-step__label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.income-step__index {
+    width: 22px;
+    height: 22px;
+    border-radius: var(--radius-full);
+    background: var(--primary-bg);
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.income-step--wait .income-step__index { background: var(--warning-bg); color: var(--warning-dark); }
+.income-step--task .income-step__index { background: var(--info-bg); color: var(--info-dark); }
+.income-step--done .income-step__index { background: var(--success-bg); color: var(--success-dark); }
+
+.income-step__value {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.4px;
+    line-height: 1.1;
+}
+
+.income-step--wait .income-step__value { color: var(--warning-dark); }
+.income-step--task .income-step__value { color: var(--info-dark); }
+.income-step--done .income-step__value { color: var(--success-dark); }
+
+.income-step__hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+.income-note {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: var(--primary-bg);
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--primary);
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.income-note i {
+    color: var(--primary);
+    margin-right: 6px;
+}
+
+.rate-formula {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.rate-part {
+    flex: 1 1 140px;
+    background: var(--surface-card);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.rate-part__label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.rate-part__value {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.3px;
+}
+
+.rate-part__hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.35;
+}
+
+.rate-part--result {
+    background: var(--primary-bg);
+    border-color: transparent;
+}
+
+.rate-part--result .rate-part__value {
+    color: var(--primary);
+}
+
+.rate-sign {
+    align-self: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-muted);
+    flex: 0 0 auto;
+}
+
+[data-theme="dark"] .income-step,
+[data-theme="dark"] .rate-part {
+    background: var(--surface-hover);
+}
+
+@media (max-width: 768px) {
+    .income-steps {
+        grid-template-columns: 1fr;
+    }
+    .rate-sign {
+        display: none;
+    }
+}
+
+.console-task-form__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 16px;
+    row-gap: 16px;
+}
+
+.console-task-form__wide {
+    grid-column: span 2;
+}
+
+.console-task-form__full {
+    grid-column: 1 / -1;
+}
+
+.console-task-form__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-top: 4px;
+    border-top: 1px solid var(--border-light);
+}
+
+.console-task-form__bar p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.45;
+    max-width: 640px;
+}
+
+.console-task-form__bar .btn {
+    flex-shrink: 0;
+}
+
+#vpnModal .modal-header h3 i {
+    color: var(--warning-dark);
+}
+
+.console-task-form .btn.is-busy {
+    opacity: 0.72;
+    pointer-events: none;
+    cursor: progress;
+}
+
+.console-task-form .btn.is-busy i {
+    display: inline-block;
+    animation: console-spin 0.8s linear infinite;
+}
+
+@keyframes console-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (max-width: 900px) {
+    .console-task-form__grid {
+        grid-template-columns: 1fr 1fr;
+    }
+    .console-task-form__wide,
+    .console-task-form__full {
+        grid-column: 1 / -1;
+    }
+    .console-task-form__bar {
+        flex-direction: column;
+        align-items: stretch;
     }
 }

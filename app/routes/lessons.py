@@ -123,6 +123,12 @@ def _lesson_to_dict(l):
                           if l.student and l.student.full_name else '—')
     d['tutor_short'] = (l.tutor.full_name.split()[0]
                         if l.tutor and l.tutor.full_name else '—')
+    d['student'] = d.get('student_name') or '—'
+    d['subject'] = d.get('subject_name') or '—'
+    d['tutor'] = d.get('tutor_name') or '—'
+    subject = l.student_subject.subject if l.student_subject else None
+    d['color'] = subject.color_hex if subject and subject.color_hex else ''
+    d['price'] = l.student_subject.client_price if l.student_subject else None
     return d
 
 
@@ -177,6 +183,57 @@ def _build_ctx(cur, mode, filter_type, tutor_id):
     today = date.today()
     today_lessons = by_date.get(today, [])
 
+    viewer_tz = DateTimeUtils.viewer_timezone()
+
+    def _wall(dt):
+        local = DateTimeUtils.to_user_timezone(dt, viewer_tz)
+        if local is None:
+            return dt.date().isoformat(), dt.hour * 60 + dt.minute
+        return local.date().isoformat(), local.hour * 60 + local.minute
+
+    module_lessons = []
+    for lesson in lessons:
+        day, minutes = _wall(lesson.scheduled_at)
+        subject = lesson.student_subject.subject if lesson.student_subject else None
+        module_lessons.append({
+            'id': lesson.id,
+            'date': day,
+            'minutes': minutes,
+            'duration': float(lesson.duration_hours or 1),
+            'student': lesson.student.full_name if lesson.student else 'Гость',
+            'subject': subject.full_name if subject else 'Пробное',
+            'tutor': lesson.tutor.full_name if lesson.tutor else '—',
+            'color': subject.color_hex if subject and subject.color_hex else '',
+            'outcome': lesson.outcome or '',
+            'is_trial': bool(lesson.is_trial),
+            'is_paid': bool(lesson.is_paid),
+            'meeting_link': lesson.meeting_link or '',
+            'comment': lesson.comment or '',
+            'price': lesson.student_subject.client_price if lesson.student_subject else None,
+        })
+
+    subjects = []
+    for ss in student_subjects:
+        if not ss.student or not ss.subject:
+            continue
+        subjects.append({
+            'id': ss.id,
+            'label': f'{ss.student.full_name} · {ss.subject.full_name}',
+            'price': ss.client_price,
+        })
+
+    module = {
+        'mode': mode,
+        'date': cur.isoformat(),
+        'tutorId': tutor_id or '',
+        'canCreate': current_user.role in STAFF_ROLES,
+        'role': current_user.role,
+        'timezone': DateTimeUtils.viewer_timezone(),
+        'lessons': module_lessons,
+        'subjects': subjects,
+        'tutors': [{'id': t.id, 'name': t.full_name} for t in tutors],
+    }
+
     return dict(
         mode=mode, cur=cur, filter_type=filter_type, tutor_id=tutor_id,
         days=days, by_date=by_date, min_hour=min_hour, max_hour=max_hour,
@@ -190,6 +247,7 @@ def _build_ctx(cur, mode, filter_type, tutor_id):
         today_url=url_for('lessons.calendar',
                           **_base_url(date.today(), mode, filter_type, tutor_id)),
         RU_DOW=RU_DOW, RU_MON=RU_MON, DOW_FULL=DOW_FULL,
+        module=module,
     )
 
 
@@ -220,6 +278,40 @@ def calendar():
         return render_template('lessons/_panel_summary.html', **ctx)
 
     return render_template('lessons/calendar.html', **ctx)
+
+
+@lessons_bp.route('/_data')
+@login_required
+def module_data():
+    """JSON для CalendarModule: занятия выбранного периода."""
+    mode = request.args.get('mode', 'week')
+    if mode not in ('day', 'week', 'month'):
+        mode = 'week'
+    cur = _parse_date(request.args.get('date'))
+    filter_type = request.args.get('filter', 'all')
+    tutor_id = request.args.get('tutor_id', type=int)
+    ctx = _build_ctx(cur, mode, filter_type, tutor_id)
+    return jsonify(ctx['module'])
+
+
+def _wants_json():
+    return request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+
+
+def _done(message, error=None, extra=None):
+    """Ответ формы календаря: JSON для модуля или редирект со вспышкой."""
+    if _wants_json():
+        if error:
+            return jsonify({'ok': False, 'error': error}), 400
+        payload = {'ok': True, 'message': message}
+        if extra:
+            payload.update(extra)
+        return jsonify(payload)
+    if error:
+        flash(error, 'danger')
+    else:
+        flash(message, 'success')
+    return redirect(_back_url(request))
 
 
 # ======================================================================
@@ -331,45 +423,70 @@ def create_lesson():
     time_str = request.form.get('time')
     duration = request.form.get('duration_hours', type=float) or 1.0
     is_trial = request.form.get('is_trial') == 'on'
+    meeting_link = (request.form.get('meeting_link') or '').strip()[:500]
+    comment = (request.form.get('comment') or '').strip()[:500]
+    mark_paid = request.form.get('is_paid') == 'on'
 
     repeat = request.form.get('repeat') == 'on'
     repeat_until = request.form.get('repeat_until')
 
     if not ss_id or not date_str or not time_str:
-        flash('Заполните обязательные поля', 'danger')
-        return redirect(_back_url(request))
+        return _done('', 'Заполните обязательные поля')
 
     try:
-        scheduled_at = datetime.strptime(f'{date_str} {time_str}', '%Y-%m-%d %H:%M')
+        scheduled_at = DateTimeUtils.parse_wall(f'{date_str} {time_str}')
     except ValueError:
-        flash('Неверный формат даты/времени', 'danger')
-        return redirect(_back_url(request))
+        return _done('', 'Неверный формат даты/времени')
+
+    if scheduled_at is None:
+        return _done('', 'Неверный формат даты/времени')
+
+    if duration < 1 / 6:
+        duration = 1 / 6
+    if duration > 8:
+        duration = 8
 
     try:
+        moments = [scheduled_at]
         if repeat and repeat_until:
             until = datetime.strptime(repeat_until, '%Y-%m-%d').date()
-            series = LessonService.create_series(
-                student_subject_id=ss_id,
-                first_at=scheduled_at,
-                until=until,
-                duration_hours=duration,
-                user=current_user,
-                is_trial=is_trial,
-            )
-            flash(f'Создана серия из {len(series)} занятий', 'success')
-        else:
-            LessonService.create_lesson(
-                student_subject_id=ss_id,
-                scheduled_at=scheduled_at,
-                user=current_user,
-                duration_hours=duration,
-                is_trial=is_trial,
-            )
-            flash('Занятие создано', 'success')
-    except (ValueError, PermissionError) as e:
-        flash(str(e), 'danger')
+            cursor = scheduled_at
+            moments = []
+            while cursor.date() <= until and len(moments) < 60:
+                moments.append(cursor)
+                cursor = cursor + timedelta(weeks=1)
+            if not moments:
+                return _done('', 'Дата повтора раньше начала')
 
-    return redirect(_back_url(request))
+        created = []
+        for moment in moments:
+            lesson = LessonService.create_lesson(
+                student_subject_id=ss_id,
+                scheduled_at=moment,
+                user=current_user,
+                duration_hours=duration,
+                is_trial=False,
+            )
+            if is_trial:
+                lesson.is_trial = True
+            if meeting_link:
+                lesson.meeting_link = meeting_link
+            if comment:
+                lesson.comment = comment
+            if mark_paid:
+                lesson.is_paid = True
+            created.append(lesson.id)
+        db.session.commit()
+    except (ValueError, PermissionError) as e:
+        db.session.rollback()
+        return _done('', str(e))
+    except Exception:
+        db.session.rollback()
+        raise
+
+    if len(created) > 1:
+        return _done(f'Создана серия из {len(created)} занятий', extra={'ids': created})
+    return _done('Занятие создано', extra={'ids': created})
 
 
 @lessons_bp.route('/<int:lesson_id>/close', methods=['POST'])
@@ -383,11 +500,12 @@ def close_lesson(lesson_id):
 
     try:
         LessonService.close_lesson(lesson_id, current_user, outcome, comment)
-        flash('Занятие закрыто', 'success')
+        db.session.commit()
     except (ValueError, PermissionError) as e:
-        flash(str(e), 'danger')
+        db.session.rollback()
+        return _done('', str(e))
 
-    return redirect(_back_url(request))
+    return _done('Занятие закрыто')
 
 
 @lessons_bp.route('/<int:lesson_id>/move', methods=['POST'])
@@ -401,13 +519,16 @@ def move_lesson(lesson_id):
     reason = request.form.get('reason', '')
 
     try:
-        new_dt = datetime.strptime(f'{date_str} {time_str}', '%Y-%m-%d %H:%M')
+        new_dt = DateTimeUtils.parse_wall(f'{date_str} {time_str}')
+        if new_dt is None:
+            return _done('', 'Неверный формат даты/времени')
         LessonService.move_lesson(lesson_id, current_user, new_dt, reason)
-        flash('Занятие перенесено', 'success')
+        db.session.commit()
     except (ValueError, PermissionError) as e:
-        flash(str(e), 'danger')
+        db.session.rollback()
+        return _done('', str(e))
 
-    return redirect(_back_url(request))
+    return _done('Занятие перенесено')
 
 
 @lessons_bp.route('/<int:lesson_id>/cancel', methods=['POST'])
@@ -420,11 +541,12 @@ def cancel_lesson(lesson_id):
 
     try:
         LessonService.cancel_lesson(lesson_id, current_user, reason)
-        flash('Занятие отменено', 'success')
+        db.session.commit()
     except (ValueError, PermissionError) as e:
-        flash(str(e), 'danger')
+        db.session.rollback()
+        return _done('', str(e))
 
-    return redirect(_back_url(request))
+    return _done('Занятие отменено')
 
 
 # ======================================================================
@@ -462,7 +584,7 @@ def request_move(lesson_id):
         return redirect(_back_url(request))
 
     try:
-        new_dt = datetime.strptime(f'{date_str} {time_str}', '%Y-%m-%d %H:%M')
+        new_dt = DateTimeUtils.parse_wall(f'{date_str} {time_str}')
     except ValueError:
         flash('Неверный формат даты/времени', 'danger')
         return redirect(_back_url(request))

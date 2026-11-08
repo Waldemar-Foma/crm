@@ -262,14 +262,14 @@
 
         if (data.length === 0) {
             e.preventDefault();
-            alert('Добавьте хотя бы один предмет');
+            window.showToast('Добавьте хотя бы один предмет', 'warning');
             return;
         }
 
         const ids = data.map(d => d.subject_id);
         if (new Set(ids).size !== ids.length) {
             e.preventDefault();
-            alert('Один и тот же предмет нельзя добавить дважды');
+            window.showToast('Один и тот же предмет нельзя добавить дважды', 'warning');
             return;
         }
     });

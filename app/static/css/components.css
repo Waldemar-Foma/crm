@@ -11,17 +11,17 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    padding: 10px 20px;
-    border-radius: var(--radius-sm);
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 16px;
+    border-radius: 12px;
     font-weight: 600;
     font-size: 14px;
     font-family: var(--font-family);
-    border: none;
+    border: 1.5px solid transparent;
     cursor: pointer;
-    transition: var(--transition);
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     text-decoration: none;
-    white-space: nowrap;
     -webkit-tap-highlight-color: transparent;
     line-height: 1.2;
 }
@@ -32,9 +32,10 @@
 
 /* ----- Размеры ----- */
 .btn-sm {
-    padding: 6px 14px;
-    font-size: 12px;
-    border-radius: var(--radius-sm);
+    min-height: 32px;
+    padding: 8px 12px;
+    font-size: 13px;
+    border-radius: 12px;
 }
 
 .btn-lg {
@@ -46,12 +47,21 @@
 .btn-icon {
     width: 40px;
     height: 40px;
+    min-height: 40px;
     padding: 0;
-    border-radius: var(--radius-sm);
+    border-radius: 12px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     font-size: 18px;
+    background: transparent;
+    border: 1.5px solid var(--border);
+    color: var(--text-secondary);
+}
+.btn-icon:hover {
+    background: var(--primary-bg);
+    border-color: var(--primary);
+    color: var(--primary);
 }
 
 .btn-icon.btn-sm {
@@ -74,9 +84,9 @@
 }
 
 .btn-secondary {
-    background: var(--surface);
+    background: transparent;
     color: var(--text-secondary);
-    border: 1.5px solid var(--border);
+    border: 1.5px solid var(--border-dark);
 }
 
 .btn-secondary:hover {
@@ -113,7 +123,8 @@
 .btn-outline {
     background: transparent;
     color: var(--text-secondary);
-    border: 1.5px solid var(--border);
+    border: 1.5px solid var(--border-dark);
+    border-radius: 12px;
 }
 
 .btn-outline:hover {
@@ -243,13 +254,18 @@
 
 .modal-close {
     margin-left: auto;
-    font-size: 18px;
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
     color: var(--text-muted);
     background: transparent;
-    border: 1px solid var(--border-light);
+    border: 1.5px solid var(--border);
     cursor: pointer;
-    padding: 4px 10px;
-    border-radius: var(--radius-sm);
+    padding: 0;
+    border-radius: 999px;
     transition: var(--transition);
     font-family: var(--font-family);
     line-height: 1;
@@ -274,7 +290,7 @@
 /* Футер */
 .modal-footer {
     display: flex;
-    gap: 10px;
+    gap: 16px;
     justify-content: flex-end;
     padding: 14px 24px;
     border-top: 1px solid var(--border-light);
@@ -611,7 +627,7 @@
     padding: 10px 14px;
     background: var(--surface);
     border: 1.5px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: 12px;
     color: var(--text-primary);
     font-size: 14px;
     font-family: var(--font-family);
@@ -646,6 +662,180 @@ select.form-control {
     background-position: right 12px center;
     padding-right: 36px;
     cursor: pointer;
+}
+
+.ds-select {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+}
+.student-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.student-filters .ds-select,
+.student-filters > .form-control {
+    flex: 1 1 200px;
+    width: auto;
+    min-width: 180px;
+    max-width: 260px;
+}
+
+.ds-select__native {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.ds-select__trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 14px;
+    font-family: var(--font-family);
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.ds-select__trigger i {
+    color: var(--text-muted);
+    font-size: 12px;
+    flex-shrink: 0;
+    transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.ds-select__value {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ds-select__trigger:hover {
+    border-color: var(--primary-light);
+    color: var(--primary);
+}
+
+.ds-select__trigger:hover i,
+.ds-select.is-open .ds-select__trigger i {
+    color: var(--primary);
+}
+
+.ds-select.is-open .ds-select__trigger,
+.ds-select__trigger:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(108, 92, 231, 0.10);
+}
+
+.ds-select.is-open .ds-select__trigger i {
+    transform: rotate(180deg);
+}
+
+.ds-select--filter {
+    width: 220px;
+}
+
+.ds-select--filter .ds-select__trigger {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 20px;
+    background: var(--surface-card);
+    border-color: var(--border-light);
+    font-size: 13px;
+}
+
+.ds-select__menu {
+    display: none;
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    min-width: 100%;
+    max-height: 280px;
+    overflow: auto;
+    padding: 6px;
+    background: var(--surface-card);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.ds-select--filter .ds-select__menu {
+    right: auto;
+    width: max-content;
+    min-width: 220px;
+}
+
+.ds-select.is-open .ds-select__menu {
+    display: block;
+}
+
+.ds-select__option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ds-select__option i {
+    opacity: 0;
+    color: var(--primary);
+    font-size: 14px;
+}
+
+.ds-select__option:hover,
+.ds-select__option.is-active {
+    background: var(--primary-bg);
+    color: var(--primary);
+}
+
+.ds-select__option.is-selected {
+    background: var(--primary-bg);
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.ds-select__option.is-selected i {
+    opacity: 1;
+}
+
+@media (max-width: 640px) {
+    .ds-select--filter {
+        width: 100%;
+    }
 }
 
 .form-help {
@@ -722,34 +912,44 @@ select.form-control {
    8. FLASH-ТОСТЫ (верх страницы)
    ============================================================ */
 
+.crm-dialog__text {
+    margin: 0;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
 .flash-container {
     position: fixed;
-    top: 20px;
+    top: 24px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 9999;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     align-items: center;
     pointer-events: none;
-    max-width: 90vw;
+    max-width: min(480px, calc(100vw - 32px));
 }
 
 .flash-toast {
-    padding: 12px 20px;
-    border-radius: var(--radius-lg);
+    padding: 12px 16px;
+    border-radius: 14px;
     font-size: 14px;
     font-weight: 500;
     display: flex;
     align-items: center;
-    gap: 10px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+    gap: 8px;
+    box-shadow: var(--shadow-lg);
     min-width: 260px;
-    max-width: 520px;
+    max-width: 480px;
     pointer-events: auto;
-    animation: flashSlideDown 0.4s ease-out;
+    animation: flashSlideDown 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
     color: #fff;
+}
+.flash-toast.is-leaving {
+    animation: flashLeave 0.28s ease forwards;
 }
 
 .flash-toast i {
@@ -778,8 +978,30 @@ select.form-control {
 }
 
 @keyframes flashSlideDown {
-    0% { opacity: 0; transform: translateY(-20px) scale(0.95); }
-    100% { opacity: 1; transform: translateY(0) scale(1); }
+    0% { opacity: 0; transform: translateY(-12px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes flashLeave {
+    to { opacity: 0; transform: translateY(8px); }
+}
+
+.field-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+.field-row .form-control { flex: 1; min-width: 0; }
+.guest-code {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-align: center;
+}
+.btn-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
 }
 
 

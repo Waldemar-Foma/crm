@@ -103,7 +103,8 @@
     }
 
     function formatTime(isoString) {
-        var date = new Date(isoString);
+        var date = window.parseUtc ? window.parseUtc(isoString) : new Date(isoString);
+        if (!date) return '';
         var now = new Date();
         var diff = Math.floor((now - date) / 1000);
 
@@ -113,7 +114,15 @@
         if (diff < 172800) return 'вчера';
         if (diff < 604800) return Math.floor(diff / 86400) + ' дней назад';
 
-        return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+        try {
+            return new Intl.DateTimeFormat('ru-RU', {
+                timeZone: window.USER_TIMEZONE || 'Europe/Moscow',
+                day: 'numeric',
+                month: 'short'
+            }).format(date);
+        } catch (e) {
+            return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+        }
     }
 
     window.updateBadge = function() {
@@ -200,32 +209,246 @@
     };
 
     // ============================================
-    // TOAST (fallback)
+    // TOAST И ДИАЛОГИ ВМЕСТО alert / confirm / prompt
     // ============================================
-    if (!window.showToast) {
-        window.showToast = function(message, type) {
-            type = type || 'info';
-            var container = document.getElementById('flashContainer');
-            if (!container) return;
+    window.showToast = function(message, type) {
+        type = type || 'info';
+        if (type === 'error') type = 'danger';
+        var container = document.getElementById('flashContainer');
+        if (!container) return;
 
-            var iconMap = {
-                'success': 'bi-check-circle-fill',
-                'warning': 'bi-exclamation-triangle-fill',
-                'danger': 'bi-x-circle-fill',
-                'info': 'bi-info-circle-fill'
-            };
-            var toast = document.createElement('div');
-            toast.className = 'flash-toast flash-' + type;
-            toast.innerHTML =
-                '<i class="bi ' + (iconMap[type] || 'bi-info-circle-fill') + '"></i> ' +
-                message +
-                '<button onclick="this.parentElement.remove()" class="flash-close">&times;</button>';
-            container.appendChild(toast);
-
-            setTimeout(function() {
-                if (toast.parentElement) toast.remove();
-            }, 5000);
+        var iconMap = {
+            'success': 'bi-check-circle-fill',
+            'warning': 'bi-exclamation-triangle-fill',
+            'danger': 'bi-x-circle-fill',
+            'info': 'bi-info-circle-fill'
         };
+        var toast = document.createElement('div');
+        toast.className = 'flash-toast flash-' + type;
+        toast.innerHTML =
+            '<i class="bi ' + (iconMap[type] || 'bi-info-circle-fill') + '"></i> ' +
+            '<span></span>' +
+            '<button type="button" class="flash-close">&times;</button>';
+        toast.querySelector('span').textContent = message == null ? '' : String(message);
+        toast.querySelector('.flash-close').addEventListener('click', function () {
+            toast.remove();
+        });
+        container.appendChild(toast);
+
+        setTimeout(function() {
+            if (!toast.parentElement) return;
+            toast.classList.add('is-leaving');
+            setTimeout(function () { toast.remove(); }, 280);
+        }, 2600);
+    };
+
+    window.enhanceSelects = function (scope) {
+        var root = scope || document;
+        root.querySelectorAll('select').forEach(function (native) {
+            if (native.multiple || native.size > 1 || native.dataset.dsSkip === '1') return;
+            if (native.classList.contains('f') || native.classList.contains('pf-input') || native.id === 'tutorFilter') return;
+            if (native.closest('.calhead, .calwrap, #calPanel, #calGrid, .wkgrid, .daygrid')) return;
+            var wrap = native.closest('.ds-select');
+            if (!wrap) {
+                wrap = document.createElement('div');
+                wrap.className = 'ds-select';
+                native.parentNode.insertBefore(wrap, native);
+                wrap.appendChild(native);
+            }
+            if (wrap.querySelector('.ds-select__trigger')) return;
+            native.classList.add('ds-select__native');
+            var trigger = document.createElement('button');
+            trigger.type = 'button';
+            trigger.className = 'ds-select__trigger';
+            trigger.setAttribute('aria-haspopup', 'listbox');
+            trigger.setAttribute('aria-expanded', 'false');
+            trigger.innerHTML = '<span class="ds-select__value"></span><i class="bi bi-chevron-down"></i>';
+            var valueEl = trigger.querySelector('.ds-select__value');
+            var menu = document.createElement('div');
+            menu.className = 'ds-select__menu';
+            menu.setAttribute('role', 'listbox');
+            wrap.appendChild(trigger);
+            wrap.appendChild(menu);
+
+            function paint() {
+                var current = native.options[native.selectedIndex];
+                valueEl.textContent = current ? current.text : '';
+                menu.innerHTML = '';
+                Array.prototype.forEach.call(native.options, function (option) {
+                    var item = document.createElement('button');
+                    item.type = 'button';
+                    item.className = 'ds-select__option' + (option.selected ? ' is-selected' : '');
+                    item.setAttribute('role', 'option');
+                    item.dataset.value = option.value;
+                    item.innerHTML = '<span></span><i class="bi bi-check2"></i>';
+                    item.querySelector('span').textContent = option.text;
+                    item.addEventListener('click', function () {
+                        native.value = option.value;
+                        wrap.classList.remove('is-open');
+                        trigger.setAttribute('aria-expanded', 'false');
+                        native.dispatchEvent(new Event('change', { bubbles: true }));
+                        paint();
+                        if (wrap.dataset.submit === '1' && native.form) native.form.submit();
+                    });
+                    menu.appendChild(item);
+                });
+            }
+            function placeMenu() {
+                if (!wrap.classList.contains('is-open') || !wrap.closest('.cm-side')) {
+                    menu.style.position = '';
+                    menu.style.top = '';
+                    menu.style.left = '';
+                    menu.style.width = '';
+                    menu.style.bottom = '';
+                    return;
+                }
+                var rect = trigger.getBoundingClientRect();
+                var below = window.innerHeight - rect.bottom;
+                menu.style.position = 'fixed';
+                menu.style.left = rect.left + 'px';
+                menu.style.width = rect.width + 'px';
+                menu.style.zIndex = '80';
+                if (below < 220 && rect.top > below) {
+                    menu.style.top = 'auto';
+                    menu.style.bottom = (window.innerHeight - rect.top + 6) + 'px';
+                } else {
+                    menu.style.bottom = 'auto';
+                    menu.style.top = (rect.bottom + 6) + 'px';
+                }
+            }
+            trigger.addEventListener('click', function (event) {
+                event.stopPropagation();
+                var willOpen = !wrap.classList.contains('is-open');
+                document.querySelectorAll('.ds-select.is-open').forEach(function (node) {
+                    if (node !== wrap) node.classList.remove('is-open');
+                });
+                wrap.classList.toggle('is-open', willOpen);
+                trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                placeMenu();
+            });
+            paint();
+        });
+    };
+    document.addEventListener('click', function (event) {
+        if (!event.target.closest('.ds-select')) {
+            document.querySelectorAll('.ds-select.is-open').forEach(function (node) {
+                node.classList.remove('is-open');
+            });
+        }
+    });
+    window.addEventListener('scroll', function () {
+        document.querySelectorAll('.cm-side .ds-select.is-open').forEach(function (node) {
+            node.classList.remove('is-open');
+            var trigger = node.querySelector('.ds-select__trigger');
+            if (trigger) trigger.setAttribute('aria-expanded', 'false');
+        });
+    }, true);
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { window.enhanceSelects(); });
+    } else {
+        window.enhanceSelects();
+    }
+
+    window.crmConfirm = function (message, options) {
+        return openCrmDialog(Object.assign({
+            mode: 'confirm',
+            title: 'Подтверждение',
+            message: message,
+            okText: 'Подтвердить'
+        }, options || {}));
+    };
+
+    window.crmPrompt = function (message, options) {
+        return openCrmDialog(Object.assign({
+            mode: 'prompt',
+            title: 'Введите значение',
+            message: message,
+            okText: 'Продолжить',
+            placeholder: '',
+            minLength: 0
+        }, options || {}));
+    };
+
+    window.crmConfirmSubmit = function (event, message) {
+        var form = event.target;
+        if (form.dataset.confirmed === '1') return true;
+        event.preventDefault();
+        window.crmConfirm(message, { danger: true, okText: 'Отменить занятие' }).then(function (ok) {
+            if (!ok) return;
+            form.dataset.confirmed = '1';
+            if (form.requestSubmit) form.requestSubmit();
+            else form.submit();
+        });
+        return false;
+    };
+
+    function openCrmDialog(options) {
+        var modal = document.getElementById('crmDialog');
+        var heading = document.getElementById('crmDialogHeading');
+        var text = document.getElementById('crmDialogText');
+        var input = document.getElementById('crmDialogInput');
+        var hint = document.getElementById('crmDialogHint');
+        var ok = document.getElementById('crmDialogOk');
+        var icon = document.getElementById('crmDialogIcon');
+        if (!modal || !ok) {
+            if (options.mode === 'prompt') return Promise.resolve(null);
+            return Promise.resolve(false);
+        }
+        return new Promise(function (resolve) {
+            var settled = false;
+            function finish(value) {
+                if (settled) return;
+                settled = true;
+                modal.classList.remove('active');
+                document.removeEventListener('keydown', onKey);
+                resolve(value);
+            }
+            function onKey(event) {
+                if (event.key === 'Escape') finish(options.mode === 'prompt' ? null : false);
+                if (event.key === 'Enter' && options.mode === 'prompt' && document.activeElement === input) {
+                    event.preventDefault();
+                    accept();
+                }
+            }
+            function accept() {
+                if (options.mode === 'prompt') {
+                    var value = input.value;
+                    var min = options.minLength || 0;
+                    if (min && value.trim().length < min) {
+                        hint.style.display = 'block';
+                        hint.textContent = 'Нужно минимум ' + min + ' символов';
+                        return;
+                    }
+                    finish(value);
+                    return;
+                }
+                finish(true);
+            }
+            heading.textContent = options.title || 'Подтверждение';
+            text.textContent = options.message || '';
+            icon.className = 'bi ' + (options.danger ? 'bi-exclamation-triangle' : 'bi-info-circle');
+            ok.textContent = options.okText || 'Подтвердить';
+            ok.className = 'btn ' + (options.danger ? 'btn-danger' : 'btn-primary');
+            hint.style.display = 'none';
+            if (options.mode === 'prompt') {
+                input.style.display = 'block';
+                input.value = options.value || '';
+                input.placeholder = options.placeholder || '';
+            } else {
+                input.style.display = 'none';
+            }
+            ok.onclick = accept;
+            modal.querySelectorAll('[data-crm-cancel]').forEach(function (btn) {
+                btn.onclick = function () { finish(options.mode === 'prompt' ? null : false); };
+            });
+            modal.onclick = function (event) {
+                if (event.target === modal) finish(options.mode === 'prompt' ? null : false);
+            };
+            document.addEventListener('keydown', onKey);
+            modal.classList.add('active');
+            if (options.mode === 'prompt') input.focus();
+            else ok.focus();
+        });
     }
 
     // ============================================

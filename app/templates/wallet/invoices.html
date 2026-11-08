@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Счета · TutorDesk{% endblock %}
+{% block page_title %}Счета{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="bi bi-receipt"></i> Счета клиентов</h3>
+            <span class="badge">{{ invoices|length }}</span>
+        </div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Репетитор</th>
+                        <th>Ученик</th>
+                        <th>Состав</th>
+                        <th class="text-right">Сумма</th>
+                        <th>Статус</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for invoice in invoices %}
+                    <tr>
+                        <td>{{ invoice.created_at|date_short }}</td>
+                        <td>{{ invoice.tutor.full_name if invoice.tutor else '—' }}</td>
+                        <td>{{ invoice.student.full_name if invoice.student else '—' }}</td>
+                        <td>
+                            {% for item in invoice.items %}
+                                {{ item.student_subject.subject.full_name if item.student_subject and item.student_subject.subject else 'Предмет' }}
+                                {{ item.hours }} ч{% if not loop.last %}, {% endif %}
+                            {% else %}
+                                —
+                            {% endfor %}
+                        </td>
+                        <td class="text-right text-mono">{{ invoice.total_amount|format_number }} ₽</td>
+                        <td>
+                            {% if invoice.status == 'PAID' %}
+                                <span class="badge badge--success">Оплачен</span>
+                            {% elif invoice.status == 'EXPIRED' %}
+                                <span class="badge badge--danger">Просрочен</span>
+                            {% elif invoice.status == 'REISSUED' %}
+                                <span class="badge">Перевыставлен</span>
+                            {% else %}
+                                <span class="badge badge--info">Создан</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-center text-muted">Счетов пока нет</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

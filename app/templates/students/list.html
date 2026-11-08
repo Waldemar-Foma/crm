@@ -18,18 +18,24 @@
             </div>
         </div>
 
-        <!-- Фильтры -->
-        <div class="filters" style="margin-bottom:16px;">
-            <select id="filterStatus" class="form-control" onchange="filterStudents()" style="max-width:200px;">
+        <div class="student-filters">
+            <select id="filterStatus" class="form-control" onchange="filterStudents()">
                 <option value="">Все статусы</option>
                 <option value="NEW">Новые</option>
                 <option value="ACTIVE">Активные</option>
                 <option value="PAUSED">На паузе</option>
                 <option value="ARCHIVED">Архив</option>
             </select>
-
+            {% if current_user.role == 'DIRECTOR' %}
+            <select id="filterSubject" class="form-control" onchange="filterStudents()">
+                <option value="">Все предметы</option>
+            </select>
+            <select id="filterTutor" class="form-control" onchange="filterStudents()">
+                <option value="">Все репетиторы</option>
+            </select>
+            {% endif %}
             <input type="text" id="studentSearch" class="form-control"
-                   placeholder="Поиск по имени..." style="max-width: 240px;"
+                   placeholder="Поиск по имени..."
                    oninput="filterStudents()">
         </div>
 
@@ -37,33 +43,96 @@
             <table class="table">
                 <thead>
                     <tr>
+                        {% if current_user.role == 'MANAGER' %}
                         <th>Ученик</th>
-                        <th>Родитель</th>
                         <th>Предметы</th>
                         <th>Статус</th>
+                        <th>Активность</th>
+                        <th>Репетиторы</th>
+                        <th></th>
+                        {% elif current_user.role == 'TUTOR' %}
+                        <th>Ученик</th>
+                        <th>Предмет</th>
+                        <th class="text-right">Баланс</th>
+                        <th>Статус</th>
+                        <th></th>
+                        {% else %}
+                        <th>Ученик</th>
+                        <th>Родитель</th>
+                        <th>Предмет</th>
+                        <th>Состояние</th>
                         <th>Источник</th>
                         <th class="text-right">Спред</th>
                         <th></th>
+                        {% endif %}
                     </tr>
                 </thead>
+                {% if current_user.role == 'MANAGER' %}
                 <tbody>
                     {% for student in students %}
+                    <tr class="student-row"
+                        data-id="{{ student.id }}"
+                        data-name="{{ student.full_name }} {{ student.parent_name or '' }}"
+                        data-status="{{ student.status }}">
+                        <td>
+                            <strong>{{ student.full_name }}</strong>
+                            <div class="text-muted">{{ student.parent_name or '—' }}</div>
+                        </td>
+                        <td>
+                            {% if student.subject_labels %}
+                                {{ student.subject_labels }}
+                                <span class="text-muted">· {{ student.subjects|length }}</span>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>
+                            {% if student.status == 'NEW' %}<span class="status-badge info">Новый</span>
+                            {% elif student.status == 'ACTIVE' %}<span class="status-badge success">Актив</span>
+                            {% elif student.status == 'PAUSED' %}<span class="status-badge warning">Пауза</span>
+                            {% elif student.status == 'ARCHIVED' %}<span class="status-badge secondary">Архив</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted">
+                            {% if student.status == 'PAUSED' %}заморожен (пауза)
+                            {% elif student.idle_days is not none %}{{ student.idle_days }} дн. без занятия
+                            {% else %}нет занятий{% endif %}
+                        </td>
+                        <td>{{ student.tutor_names or '—' }}</td>
+                        <td class="text-right">
+                            <a href="{{ url_for('students.view_student', student_id=student.id) }}" class="btn btn-sm btn-secondary" title="Карточка">ⓘ</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-center text-muted">Нет учеников в этом состоянии</td></tr>
+                    {% endfor %}
+                </tbody>
+                {% else %}
+                    {% for student in students %}
+                    <tbody class="student-group">
                         {% if student.subjects|length > 0 %}
                             {% for subject in student.subjects %}
                             <tr class="student-row"
                                 data-pkm="student"
                                 data-id="{{ student.id }}"
-                                data-name="{{ student.full_name }}"
-                                data-status="{{ student.status }}">
+                                data-name="{{ student.full_name }} {{ student.parent_name or '' }}"
+                                data-status="{{ student.status }}"
+                                data-subject="{{ subject.subject.abbreviation if subject.subject else '' }}"
+                                data-tutor="{{ subject.tutor.full_name if subject.tutor else '' }}">
                                 {% if loop.first %}
                                 <td rowspan="{{ student.subjects|length }}"><strong>{{ student.full_name }}</strong></td>
+                                {% if current_user.role != 'TUTOR' %}
                                 <td rowspan="{{ student.subjects|length }}" class="text-muted">{{ student.parent_name or '—' }}</td>
+                                {% endif %}
                                 {% endif %}
                                 <td>
                                     <span class="dotp" style="background:{{ subject.subject.color_hex }}"></span>
                                     {{ subject.subject.abbreviation }}
                                     <span style="font-size:12px; color:var(--text-muted);">· {{ subject.work_type }}</span>
                                 </td>
+                                {% if current_user.role == 'TUTOR' %}
+                                <td class="text-right" style="color:{{ 'var(--danger)' if subject.hour_left <= 0 else 'inherit' }};">
+                                    {{ subject.hour_left }} ч
+                                </td>
+                                {% endif %}
                                 {% if loop.first %}
                                 <td rowspan="{{ student.subjects|length }}">
                                     {% if student.status == 'NEW' %}
@@ -78,6 +147,7 @@
                                         <span class="status-badge">{{ student.status }}</span>
                                     {% endif %}
                                 </td>
+                                {% if current_user.role != 'TUTOR' %}
                                 <td rowspan="{{ student.subjects|length }}" class="text-muted">
                                     {% if student.source == 'LEAD' %}Заявка
                                     {% elif student.source == 'RECOMMENDATION' %}Рекомендация
@@ -86,10 +156,13 @@
                                     {% else %}{{ student.source }}{% endif %}
                                 </td>
                                 {% endif %}
+                                {% endif %}
+                                {% if current_user.role != 'TUTOR' %}
                                 <td class="text-right">
                                     {% set cat = 'danger' if subject.spread < 1200 else 'warning' if subject.spread < 1600 else 'info' if subject.spread < 2200 else 'success' %}
                                     <span class="badge badge--{{ cat }}">{{ subject.spread }} ₽</span>
                                 </td>
+                                {% endif %}
                                 {% if loop.first %}
                                 <td rowspan="{{ student.subjects|length }}" class="text-right">
                                     <a href="{{ url_for('students.view_student', student_id=student.id) }}" class="btn btn-sm btn-secondary">
@@ -131,12 +204,15 @@
                                 </td>
                             </tr>
                         {% endif %}
+                    </tbody>
                     {% else %}
+                    <tbody>
                         <tr>
-                            <td colspan="7" class="text-center text-muted">Нет учеников</td>
+                            <td colspan="7" class="text-center text-muted">Нет учеников в этом состоянии</td>
                         </tr>
+                    </tbody>
                     {% endfor %}
-                </tbody>
+                {% endif %}
             </table>
         </div>
     </div>
@@ -144,17 +220,55 @@
 </div>
 
 <script>
+function rowMatches(row, statusFilter, search, subject, tutor) {
+    if (statusFilter && row.dataset.status !== statusFilter) return false;
+    if (search && !(row.dataset.name || '').toLowerCase().includes(search)) return false;
+    if (subject && row.dataset.subject !== subject) return false;
+    if (tutor && row.dataset.tutor !== tutor) return false;
+    return true;
+}
 function filterStudents() {
-    const statusFilter = document.getElementById('filterStatus').value;
-    const search = document.getElementById('studentSearch').value.toLowerCase();
-    const rows = document.querySelectorAll('.student-row');
-
-    rows.forEach(row => {
-        let show = true;
-        if (statusFilter && row.dataset.status !== statusFilter) show = false;
-        if (search && !row.dataset.name.toLowerCase().includes(search)) show = false;
-        row.style.display = show ? '' : 'none';
+    var statusFilter = document.getElementById('filterStatus').value;
+    var search = document.getElementById('studentSearch').value.toLowerCase();
+    var subjectFilter = document.getElementById('filterSubject');
+    var tutorFilter = document.getElementById('filterTutor');
+    var subject = subjectFilter ? subjectFilter.value : '';
+    var tutor = tutorFilter ? tutorFilter.value : '';
+    document.querySelectorAll('tbody.student-group').forEach(function (group) {
+        var rows = group.querySelectorAll('.student-row');
+        var any = false;
+        rows.forEach(function (row) {
+            if (rowMatches(row, statusFilter, search, subject, tutor)) any = true;
+        });
+        group.style.display = any ? '' : 'none';
+    });
+    document.querySelectorAll('tbody:not(.student-group) .student-row').forEach(function (row) {
+        row.style.display = rowMatches(row, statusFilter, search, '', '') ? '' : 'none';
     });
 }
+document.addEventListener('DOMContentLoaded', function () {
+    var subjects = {};
+    var tutors = {};
+    document.querySelectorAll('.student-row').forEach(function (row) {
+        if (row.dataset.subject) subjects[row.dataset.subject] = true;
+        if (row.dataset.tutor) tutors[row.dataset.tutor] = true;
+    });
+    var subjectFilter = document.getElementById('filterSubject');
+    var tutorFilter = document.getElementById('filterTutor');
+    Object.keys(subjects).sort().forEach(function (name) {
+        if (!subjectFilter) return;
+        var option = document.createElement('option');
+        option.value = name;
+        option.textContent = name;
+        subjectFilter.appendChild(option);
+    });
+    Object.keys(tutors).sort().forEach(function (name) {
+        if (!tutorFilter) return;
+        var option = document.createElement('option');
+        option.value = name;
+        option.textContent = name;
+        tutorFilter.appendChild(option);
+    });
+});
 </script>
 {% endblock %}

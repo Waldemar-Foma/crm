@@ -1,36 +1,31 @@
-<!-- ============================================================
-    STORIES — фуллскрин-просмотрщик
-    Формат: app/static/images/stories/storis_N.webp (N = 1..5)
-    ============================================================ -->
-    <div id="storiesModal" class="stories-modal" aria-hidden="true">
-    <!-- Таймлайн сверху -->
-    <div class="stories-progress">
-        <div class="stories-progress__bar" data-index="1"><span></span></div>
-        <div class="stories-progress__bar" data-index="2"><span></span></div>
-        <div class="stories-progress__bar" data-index="3"><span></span></div>
-        <div class="stories-progress__bar" data-index="4"><span></span></div>
-        <div class="stories-progress__bar" data-index="5"><span></span></div>
-    </div>
-
-    <!-- Крестик -->
-    <button class="stories-close" onclick="window.Stories.close()" aria-label="Закрыть">
+<div id="storiesModal" class="stories-modal" aria-hidden="true">
+    <button class="stories-close" type="button" onclick="window.Stories.close()" aria-label="Закрыть">
         <i class="bi bi-x-lg"></i>
     </button>
 
-    <!-- Стрелка влево -->
-    <button class="stories-arrow stories-arrow--prev" onclick="window.Stories.prev()" aria-label="Назад">
+    <button class="stories-arrow stories-arrow--prev" type="button" onclick="window.Stories.prev()" aria-label="Назад">
         <i class="bi bi-chevron-left"></i>
     </button>
 
-    <!-- Карточка -->
     <div class="stories-stage">
         <div class="stories-card" id="storiesCard">
-            <img id="storiesImage" src="" alt="Stories" draggable="false">
+            <div class="stories-progress" id="storiesProgress">
+                <button type="button" class="stories-progress__bar" data-index="1" onclick="window.Stories.go(1)"><span></span></button>
+                <button type="button" class="stories-progress__bar" data-index="2" onclick="window.Stories.go(2)"><span></span></button>
+                <button type="button" class="stories-progress__bar" data-index="3" onclick="window.Stories.go(3)"><span></span></button>
+                <button type="button" class="stories-progress__bar" data-index="4" onclick="window.Stories.go(4)"><span></span></button>
+                <button type="button" class="stories-progress__bar" data-index="5" onclick="window.Stories.go(5)"><span></span></button>
+            </div>
+            <img id="storiesImage" src="" alt="" draggable="false">
+            <button type="button" class="stories-hit stories-hit--prev" onclick="window.Stories.prev()" aria-label="Предыдущая"></button>
+            <button type="button" class="stories-hit stories-hit--next" onclick="window.Stories.next()" aria-label="Следующая"></button>
+            <div class="stories-caption">
+                <div class="stories-caption__title" id="storiesCounter">1 / 5</div>
+            </div>
         </div>
     </div>
 
-    <!-- Стрелка вправо -->
-    <button class="stories-arrow stories-arrow--next" onclick="window.Stories.next()" aria-label="Вперёд">
+    <button class="stories-arrow stories-arrow--next" type="button" onclick="window.Stories.next()" aria-label="Вперёд">
         <i class="bi bi-chevron-right"></i>
     </button>
 </div>

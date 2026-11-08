@@ -11,6 +11,7 @@ from app.services.guest_service import GuestService
 from app.api.decorators import api_protected
 from werkzeug.security import generate_password_hash
 from datetime import datetime
+from app.utils.datetime_utils import DateTimeUtils
 
 leads_api_bp = Blueprint('leads_api', __name__)
 
@@ -132,7 +133,7 @@ def create_lead():
     trial_date = None
     if data.get('trial_date'):
         try:
-            trial_date = datetime.fromisoformat(data['trial_date'])
+            trial_date = DateTimeUtils.parse_wall(data['trial_date'])
         except ValueError:
             return jsonify({'error': 'Неверный формат trial_date'}), 400
 

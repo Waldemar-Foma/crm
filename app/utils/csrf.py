@@ -11,22 +11,29 @@ class CSRFProtection:
     Использует double-submit cookie pattern.
     """
 
-    # Время жизни токена
-    TOKEN_TTL = timedelta(hours=1)
+    # Совпадает со сроком сессии, чтобы форма не умирала через час работы.
+    TOKEN_TTL = timedelta(days=7)
+
+    @staticmethod
+    def _is_expired():
+        created = session.get('csrf_token_created')
+        if not created:
+            return True
+        try:
+            created_dt = datetime.fromisoformat(created)
+        except (ValueError, TypeError):
+            return True
+        return datetime.utcnow() - created_dt > CSRFProtection.TOKEN_TTL
 
     @staticmethod
     def generate_token():
-        """Генерирует CSRF-токен и сохраняет его в сессии."""
-        if 'csrf_token' not in session:
+        """Возвращает действующий CSRF-токен. Просроченный заменяется новым."""
+        if 'csrf_token' not in session or CSRFProtection._is_expired():
             token = secrets.token_urlsafe(32)
             session['csrf_token'] = token
             session['csrf_token_created'] = datetime.utcnow().isoformat()
             session.permanent = True
-            if current_app:
-                current_app.logger.debug(
-                    f"CSRF: сгенерирован новый токен {token[:8]}... "
-                    f"(session keys: {list(session.keys())})"
-                )
+            session.modified = True
         return session['csrf_token']
 
     @staticmethod

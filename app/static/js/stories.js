@@ -32,8 +32,10 @@
         const counter = getCounter();
         if (!img) return;
 
+        img.classList.add('is-swap');
+        img.onload = function () { img.classList.remove('is-swap'); };
         img.src = BASE_URL + state.index + '.webp';
-        img.alt = 'Stories ' + state.index;
+        img.alt = 'История ' + state.index;
 
         if (counter) {
             counter.textContent = state.index + ' / ' + TOTAL;
@@ -47,18 +49,27 @@
         const bars = getBars();
         bars.forEach(function (bar) {
             const idx = parseInt(bar.dataset.index, 10);
+            const span = bar.querySelector('span');
             bar.classList.remove('is-active', 'is-viewed');
-
+            if (!span) return;
             if (idx < state.index) {
                 bar.classList.add('is-viewed');
+                span.style.width = '100%';
             } else if (idx === state.index) {
                 bar.classList.add('is-active');
-                const span = bar.querySelector('span');
-                if (span) {
-                    span.style.width = '0%';
-                }
+                span.style.width = '0%';
+            } else {
+                span.style.width = '0%';
             }
         });
+    }
+
+    function go(index) {
+        const nextIndex = Math.max(1, Math.min(TOTAL, index));
+        if (nextIndex === state.index && state.isOpen) return;
+        state.index = nextIndex;
+        render();
+        startProgress();
     }
 
     function updateArrows() {
@@ -235,6 +246,7 @@
         close: close,
         next: next,
         prev: prev,
+        go: go,
     };
 
     console.log('✅ stories.js загружен');

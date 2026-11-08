@@ -32,6 +32,24 @@
          ВКЛАДКА 1: ОБЗОР
          ═══════════════════════════════════════════════════════════ -->
     <div class="tab-content active" id="tab-overview">
+        <div class="bento">
+            <section class="bento-hero">
+                <div>
+                    <div class="bento-hero__kicker">Чистая прибыль · {{ data.month|default('месяц') }}</div>
+                    <h2 class="bento-hero__title">{{ data.net_profit|money_sign }}</h2>
+                    <div class="bento-hero__meta">Выручка {{ data.revenue|money }} · удержание {{ data.retention|percent }}</div>
+                </div>
+                {% set hold = data.retention|default(0) %}
+                <div class="meter" style="background:rgba(255,255,255,.25);"><span style="width: {{ hold if hold < 100 else 100 }}%; background:#fff;"></span></div>
+            </section>
+            <aside class="notice-rail">
+                <h3>Лента</h3>
+                <div class="notice-rail__item"><span>Активные ученики</span><b>{{ data.active_students }}</b></div>
+                <div class="notice-rail__item"><span>Новые</span><b>{{ data.new_students|default(0) }}</b></div>
+                <div class="notice-rail__item"><span>Отток</span><b>{{ data.churn|default(0)|percent }}</b></div>
+                <a class="btn btn-secondary" href="{{ url_for('analytics.dashboard') }}" style="margin-top:16px;">Деньги и воронка</a>
+            </aside>
+        </div>
 
         <!-- KPI Карточки -->
         <div class="grid-4">

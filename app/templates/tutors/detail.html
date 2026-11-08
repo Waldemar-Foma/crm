@@ -253,11 +253,11 @@
 
 <script>
 function showEditModal() {
-    document.getElementById('editModal').style.display = 'flex';
+    document.getElementById('editModal').classList.add('active');
 }
 
 function closeEditModal() {
-    document.getElementById('editModal').style.display = 'none';
+    document.getElementById('editModal').classList.remove('active');
 }
 
 function saveTutor(event) {
@@ -288,12 +288,12 @@ function saveTutor(event) {
         if (result.success) {
             location.reload();
         } else {
-            alert('Ошибка: ' + (result.error || 'Неизвестная ошибка'));
+            window.showToast('Ошибка: ' + (result.error || 'Неизвестная ошибка'), 'danger');
         }
     })
     .catch(error => {
         console.error('Ошибка:', error);
-        alert('Произошла ошибка при сохранении');
+        window.showToast('Произошла ошибка при сохранении', 'danger');
     });
 }
 

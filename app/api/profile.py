@@ -87,8 +87,22 @@ def get_profile():
         'parent_phone': student.parent_phone if student else None,
         'parent_messenger': student.parent_messenger if student else None,
         'avatar': avatar_id,
-        'avatar_id': avatar_id,  # ← дублируем для шаблонов, которые ждут avatar_id
+        'avatar_id': avatar_id,  # ← дублируем для шаблотов, которые ждут avatar_id
+        'isOnboarded': bool((user.notification_settings or {}).get('onboarded')),
     })
+
+
+@profile_api_bp.route('/onboarding', methods=['POST'])
+@api_protected
+def complete_onboarding():
+    from sqlalchemy.orm.attributes import flag_modified
+    user = User.query.get(current_user.id)
+    raw = dict(user.notification_settings or {})
+    raw['onboarded'] = True
+    user.notification_settings = raw
+    flag_modified(user, 'notification_settings')
+    db.session.commit()
+    return jsonify({'success': True, 'isOnboarded': True})
 
 
 # ============================================
@@ -189,8 +203,22 @@ def request_change():
     if reason and len(reason) < 10:
         return jsonify({'error': 'Причина должна быть не менее 10 символов'}), 400
 
-    student = Student.query.filter_by(email=current_user.email).first()
-    manager_id = student.manager_id if student else None
+    student = None
+    if getattr(current_user, 'student_id', None):
+        student = Student.query.get(current_user.student_id)
+    if student is None and current_user.email:
+        student = Student.query.filter_by(email=current_user.email).first()
+
+    manager_id = None
+    if student and student.manager_id:
+        manager_id = student.manager_id
+    elif current_user.manager_id:
+        manager_id = current_user.manager_id
+    else:
+        manager = User.query.filter_by(role='MANAGER', is_active=True).order_by(User.id.asc()).first()
+        if manager is None:
+            manager = User.query.filter_by(role='DIRECTOR', is_active=True).order_by(User.id.asc()).first()
+        manager_id = manager.id if manager else None
 
     current_value = None
     if hasattr(current_user, field_name):

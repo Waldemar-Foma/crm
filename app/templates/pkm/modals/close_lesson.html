@@ -6,7 +6,7 @@
         </div>
         <div class="form-group">
             <label>Дата и время</label>
-            <div class="form-control-static">{{ lesson.scheduled_at.strftime('%d.%m.%Y %H:%M') if lesson.scheduled_at else '' }}</div>
+            <div class="form-control-static">{{ lesson.scheduled_at|format_datetime }}</div>
         </div>
         <div class="form-group">
             <label for="close_outcome">Исход занятия <span class="required">*</span></label>

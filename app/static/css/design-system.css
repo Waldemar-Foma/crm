@@ -96,7 +96,7 @@
 .kpi-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 16px;
+    gap: 24px;
 }
 .kpi-grid--2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
 .kpi-grid--3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
@@ -194,7 +194,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 16px;
     margin-bottom: 14px;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--border-light);
@@ -241,7 +241,8 @@
     text-align: left;
     padding: 10px 12px;
     border-bottom: 2px solid var(--border);
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
     text-transform: uppercase;
     letter-spacing: 0.3px;
     background: transparent;
@@ -264,8 +265,8 @@
 .data-table .text-mono   { font-variant-numeric: tabular-nums; font-weight: 600; }
 
 .table-wrap {
-    overflow-x: auto;
-    margin: 0 -4px;
+    overflow: visible;
+    margin: 0;
 }
 
 /* ============================================================
@@ -308,7 +309,7 @@
 .wallet-kpi {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 16px;
+    gap: 24px;
 }
 
 .wallet-kpi__card {
@@ -579,12 +580,14 @@
 .role-badge {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
-    padding: 1px 8px;
+    gap: 4px;
+    padding: 2px 8px;
     border-radius: 12px;
     font-size: 10px;
     font-weight: 600;
-    line-height: 1.4;
+    line-height: 1.2;
+    white-space: nowrap;
+    flex-wrap: nowrap;
 }
 
 .role-badge i { font-size: 9px; }

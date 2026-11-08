@@ -49,6 +49,13 @@ class TochkaTransaction(db.Model):
     paid_at = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
+    # Наш номер заказа (уходит в Точку как paymentLinkId). Уникален.
+    # bank_operation_id — operationId банка. В песочнице он одинаковый на все ссылки.
+    bank_operation_id = db.Column(db.String(120), nullable=True, index=True)
+    line_items = db.Column(db.Text, nullable=True)
+    purpose = db.Column(db.String(200), nullable=True)
+    receipt_status = db.Column(db.String(40), nullable=True)
+
     # Relations
     student = db.relationship('Student', back_populates='tochka_transactions')   # ✅
 

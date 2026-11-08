@@ -16,24 +16,33 @@
                 <thead>
                     <tr>
                         <th>Репетитор</th>
+                        {% if current_user.role == 'MANAGER' %}
                         <th>Предметы</th>
                         <th>Загрузка</th>
+                        {% endif %}
                         <th class="text-right">Факт / цель</th>
+                        {% if current_user.role == 'DIRECTOR' %}
                         <th class="text-right">Δ</th>
+                        {% endif %}
                         <th>Зона</th>
-                        <th>Действия</th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for tutor in tutors %}
+                    {% set pct = (tutor.hours / 60 * 100)|round %}
+                    {% set bar = pct if pct < 100 else 100 %}
                     <tr>
                         <td>
                             <a href="{{ url_for('tutors.tutor_detail', tutor_id=tutor.id) }}" class="btn-link">
                                 <strong>{{ tutor.full_name }}</strong>
                             </a>
                         </td>
+                        {% if current_user.role == 'MANAGER' %}
                         <td>
-                            {% if tutor.subject %}
+                            {% if tutor.subject_names %}
+                                {{ tutor.subject_names|join(', ') }}
+                            {% elif tutor.subject %}
                                 {{ tutor.subject }}
                             {% else %}
                                 <span class="text-muted">—</span>
@@ -41,20 +50,23 @@
                         </td>
                         <td>
                             <div class="progress-bar">
-                                <div class="fill" style="width:{{ (tutor.hours / 60 * 100)|round }}%; background: {% if tutor.hours < 54 %}var(--warning-dark){% elif tutor.hours <= 60 %}var(--success){% else %}var(--danger){% endif %};"></div>
+                                <div class="fill" style="width:{{ bar }}%; background: {% if tutor.hours < 54 %}var(--warning-dark){% elif tutor.hours <= 60 %}var(--success){% else %}var(--danger){% endif %};"></div>
                             </div>
                         </td>
+                        {% endif %}
                         <td class="text-right">{{ tutor.hours|round(1) }} / 60 ч</td>
+                        {% if current_user.role == 'DIRECTOR' %}
                         <td class="text-right" style="color:{{ 'var(--success)' if tutor.hours >= 60 else 'var(--danger)' }};">
-                            {{ (tutor.hours - 60)|round(1) }}
+                            {{ '%+.1f'|format(tutor.hours - 60) }}
                         </td>
+                        {% endif %}
                         <td>
                             {% if tutor.hours < 54 %}
-                                <span class="badge badge--warning">Свободен · {{ (tutor.hours / 60 * 100)|round }}%</span>
+                                <span class="badge badge--warning">Свободен · {{ pct }}%</span>
                             {% elif tutor.hours <= 60 %}
-                                <span class="badge badge--success">Оптимально · {{ (tutor.hours / 60 * 100)|round }}%</span>
+                                <span class="badge badge--success">Оптимально · {{ pct }}%</span>
                             {% else %}
-                                <span class="badge badge--danger">Перегрузка · {{ (tutor.hours / 60 * 100)|round }}%</span>
+                                <span class="badge badge--danger">Перегрузка · {{ pct }}%</span>
                             {% endif %}
                         </td>
                         <td>
@@ -72,15 +84,14 @@
                     </tr>
                     {% endfor %}
                 </tbody>
-                {% if tutors %}
+                {% if tutors and current_user.role == 'DIRECTOR' %}
                 <tfoot>
                     <tr style="border-top: 2px solid var(--border); font-weight: 700;">
                         <td>Итого</td>
-                        <td></td>
-                        <td></td>
                         <td class="text-right">{{ tutors|sum(attribute='hours')|round(1) }} / {{ tutors|length * 60 }} ч</td>
-                        <td class="text-right">{{ (tutors|sum(attribute='hours') - tutors|length * 60)|round(1) }}</td>
-                        <td colspan="2">{{ (tutors|sum(attribute='hours') / (tutors|length * 60) * 100)|round }}%</td>
+                        <td class="text-right">{{ '%+.1f'|format(tutors|sum(attribute='hours') - tutors|length * 60) }}</td>
+                        <td>{{ (tutors|sum(attribute='hours') / (tutors|length * 60) * 100)|round }}%</td>
+                        <td></td>
                     </tr>
                 </tfoot>
                 {% endif %}

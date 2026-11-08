@@ -110,7 +110,7 @@ function submitFeedback(event) {
     const feedback = form.querySelector('textarea[name="feedback"]').value;
     
     if (feedback.length < 10) {
-        alert('Пожалуйста, напишите отзыв (минимум 10 символов)');
+        window.showToast('Напишите отзыв, минимум 10 символов', 'warning');
         return;
     }
     
@@ -128,15 +128,15 @@ function submitFeedback(event) {
     .then(response => response.json())
     .then(data => {
         if (data.success) {
-            alert('Спасибо за отзыв!');
+            window.showToast('Спасибо за отзыв!', 'success');
             form.querySelector('textarea').value = '';
         } else {
-            alert('Ошибка: ' + data.error);
+            window.showToast('Ошибка: ' + data.error, 'danger');
         }
     })
     .catch(error => {
         console.error('Ошибка:', error);
-        alert('Произошла ошибка при отправке отзыва');
+        window.showToast('Произошла ошибка при отправке отзыва', 'danger');
     });
 }
 </script>

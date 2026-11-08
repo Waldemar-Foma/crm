@@ -31,23 +31,23 @@
    ============================================================ */
 .stories-progress {
     position: absolute;
-    top: 16px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(520px, calc(100% - 120px));
+    top: 12px;
+    left: 12px;
+    right: 12px;
     display: flex;
-    gap: 4px;
-    z-index: 3;
-    pointer-events: none;
+    gap: 6px;
+    z-index: 5;
 }
 
 .stories-progress__bar {
     flex: 1;
-    height: 3px;
-    border-radius: 3px;
-    background: rgba(255, 255, 255, 0.25);
+    height: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.28);
     overflow: hidden;
-    position: relative;
+    cursor: pointer;
 }
 
 .stories-progress__bar > span {
@@ -55,17 +55,7 @@
     height: 100%;
     width: 0;
     background: #fff;
-    border-radius: 3px;
-    transition: width 0.1s linear;
-}
-
-.stories-progress__bar.is-viewed > span {
-    width: 100%;
-    transition: width 0.2s ease;
-}
-
-.stories-progress__bar.is-active > span {
-    /* width будет расти через JS-таймер */
+    border-radius: 999px;
 }
 
 /* ============================================================
@@ -183,7 +173,23 @@
     user-select: none;
     -webkit-user-drag: none;
     pointer-events: none;
+    transition: opacity 0.28s ease;
 }
+.stories-card img.is-swap {
+    opacity: 0;
+}
+.stories-hit {
+    position: absolute;
+    top: 36px;
+    bottom: 72px;
+    width: 36%;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    z-index: 4;
+}
+.stories-hit--prev { left: 0; }
+.stories-hit--next { right: 0; width: 64%; }
 
 /* Подпись снизу */
 .stories-caption {
