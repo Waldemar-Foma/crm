@@ -52,141 +52,7 @@
     }
 }
 
-/* ==========================================================================
-   АДАПТИВНОСТЬ: ПЛАНШЕТЫ И МОБИЛЬНЫЕ (≤ 880px)
-   ========================================================================== */
-   @media (max-width: 880px) {
-    /* ----- УЗКИЙ САЙДБАР ----- */
-    .menu {
-        width: 68px !important;
-        min-width: 68px !important;
-        padding: var(--spacing) var(--spacing-xs) !important;
-        overflow-x: hidden !important;
-        overflow-y: visible !important;
-    }
-
-    /* Скрываем текстовые элементы */
-    .menu .brand-title,
-    .menu .brand-sub,
-    .menu .nav-item span:not(.nav-badge),
-    .menu .user-info,
-    .menu .user-arrow,
-    .menu .user-footer,
-    .menu .nav-section {
-        display: none !important;
-    }
-
-    .menu .brand-logo {
-        height: 24px;
-    }
-
-    .menu .nav-item {
-        justify-content: center !important;
-        padding: var(--spacing-sm) !important;
-        font-size: 0 !important;
-        position: relative;
-    }
-
-    .menu .nav-item i {
-        font-size: 20px !important;
-        width: auto !important;
-        margin: 0 !important;
-    }
-
-    /* ----- ЮЗЕРБОКС НА МОБИЛЬНЫХ ----- */
-    .menu .userbox {
-        padding: var(--spacing-sm) 0 0 !important;
-        align-items: center !important;
-        position: relative !important;
-    }
-
-    .menu .userbox-inner {
-        flex-direction: column !important;
-        padding: var(--spacing-xs) !important;
-        gap: 0 !important;
-        align-items: center !important;
-        cursor: pointer !important;
-    }
-
-    .menu .ava {
-        width: 36px !important;
-        height: 36px !important;
-        font-size: 12px !important;
-    }
-
-    /* ----- ПОПОВЕР НА МОБИЛЬНЫХ (Выезжает над аватаркой строго вертикально) ----- */
-    .menu .user-popover {
-        position: absolute !important;
-        bottom: calc(100% + 10px) !important;
-        left: 50% !important;
-        top: auto !important;
-        right: auto !important;
-        transform: translateX(-50%) !important;
-        width: 46px !important;
-        min-width: 46px !important;
-        max-width: 46px !important;
-        border-radius: var(--radius-lg, 12px) !important;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.15) !important;
-        z-index: 3000 !important;
-        background: var(--surface-card, #ffffff) !important;
-        border: 1px solid var(--border-light, #e5e7eb) !important;
-        padding: 6px 0 !important;
-        display: none !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        gap: 4px !important;
-    }
-
-    .menu .user-popover.open {
-        display: flex !important;
-        animation: mobilePopoverSlide 0.2s ease-out !important;
-    }
-
-    .menu .user-popover .user-menu-item {
-        padding: 0 !important;
-        width: 34px !important;
-        height: 34px !important;
-        margin: 0 !important;
-        font-size: 0 !important;
-        justify-content: center !important;
-        border-radius: var(--radius-sm, 6px) !important;
-        background: transparent !important;
-        display: flex !important;
-        align-items: center !important;
-        gap: 0 !important;
-        border: none !important;
-        cursor: pointer !important;
-    }
-
-    .menu .user-popover .user-menu-item i {
-        font-size: 18px !important;
-        width: auto !important;
-        margin: 0 !important;
-    }
-
-    .menu .user-popover .user-menu-item span,
-    .menu .user-popover .user-menu-item .tooltip {
-        display: none !important;
-    }
-
-    .menu .user-popover .user-menu-divider {
-        margin: 2px 0 !important;
-        width: 24px !important;
-        border-top: 1px solid var(--border-light, #e5e7eb) !important;
-    }
-}
-
-/* Анимация всплытия поповера на мобильных */
-@keyframes mobilePopoverSlide {
-    from { 
-        opacity: 0; 
-        transform: translate(-50%, 8px); 
-    }
-    to { 
-        opacity: 1; 
-        transform: translate(-50%, 0); 
-    }
-}
+/* Мобильная панель (≤ 880px) собрана в конце файла, чтобы перекрыть старые узкие сайдбары. */
 
 /* --------------------------------------------------------------------------
    ФИКСИРОВАННАЯ КНОПКА ПОДДЕРЖКИ (ПК И МОБИЛЬНЫЕ)
@@ -856,5 +722,688 @@
 @media (max-width: 768px) {
     .content {
         padding: var(--spacing-sm);
+    }
+}
+
+/* ==========================================================================
+   МОБИЛЬНАЯ ОБОЛОЧКА (≤ 880px)
+   Десктоп шире 880px эти правила не затрагивают.
+   Блок стоит последним, чтобы перекрыть узкий сайдбар и ужатые отступы.
+   ========================================================================== */
+.menu-toggle,
+.menu-backdrop {
+    display: none;
+}
+
+.table-scroll {
+    width: 100%;
+    max-width: 100%;
+}
+
+@media (max-width: 880px) {
+    html,
+    body {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.menu-open {
+        overflow: hidden;
+    }
+
+    .shell,
+    .main,
+    .content,
+    .dashboard,
+    .wallet-page,
+    .card,
+    .section,
+    .wallet-section {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .content {
+        gap: 16px;
+        padding-top: 16px !important;
+        padding-right: max(16px, env(safe-area-inset-right)) !important;
+        padding-bottom: 96px !important;
+        padding-left: max(16px, env(safe-area-inset-left)) !important;
+    }
+
+    .content > * {
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .content img,
+    .modal img,
+    .pkm-modal-content img {
+        max-width: 100%;
+    }
+
+    /* ----- Выдвижное меню вместо фиксированного сайдбара ----- */
+    .menu-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        position: fixed;
+        z-index: 260;
+        top: 10px;
+        left: 12px;
+        width: 44px;
+        height: 44px;
+        margin: 0;
+        padding: 0;
+        border: 1px solid var(--border-light);
+        border-radius: 12px;
+        background: var(--surface-card, #fff);
+        color: var(--text-primary);
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+        box-shadow: var(--shadow-sm);
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .menu-toggle:focus-visible,
+    .modal-close:focus-visible,
+    .pkm-modal-close:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+    }
+
+    .menu {
+        position: fixed !important;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 200;
+        width: min(300px, 88vw) !important;
+        min-width: 0 !important;
+        max-width: 88vw !important;
+        height: 100vh;
+        height: 100dvh;
+        padding: max(16px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom)) !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        transform: translateX(-105%);
+        transition: transform 0.22s ease;
+        pointer-events: none;
+        box-shadow: none;
+        background: #ffffff !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+
+    [data-theme="dark"] .menu {
+        background: #1a1a24 !important;
+    }
+
+    body.menu-open .menu {
+        transform: translateX(0);
+        pointer-events: auto;
+        box-shadow: 8px 0 32px rgba(0, 0, 0, 0.18);
+    }
+
+    .menu .brand {
+        padding-right: 52px;
+    }
+
+    body.menu-open .menu-toggle {
+        position: fixed;
+        z-index: 230;
+        top: max(12px, env(safe-area-inset-top));
+        left: calc(min(300px, 88vw) - 56px);
+        background: var(--surface-card);
+    }
+
+    .menu-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 190;
+        background: rgba(17, 18, 28, 0.48);
+    }
+
+    body.menu-open .menu-backdrop {
+        display: block;
+    }
+
+    body.menu-open .support-btn {
+        visibility: hidden;
+    }
+
+    .menu .brand-title,
+    .menu .brand-sub,
+    .menu .nav-label {
+        display: block !important;
+    }
+
+    .menu .nav-item span:not(.nav-badge),
+    .menu .nav-sub span {
+        display: inline !important;
+        font-size: 14px !important;
+    }
+
+    .menu .user-info {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        min-width: 0;
+    }
+
+    .menu .user-arrow,
+    .menu .user-footer {
+        display: flex !important;
+    }
+
+    .menu .brand img,
+    .menu .brand-logo {
+        height: 32px !important;
+        width: auto;
+    }
+
+    .menu .nav-item,
+    .menu .nav-sub {
+        justify-content: flex-start !important;
+        min-height: 44px;
+        font-size: 14px !important;
+        line-height: 1.3;
+    }
+
+    .menu .nav-item {
+        padding: 10px 14px !important;
+    }
+
+    .menu .nav-item i,
+    .menu .nav-sub i {
+        font-size: 18px !important;
+        width: 24px !important;
+    }
+
+    .menu .userbox-inner {
+        flex-direction: row !important;
+        align-items: center !important;
+        min-height: 44px;
+        gap: 12px !important;
+        padding: 8px !important;
+    }
+
+    .menu .ava {
+        width: 40px !important;
+        height: 40px !important;
+        font-size: 14px !important;
+    }
+
+    .menu .user-popover {
+        position: absolute !important;
+        top: auto !important;
+        right: 0 !important;
+        bottom: calc(100% + 8px) !important;
+        left: 0 !important;
+        transform: none !important;
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        padding: 8px !important;
+        align-items: stretch !important;
+        gap: 4px !important;
+    }
+
+    .menu .user-popover .user-menu-item {
+        width: auto !important;
+        height: auto !important;
+        min-height: 44px !important;
+        margin: 0 !important;
+        padding: 10px 12px !important;
+        justify-content: flex-start !important;
+        gap: 10px !important;
+        font-size: 14px !important;
+    }
+
+    .menu .user-popover .user-menu-item span {
+        display: inline !important;
+        font-size: 14px !important;
+    }
+
+    .menu .user-popover .user-menu-item i {
+        font-size: 18px !important;
+    }
+
+    .menu .user-popover .user-menu-divider {
+        width: auto !important;
+        margin: 4px 0 !important;
+    }
+
+    /* ----- Верхняя панель ----- */
+    .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        min-height: 60px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        padding-left: 68px;
+        padding-right: max(16px, env(safe-area-inset-right));
+    }
+
+    .topbar__status {
+        flex: 1 1 auto;
+        order: 1;
+        min-width: 0;
+        font-size: 14px;
+        line-height: 1.45;
+    }
+
+    .topbar__status span {
+        min-width: 0;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .topbar__actions {
+        order: 2;
+        flex: 0 0 auto;
+        gap: 8px;
+    }
+
+    .topbar__clock {
+        order: 3;
+        flex: 1 1 100%;
+        justify-content: flex-start;
+        min-width: 0;
+    }
+
+    .clock-badge {
+        max-width: 100%;
+        min-height: 36px;
+        font-size: 13px;
+    }
+
+    .topbar__notify,
+    .topbar__logout {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .topbar__notify {
+        width: 44px;
+        height: 44px;
+    }
+
+    .topbar__logout {
+        justify-content: center;
+        padding: 0 12px;
+    }
+
+    .topbar__logout span {
+        display: none;
+    }
+
+    .topbar__notify .badge {
+        padding: 2px 6px !important;
+        font-size: 10px !important;
+    }
+
+    .support-btn {
+        right: 16px !important;
+        bottom: 16px !important;
+        width: 48px !important;
+        height: 48px !important;
+    }
+
+    /* ----- Сетки в одну колонку ----- */
+    .grid-2,
+    .grid-3,
+    .grid-4,
+    .grid-auto,
+    .kpi-grid,
+    .kpi-grid--2,
+    .kpi-grid--3,
+    .kpi-grid--4,
+    .analytics-grid,
+    .wallet-kpi,
+    .bento,
+    .income-steps,
+    .console-task-form__grid,
+    .profile-grid,
+    .replenish-modal__quick,
+    .calwrap,
+    .pf-row {
+        grid-template-columns: 1fr !important;
+    }
+
+    .console-task-form__wide,
+    .console-task-form__full,
+    .wallet-kpi__card--wide {
+        grid-column: auto !important;
+    }
+
+    .content [style*="grid-template-columns"],
+    .modal [style*="grid-template-columns"],
+    .pkm-modal-content [style*="grid-template-columns"] {
+        grid-template-columns: 1fr !important;
+    }
+
+    #avatarGrid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+
+    #timezoneQuickSelect {
+        grid-template-columns: 1fr !important;
+    }
+
+    .content [style*="display:flex"],
+    .content [style*="display: flex"],
+    .modal [style*="display:flex"],
+    .modal [style*="display: flex"] {
+        flex-wrap: wrap;
+        max-width: 100%;
+    }
+
+    .rate-formula,
+    .field-row,
+    .btn-row,
+    .filters-bar,
+    .student-filters,
+    .console-task-form__bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .rate-sign {
+        display: none;
+    }
+
+    .btn-row,
+    .filters-bar,
+    .student-filters {
+        width: 100%;
+    }
+
+    .btn-row .btn,
+    .filters-bar .form-control,
+    .filters-bar select,
+    .student-filters .ds-select,
+    .student-filters > .form-control,
+    #searchLead,
+    #tutorFilter {
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        flex: 1 1 auto;
+    }
+
+    .card-header h3,
+    .section__title,
+    .wallet-section__title,
+    .bento-hero__title {
+        overflow-wrap: anywhere;
+    }
+
+    .bento-hero__title {
+        font-size: 24px;
+    }
+
+    .bento-hero .btn {
+        align-self: stretch !important;
+        justify-content: center;
+    }
+
+    .notice-rail__item,
+    .stat-row,
+    .funnel-step,
+    .lesson-item,
+    .lead-item {
+        flex-wrap: wrap;
+        align-items: flex-start;
+    }
+
+    .notice-rail__item span,
+    .stat-row .label,
+    .funnel-step .step-info {
+        min-width: 0;
+        flex: 1 1 140px;
+        overflow-wrap: anywhere;
+    }
+
+    .stat-row .value {
+        white-space: normal;
+    }
+
+    .funnel-step .step-bar {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .tabs-container {
+        max-width: 100%;
+        margin-left: 0;
+        margin-right: 0;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    /* ----- Таблицы: горизонтальный скролл, без сжатия текста ----- */
+    .table-wrap,
+    .table-scroll,
+    .cal-scroll {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        margin-left: 0;
+        margin-right: 0;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+    }
+
+    .table-wrap table,
+    .table-scroll table {
+        width: max-content;
+        min-width: 100%;
+    }
+
+    .table-wrap th,
+    .table-wrap td,
+    .table-scroll th,
+    .table-scroll td {
+        white-space: nowrap;
+    }
+
+    .table,
+    .data-table,
+    .wallet-table,
+    .table th,
+    .table td,
+    .data-table th,
+    .data-table td,
+    .wallet-table th,
+    .wallet-table td {
+        font-size: 14px;
+    }
+
+    /* ----- Модалки почти на всю ширину, крестик 44px ----- */
+    .modal-overlay,
+    .pkm-modal-overlay {
+        padding: max(8px, env(safe-area-inset-top)) 8px 0 !important;
+        align-items: flex-end !important;
+    }
+
+    .modal,
+    .modal.modal-sm,
+    .modal.modal-md,
+    .modal.modal-lg,
+    .modal.modal-xl,
+    .pkm-modal-content,
+    #supportModal .modal,
+    #timezoneModal .modal,
+    #avatarModal .modal,
+    #notificationsPanel .modal {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        border-radius: 16px 16px 0 0 !important;
+        max-height: calc(100dvh - env(safe-area-inset-top) - 8px) !important;
+    }
+
+    .modal-header,
+    .pkm-modal-header {
+        flex-wrap: nowrap;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        gap: 8px;
+    }
+
+    .modal-header h3,
+    .pkm-modal-header h3 {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 16px;
+        overflow-wrap: anywhere;
+    }
+
+    .modal-body,
+    .pkm-modal-body {
+        padding: 16px;
+    }
+
+    .modal-footer,
+    .pkm-modal-footer {
+        flex-direction: column;
+        align-items: stretch;
+        padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+
+    .modal-footer .btn,
+    .pkm-modal-footer .btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .modal-close,
+    .pkm-modal-close {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 44px !important;
+        height: 44px !important;
+        min-width: 44px !important;
+        min-height: 44px !important;
+        margin-left: auto;
+        flex: 0 0 44px;
+        padding: 0 !important;
+        font-size: 18px;
+    }
+
+    /* ----- Типографика и сенсорные цели ----- */
+    body {
+        font-size: 14px;
+        line-height: 1.45;
+    }
+
+    .btn,
+    .btn-sm,
+    .btn-lg,
+    .chip,
+    .tab-btn,
+    .profile-tab,
+    .ds-select__trigger,
+    .form-control,
+    select,
+    .subject-chip {
+        min-height: 44px;
+    }
+
+    .btn,
+    .btn-sm {
+        padding: 10px 16px;
+        font-size: 14px;
+    }
+
+    .btn-icon,
+    .btn-icon.btn-sm {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        padding: 0;
+    }
+
+    .form-control,
+    select,
+    textarea.form-control,
+    .ds-select__trigger {
+        font-size: 16px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+
+    .pill,
+    .status-badge,
+    .status-trigger,
+    .badge,
+    .subject-chip,
+    .wallet-section__badge {
+        padding: 8px 14px !important;
+        font-size: 13px !important;
+        line-height: 1.35;
+    }
+
+    .nav-item .nav-badge,
+    .topbar__notify .badge {
+        padding: 2px 6px !important;
+        font-size: 10px !important;
+        min-height: 0;
+    }
+
+    .flash-container {
+        top: 12px;
+        left: 16px;
+        right: 16px;
+        width: auto;
+        max-width: none;
+        transform: none;
+    }
+
+    .flash-toast {
+        max-width: 100%;
+        min-width: 0;
+        font-size: 14px;
+    }
+
+    .kpi .value,
+    .wallet-kpi__value,
+    .kpi-card__value {
+        overflow-wrap: anywhere;
+        font-size: 22px;
+    }
+
+    .menu-toggle {
+        display: none !important;
+    }
+
+    .topbar {
+        padding-left: max(16px, env(safe-area-inset-left));
+    }
+
+    .support-btn {
+        bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    .content {
+        padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+}
+
+@media print {
+    .menu-toggle,
+    .menu-backdrop {
+        display: none !important;
     }
 }

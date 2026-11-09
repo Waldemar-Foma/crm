@@ -34,7 +34,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/themes.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}?v=4">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/analytics.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/calendar.css') }}">
@@ -44,14 +44,22 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/wallet.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/logo.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/stories.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}?v=4">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/engage.css') }}?v=3">
     {% block extra_css %}{% endblock %}
 </head>
 
 <body data-role="{{ current_user.role if current_user.is_authenticated else 'GUEST' }}">
     <div class="shell">
-        <aside class="menu">
+        <button type="button"
+                class="menu-toggle"
+                id="menuToggle"
+                aria-label="Открыть меню"
+                aria-expanded="false"
+                aria-controls="appMenu">
+            <i class="bi bi-list"></i>
+        </button>
+        <aside class="menu" id="appMenu">
             <div class="brand">
                 <a href="{{ url_for('dashboard.index') if current_user.is_authenticated else url_for('auth.login') }}">
                     <picture>
@@ -262,6 +270,7 @@
                 </div>
             </div>
         </aside>
+        <div class="menu-backdrop" id="menuBackdrop"></div>
 
         <div class="main">
             <div class="topbar">
@@ -339,6 +348,85 @@
             </div>
         </div>
     </div>
+
+    {% if current_user.is_authenticated %}
+    <nav class="bottom-nav" aria-label="Основные разделы">
+        <a href="{{ url_for('dashboard.index') }}" class="bottom-nav__item {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+            <i class="bi bi-grid-1x2-fill"></i>
+            <span>Дашборд</span>
+        </a>
+        {% if current_user.role == 'MANAGER' %}
+        <a href="{{ url_for('leads.list_leads') }}" class="bottom-nav__item {% if request.endpoint in ['leads.list_leads', 'leads.create_lead', 'leads.lead_detail', 'leads.edit_lead'] %}active{% endif %}">
+            <i class="bi bi-file-earmark-text"></i>
+            <span>Заявки</span>
+        </a>
+        <a href="{{ url_for('students.list_students') }}" class="bottom-nav__item {% if request.endpoint in ['students.list_students', 'students.view_student', 'students.create_student'] %}active{% endif %}">
+            <i class="bi bi-people-fill"></i>
+            <span>Ученики</span>
+        </a>
+        {% elif current_user.role == 'HR' %}
+        <a href="{{ url_for('hr.list_tutors') }}" class="bottom-nav__item {% if request.endpoint and request.endpoint.startswith('hr.') %}active{% endif %}">
+            <i class="bi bi-person-badge-fill"></i>
+            <span>Репетиторы</span>
+        </a>
+        <a href="{{ url_for('wallet.index') }}" class="bottom-nav__item {% if request.endpoint and request.endpoint.startswith('wallet.') %}active{% endif %}">
+            <i class="bi bi-wallet-fill"></i>
+            <span>Доход</span>
+        </a>
+        {% elif current_user.role in ['TUTOR', 'STUDENT', 'PARENT', 'DIRECTOR'] %}
+        <a href="{{ url_for('lessons.calendar') }}" class="bottom-nav__item {% if request.endpoint == 'lessons.calendar' %}active{% endif %}">
+            <i class="bi bi-calendar-event-fill"></i>
+            <span>Расписание</span>
+        </a>
+        <a href="{{ url_for('wallet.index') }}" class="bottom-nav__item {% if request.endpoint and request.endpoint.startswith('wallet.') %}active{% endif %}">
+            <i class="bi bi-wallet-fill"></i>
+            <span>{% if current_user.role in ['STUDENT', 'PARENT'] %}Баланс{% elif current_user.role == 'TUTOR' %}Доход{% else %}Финансы{% endif %}</span>
+        </a>
+        {% endif %}
+        <button type="button" class="bottom-nav__item bottom-nav__more" id="bottomMoreBtn" aria-expanded="false" aria-controls="bottomSheet">
+            <i class="bi bi-three-dots"></i>
+            <span>Ещё</span>
+        </button>
+    </nav>
+    <div class="bottom-sheet-overlay" id="bottomSheetOverlay"></div>
+    <div class="bottom-sheet" id="bottomSheet" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Остальные разделы">
+        <div class="bottom-sheet__handle" aria-hidden="true"></div>
+        <div class="bottom-sheet__title">Ещё</div>
+        <div class="bottom-sheet__list">
+            {% if current_user.role == 'DIRECTOR' %}
+            <a href="{{ url_for('leads.list_leads') }}" class="bottom-sheet__link"><i class="bi bi-file-earmark-text"></i><span>Заявки</span></a>
+            <a href="{{ url_for('students.list_students') }}" class="bottom-sheet__link"><i class="bi bi-people-fill"></i><span>Ученики</span></a>
+            {% endif %}
+            {% if current_user.role == 'TUTOR' %}
+            <a href="{{ url_for('students.list_students') }}" class="bottom-sheet__link"><i class="bi bi-people-fill"></i><span>Ученики</span></a>
+            {% endif %}
+            {% if current_user.role == 'MANAGER' %}
+            <a href="{{ url_for('wallet.index') }}" class="bottom-sheet__link"><i class="bi bi-wallet-fill"></i><span>Мой доход</span></a>
+            {% endif %}
+            {% if current_user.role in ['MANAGER', 'DIRECTOR'] %}
+            <a href="{{ url_for('tutors.list_tutors') }}" class="bottom-sheet__link"><i class="bi bi-person-badge-fill"></i><span>Репетиторы</span></a>
+            {% endif %}
+            {% if current_user.role == 'DIRECTOR' %}
+            <a href="{{ url_for('console_desk.index') }}#console-tasks" class="bottom-sheet__link"><i class="bi bi-list-task"></i><span>Задания Консоли</span></a>
+            <a href="{{ url_for('console_desk.index') }}#console-acts" class="bottom-sheet__link"><i class="bi bi-file-earmark-text"></i><span>Акты</span></a>
+            <a href="{{ url_for('console_desk.index') }}#console-new" class="bottom-sheet__link"><i class="bi bi-plus-circle"></i><span>Новое задание</span></a>
+            <a href="{{ url_for('tutors.payouts') }}" class="bottom-sheet__link"><i class="bi bi-cash-stack"></i><span>Выплаты</span></a>
+            {% endif %}
+            {% if current_user.role in ['MANAGER', 'DIRECTOR', 'TUTOR', 'HR'] %}
+            <a href="{{ url_for('tasks.list_tasks') }}" class="bottom-sheet__link"><i class="bi bi-check2-square"></i><span>Задачи</span></a>
+            {% endif %}
+            {% if current_user.role in ['MANAGER', 'DIRECTOR'] %}
+            <a href="{{ url_for('profile.manager_requests') }}" class="bottom-sheet__link"><i class="bi bi-clipboard-check"></i><span>Запросы</span></a>
+            {% endif %}
+            {% if current_user.role in ['TUTOR', 'MANAGER'] %}
+            <a href="{{ url_for('instruction') }}" class="bottom-sheet__link"><i class="bi bi-question-circle"></i><span>Инструкция</span></a>
+            {% endif %}
+            <a href="javascript:void(0)" class="bottom-sheet__link" onclick="if (window.Stories) window.Stories.open(); return false;"><i class="bi bi-stars"></i><span>О TutorDesk</span></a>
+            <a href="{{ url_for('profile.index') }}" class="bottom-sheet__link"><i class="bi bi-person-fill"></i><span>Профиль</span></a>
+            <a href="{{ url_for('auth.logout') }}" class="bottom-sheet__link bottom-sheet__link--danger"><i class="bi bi-box-arrow-right"></i><span>Выйти</span></a>
+        </div>
+    </div>
+    {% endif %}
 
     {% if current_user.is_authenticated %}
     <!-- ============================================================
@@ -503,7 +591,7 @@
 
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
     <script src="{{ url_for('static', filename='js/api.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/main.js') }}?v=2"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}?v=3"></script>
     <script src="{{ url_for('static', filename='js/stories.js') }}"></script>
     <script src="{{ url_for('static', filename='js/pkm-menu.js') }}"></script>
     <script src="{{ url_for('static', filename='js/profile.js') }}?v=5"></script>
@@ -517,6 +605,101 @@
     {% endif %}
 
     <script>
+        (function () {
+            var toggle = document.getElementById('menuToggle');
+            var menu = document.getElementById('appMenu');
+            var backdrop = document.getElementById('menuBackdrop');
+            if (!toggle || !menu) return;
+
+            var mobileQuery = window.matchMedia('(max-width: 880px)');
+
+            function isMobile() {
+                return mobileQuery.matches;
+            }
+
+            function setMenuOpen(open) {
+                var show = !!(open && isMobile());
+                document.body.classList.toggle('menu-open', show);
+                toggle.setAttribute('aria-expanded', show ? 'true' : 'false');
+                toggle.setAttribute('aria-label', show ? 'Закрыть меню' : 'Открыть меню');
+                var icon = toggle.querySelector('i');
+                if (icon) icon.className = show ? 'bi bi-x-lg' : 'bi bi-list';
+                if ('inert' in menu) menu.inert = isMobile() ? !show : false;
+                if (isMobile()) menu.setAttribute('aria-hidden', show ? 'false' : 'true');
+                else menu.removeAttribute('aria-hidden');
+            }
+
+            toggle.addEventListener('click', function () {
+                setMenuOpen(!document.body.classList.contains('menu-open'));
+            });
+            if (backdrop) {
+                backdrop.addEventListener('click', function () { setMenuOpen(false); });
+            }
+            menu.addEventListener('click', function (e) {
+                if (e.target.closest('a')) setMenuOpen(false);
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') setMenuOpen(false);
+            });
+            if (typeof mobileQuery.addEventListener === 'function') {
+                mobileQuery.addEventListener('change', function () { setMenuOpen(false); });
+            } else if (typeof mobileQuery.addListener === 'function') {
+                mobileQuery.addListener(function () { setMenuOpen(false); });
+            }
+            setMenuOpen(false);
+
+            function wrapWideTables(root) {
+                var scope = root || document;
+                scope.querySelectorAll('table').forEach(function (table) {
+                    if (table.closest('.table-wrap, .table-scroll, .cal-scroll')) return;
+                    var parent = table.parentNode;
+                    if (!parent) return;
+                    var wrap = document.createElement('div');
+                    wrap.className = 'table-scroll';
+                    parent.insertBefore(wrap, table);
+                    wrap.appendChild(table);
+                });
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', function () { wrapWideTables(document); });
+            } else {
+                wrapWideTables(document);
+            }
+        })();
+
+        (function () {
+            var btn = document.getElementById('bottomMoreBtn');
+            var sheet = document.getElementById('bottomSheet');
+            var overlay = document.getElementById('bottomSheetOverlay');
+            if (!btn || !sheet || !overlay) return;
+
+            var bar = document.querySelector('.bottom-nav');
+            if (bar && !bar.querySelector('a.bottom-nav__item.active')) {
+                btn.classList.add('active');
+            }
+
+            function setOpen(open) {
+                sheet.classList.toggle('is-open', open);
+                overlay.classList.toggle('is-open', open);
+                btn.classList.toggle('is-open', open);
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                sheet.setAttribute('aria-hidden', open ? 'false' : 'true');
+                document.body.classList.toggle('bottom-sheet-open', open);
+            }
+
+            btn.addEventListener('click', function (event) {
+                event.stopPropagation();
+                setOpen(!sheet.classList.contains('is-open'));
+            });
+            overlay.addEventListener('click', function () { setOpen(false); });
+            sheet.addEventListener('click', function (event) {
+                if (event.target.closest('a')) setOpen(false);
+            });
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') setOpen(false);
+            });
+        })();
+
         window.USER_TIMEZONE = '{{ current_user.timezone if current_user.is_authenticated else "Europe/Moscow" }}';
 
         document.addEventListener('DOMContentLoaded', function() {

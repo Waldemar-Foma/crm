@@ -470,12 +470,13 @@
             menu.classList.remove('open');
             menu.style.display = 'none';
             if (arrow) arrow.style.transform = 'rotate(0deg)';
-            document.body.style.overflow = '';
+            if (!document.body.classList.contains('menu-open')) {
+                document.body.style.overflow = '';
+            }
         } else {
             menu.style.display = 'flex';
             menu.classList.add('open');
             if (arrow) arrow.style.transform = 'rotate(180deg)';
-            if (window.innerWidth <= 880) document.body.style.overflow = 'hidden';
         }
     };
 
@@ -487,7 +488,9 @@
             menu.style.display = 'none';
             var arrow = document.getElementById('userMenuArrow');
             if (arrow) arrow.style.transform = 'rotate(0deg)';
-            document.body.style.overflow = '';
+            if (!document.body.classList.contains('menu-open')) {
+                document.body.style.overflow = '';
+            }
         }
     });
 
@@ -499,7 +502,9 @@
                 menu.style.display = 'none';
                 var arrow = document.getElementById('userMenuArrow');
                 if (arrow) arrow.style.transform = 'rotate(0deg)';
-                document.body.style.overflow = '';
+                if (!document.body.classList.contains('menu-open')) {
+                    document.body.style.overflow = '';
+                }
             }
         }
     });

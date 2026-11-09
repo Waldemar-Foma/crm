@@ -17,16 +17,6 @@
 
 @media (max-width: 880px) {
     .brand img {
-        height: 24px !important;
-    }
-    .brand .brand-sub,
-    .brand span {
-        display: none !important;
-    }
-}
-
-@media (max-width: 480px) {
-    .brand img {
-        height: 20px !important;
+        height: 32px;
     }
 }
