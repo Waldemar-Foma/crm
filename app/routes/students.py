@@ -107,7 +107,7 @@ def view_student(student_id):
     
     # Получаем предметы и репетиторов для модального окна
     subjects = SubjectCatalog.query.filter_by(is_active=True).all()
-    tutors = User.query.filter_by(role='TUTOR', is_active=True).all()
+    tutors = RateService.tutors_for(current_user)
     
     return render_template('students/detail.html', 
                          student=student, 
@@ -141,8 +141,8 @@ def create_student():
             return redirect(url_for('students.create_student'))
         
         tutor = User.query.get(tutor_id)
-        if not tutor or tutor.role != 'TUTOR':
-            flash('Репетитор не найден', 'danger')
+        if not tutor or tutor.role != 'TUTOR' or tutor.manager_id != current_user.id:
+            flash('Репетитор не найден в вашем штате', 'danger')
             return redirect(url_for('students.create_student'))
         
         subject = SubjectCatalog.query.get(subject_id)
@@ -150,10 +150,9 @@ def create_student():
             flash('Предмет не найден', 'danger')
             return redirect(url_for('students.create_student'))
         
-        # Получаем ставку из карты ставок
-        tutor_rate = RateService.get_rate(tutor_id, work_type, subject_id)
-        if tutor_rate == 0:
-            flash('У репетитора не настроена ставка для этого предмета', 'danger')
+        rate_info = RateService.describe_rate(tutor.id, work_type, subject.id)
+        if rate_info['rate'] <= 0:
+            flash(rate_info['label'], 'danger')
             return redirect(url_for('students.create_student'))
         
         try:
@@ -188,7 +187,7 @@ def create_student():
         flash(f'Ученик {full_name} создан!', 'success')
         return redirect(url_for('students.view_student', student_id=student.id))
     
-    tutors = User.query.filter_by(role='TUTOR', is_active=True).all()
+    tutors = RateService.tutors_for(current_user)
     subjects = SubjectCatalog.query.filter_by(is_active=True).all()
     
     return render_template('students/form.html', tutors=tutors, subjects=subjects)

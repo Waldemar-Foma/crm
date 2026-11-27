@@ -20,7 +20,7 @@
     <!-- Пояснение -->
     <div style="background: var(--info-bg); padding: 12px 16px; border-radius: var(--radius-sm); margin-bottom: 16px; font-size: 13px; color: var(--info-dark);">
         <i class="bi bi-info-circle-fill"></i>
-        Ставка выбирается первым совпадением сверху вниз. Изменение карты действует на будущие назначения.
+        Для ученика берётся первая подходящая строка сверху. Если строки нет, используется ставка предмета, затем базовая ставка. Изменение карты не меняет уже сохранённые снимки.
     </div>
     
     <!-- Таблица ставок -->
@@ -44,11 +44,7 @@
                     data-position="{{ card.position }}">
                     <td>{{ loop.index }}</td>
                     <td>
-                        {% if card.work_type == 'ANY' %}
-                            <span class="badge">Любой</span>
-                        {% else %}
-                            {{ card.work_type }}
-                        {% endif %}
+                        {{ card.work_type|work_label }}
                     </td>
                     <td>
                         {% if card.subject_id %}

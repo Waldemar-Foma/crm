@@ -101,6 +101,19 @@ def create_app():
     def datetime_relative_filter(value):
         return DateTimeUtils.format_relative(value)
 
+    @app.template_filter('work_label')
+    def work_label_filter(value):
+        labels = {
+            'ANY': 'Любой',
+            'EGE': 'ЕГЭ',
+            'OGE': 'ОГЭ',
+            'PROGRESS': 'Повышение успеваемости',
+            'CONTROL': 'Контрольная',
+            'VPR': 'МЦКО/ВПР',
+            'ENTRY': 'Поступление',
+        }
+        return labels.get(value, value or '—')
+
     @app.context_processor
     def inject_datetime_utils():
         from app.utils.datetime_utils import DateTimeUtils

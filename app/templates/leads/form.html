@@ -75,7 +75,7 @@
         <div class="grid grid-2" style="margin-bottom:16px;">
             <div class="form-group">
                 <label for="subject_id">Предмет <span class="required">*</span></label>
-                <select id="subject_id" name="subject_id" class="form-control" required>
+                <select id="subject_id" name="subject_id" class="form-control" required onchange="updateRate()">
                     <option value="">Выберите предмет</option>
                     {% for subject in subjects %}
                     <option value="{{ subject.id }}"
@@ -87,7 +87,7 @@
             </div>
             <div class="form-group">
                 <label for="work_type">Вид работы <span class="required">*</span></label>
-                <select id="work_type" name="work_type" class="form-control" required>
+                <select id="work_type" name="work_type" class="form-control" required onchange="updateRate()">
                     <option value="">Выберите вид работы</option>
                     {% set work_types = [('EGE', 'ЕГЭ'), ('OGE', 'ОГЭ'), ('PROGRESS', 'Повышение успеваемости'), ('CONTROL', 'Контрольная/Самостоятельная'), ('VPR', 'МЦКО/ВПР'), ('ENTRY', 'Поступление')] %}
                     {% for value, label in work_types %}
@@ -120,8 +120,8 @@
                         {% endif %}
                     </span>
                 </div>
-                <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">
-                    Подставляется из карты ставок репетитора.
+                <div id="rateHint" style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+                    Сначала карта ставок для этого вида работы. Если строки нет — ставка предмета, затем базовая ставка репетитора.
                 </div>
             </div>
         </div>
@@ -237,15 +237,22 @@
             .then(data => {
                 const display = document.getElementById('tutorRateDisplay');
 
-                if (data.error) {
-                    display.textContent = data.error;
+                var hint = document.getElementById('rateHint');
+                if (data.error || !data.rate) {
+                    display.textContent = data.error || 'Ставка не задана';
                     display.style.color = 'var(--danger)';
                     document.getElementById('spreadDisplay').textContent = '';
+                    if (hint) {
+                        hint.innerHTML = 'Укажите сумму в <a href="/tutors/' + tutorId + '/rates">карте ставок</a> или базовую ставку в карточке репетитора.';
+                    }
                     return;
                 }
 
-                display.textContent = `${data.rate} ₽/час`;
+                display.textContent = data.rate + ' ₽/час · ' + (data.label || 'ставка');
                 display.style.color = 'var(--success)';
+                if (hint) {
+                    hint.textContent = 'Эта сумма сохранится в заявке.';
+                }
 
                 const price = parseInt(priceInput.value) || 0;
                 if (price > 0) {

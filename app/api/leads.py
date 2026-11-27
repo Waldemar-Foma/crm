@@ -63,17 +63,19 @@ def get_rate():
     if not tutor_id or not work_type or not subject_id:
         return jsonify({'error': 'Не указаны параметры'}), 400
 
-    rate = RateService.get_rate(tutor_id, work_type, subject_id)
-
-    if rate == 0:
+    info = RateService.describe_rate(tutor_id, work_type, subject_id)
+    if info['rate'] <= 0:
         return jsonify({
             'rate': 0,
-            'error': 'Ставка не настроена для этого предмета'
+            'source': None,
+            'error': info['label'],
         }), 200
 
     return jsonify({
-        'rate': rate,
-        'message': f'Ставка: {rate} ₽/час'
+        'rate': info['rate'],
+        'source': info['source'],
+        'label': info['label'],
+        'message': f"{info['label']}: {info['rate']} ₽/час",
     }), 200
 
 @leads_api_bp.route('/<int:lead_id>/guest-link', methods=['GET'])

@@ -80,8 +80,11 @@ def create_lead():
             return redirect(url_for('leads.create_lead'))
         
         tutor = User.query.get(tutor_id)
-        if not tutor or tutor.role != 'TUTOR':
-            flash('Репетитор не найден', 'danger')
+        if (
+            not tutor or tutor.role != 'TUTOR'
+            or (current_user.role == 'MANAGER' and tutor.manager_id != current_user.id)
+        ):
+            flash('Репетитор не найден в вашем штате', 'danger')
             return redirect(url_for('leads.create_lead'))
         
         subject = SubjectCatalog.query.get(subject_id)
@@ -89,10 +92,10 @@ def create_lead():
             flash('Предмет не найден', 'danger')
             return redirect(url_for('leads.create_lead'))
         
-        tutor_rate = RateService.get_rate(tutor.id, work_type, subject.id)
-        
-        if tutor_rate == 0:
-            flash('У репетитора не настроена ставка для этого предмета', 'danger')
+        rate_info = RateService.describe_rate(tutor.id, work_type, subject.id)
+        tutor_rate = rate_info['rate']
+        if tutor_rate <= 0:
+            flash(rate_info['label'], 'danger')
             return redirect(url_for('leads.create_lead'))
         
         lead = Lead(
@@ -127,7 +130,7 @@ def create_lead():
         
         return redirect(url_for('leads.lead_detail', lead_id=lead.id))
     
-    tutors = User.query.filter_by(role='TUTOR', is_active=True).all()
+    tutors = RateService.tutors_for(current_user)
     subjects = SubjectCatalog.query.filter_by(is_active=True).all()
     
     return render_template('leads/form.html', tutors=tutors, subjects=subjects)
@@ -165,6 +168,12 @@ def edit_lead(lead_id):
         lead.trial_date = DateTimeUtils.parse_wall(request.form.get('trial_date')) if request.form.get('trial_date') else None
         
         tutor = User.query.get(lead.tutor_id)
+        if (
+            not tutor or tutor.role != 'TUTOR'
+            or tutor.manager_id != current_user.id
+        ):
+            flash('Репетитор не найден в вашем штате', 'danger')
+            return redirect(url_for('leads.edit_lead', lead_id=lead.id))
         subject = SubjectCatalog.query.get(lead.subject_id)
         tutor_rate = RateService.get_rate(lead.tutor_id, lead.work_type, lead.subject_id)
         lead.tutor_rate_snapshot = tutor_rate if tutor_rate > 0 else lead.tutor_rate_snapshot
@@ -175,7 +184,7 @@ def edit_lead(lead_id):
         flash('Заявка обновлена', 'success')
         return redirect(url_for('leads.lead_detail', lead_id=lead.id))
     
-    tutors = User.query.filter_by(role='TUTOR', is_active=True).all()
+    tutors = RateService.tutors_for(current_user)
     subjects = SubjectCatalog.query.filter_by(is_active=True).all()
     
     return render_template('leads/form.html', lead=lead, tutors=tutors, subjects=subjects)

@@ -47,7 +47,7 @@
                                     {% if ts.is_primary %}
                                         <i class="bi bi-star-fill" style="font-size:9px;"></i>
                                     {% endif %}
-                                    {{ ts.subject.full_name if ts.subject else '—' }}
+                                    {{ ts.subject.full_name if ts.subject else '—' }}{% if current_user.role in ['DIRECTOR', 'MANAGER'] and ts.hourly_rate %} · {{ ts.hourly_rate }} ₽/час{% endif %}
                                 </span>
                             {% endfor %}
                         {% else %}
@@ -76,7 +76,7 @@
                 {# ⚠️ Ставка видна только директору и менеджеру #}
                 {% if current_user.role in ['DIRECTOR', 'MANAGER'] %}
                 <div class="stat-row">
-                    <span class="label">Базовая ставка</span>
+                    <span class="label">Базовая ставка, если в карте нет строки</span>
                     <span class="value">{{ tutor.hourly_rate|money if tutor.hourly_rate else '—' }}</span>
                 </div>
                 {% endif %}
@@ -148,7 +148,7 @@
                             <span class="dotp" style="background:{{ ss.subject.color_hex if ss.subject else '#6C5CE7' }};"></span>
                             {{ ss.subject.full_name if ss.subject else '—' }}
                         </td>
-                        <td>{{ ss.work_type }}</td>
+                        <td>{{ ss.work_type|work_label }}</td>
                         <td>{{ ss.client_price|money }}</td>
                         {% if current_user.role in ['DIRECTOR', 'MANAGER'] %}
                         <td>{{ ss.tutor_rate_snapshot|money }}</td>

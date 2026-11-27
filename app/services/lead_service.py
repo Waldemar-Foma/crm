@@ -38,10 +38,10 @@ class LeadService:
         Raises:
             ValueError: если ставка репетитора не настроена
         """
-        tutor_rate = RateService.get_rate(tutor_id, work_type, subject_id)
-
-        if tutor_rate == 0:
-            raise ValueError('У репетитора не настроена ставка для этого предмета')
+        rate_info = RateService.describe_rate(tutor_id, work_type, subject_id)
+        tutor_rate = rate_info['rate']
+        if tutor_rate <= 0:
+            raise ValueError(rate_info['label'])
 
         lead = Lead(
             manager_id=manager_id,
