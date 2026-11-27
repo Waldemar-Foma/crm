@@ -185,6 +185,21 @@ class ConsoleApiClient:
     # 2. Задания (bus/alpha)
     # ============================================================
 
+    @staticmethod
+    def _api_id(value):
+        """Площадка ищет задание по числу. Строка в ids даёт 403 «Нет доступа»."""
+        text = str(value).strip()
+        return int(text) if text.isdigit() else text
+
+    @staticmethod
+    def task_state(details: dict) -> str:
+        if not isinstance(details, dict):
+            return ''
+        raw = details.get('state_code') or details.get('state') or details.get('status') or ''
+        if isinstance(raw, dict):
+            raw = raw.get('code') or raw.get('name') or ''
+        return str(raw).strip().lower()
+
     def create_task(
         self,
         *,
@@ -199,30 +214,54 @@ class ConsoleApiClient:
         duties: list = None,
         quantity: int = None,
         company_comment: str = None,
+        since_time: str = '10:00',
+        upto_time: str = '18:00',
+        phone: str = None,
     ) -> dict:
         """
         POST /bus/alpha/workflow/platform/tasks
-        Создаёт задание (черновик). Возвращает ответ API (dict с 'id').
+        Черновик. Исполнитель передаётся как приоритетный, без прямого назначения.
+        У каждой услуги есть единица измерения — иначе площадка отклонит объём.
         """
+        measure = unit or 'час'
+        unit_price = int(price or 0)
+        qty = int(quantity or 0)
+        if qty < 1 and unit_price and estimated_amount:
+            qty = max(1, int(int(estimated_amount) / unit_price))
+        if qty < 1:
+            qty = 1
         if not duties:
-            duty = {
+            duties = [{
                 'title': title,
-                'unit': unit,
-                'price': int(price or 0),
-            }
-            if quantity:
-                duty['quantity'] = int(quantity)
-            duties = [duty]
+                'description': title,
+                'measure': measure,
+                'unit': measure,
+                'price': unit_price,
+                'quantity': qty,
+            }]
+        else:
+            for duty in duties:
+                duty.setdefault('measure', duty.get('unit') or measure)
+                duty.setdefault('unit', duty.get('measure') or measure)
+                duty.setdefault('description', duty.get('title') or title)
+                if not duty.get('quantity'):
+                    duty['quantity'] = 1
         payload = {
             'title': title,
             'remote_work': remote_work,
             'since_date': since_date,
             'upto_date': upto_date,
+            'since_time': since_time,
+            'upto_time': upto_time,
             'payment_type': 'postpay',
-            'contractor_ids': [str(contractor_id)],
             'estimated_amount': int(estimated_amount),
             'duties': duties,
         }
+        if contractor_id:
+            priority = {'id': self._api_id(contractor_id)}
+            if phone:
+                priority['phone'] = phone
+            payload['contractors'] = [priority]
         if company_comment:
             payload['company_comment'] = company_comment[:500]
         return self._request(
@@ -232,11 +271,23 @@ class ConsoleApiClient:
         )
 
     def submit_task(self, task_id: str) -> dict:
-        """POST /bus/alpha/workflow/tasks/submit — публикация на бирже."""
+        """POST /bus/alpha/workflow/tasks/submit — публикация черновика на бирже."""
+        details = {}
+        try:
+            details = self.get_task_details(task_id) or {}
+        except ConsoleApiError:
+            details = {}
+        state = self.task_state(details)
+        if state and state not in ('created', 'draft', 'new'):
+            return {
+                'skipped': True,
+                'state': state,
+                'message': 'Задание уже не черновик, публиковать его снова не нужно',
+            }
         return self._request(
             'POST',
             f'{self.base_tasks}/workflow/tasks/submit',
-            json_body={'ids': [str(task_id)]},
+            json_body={'ids': [self._api_id(task_id)]},
         )
 
     def get_task_details(self, task_id: str) -> dict:
@@ -246,32 +297,45 @@ class ConsoleApiClient:
             f'{self.base_tasks}/workflow/tasks/{task_id}',
         )
 
-    def update_duty_quantity(self, duty_id: str, quantity, price: int = None) -> dict:
+    def update_duty_quantity(self, duty_id: str, quantity, price: int = None, duty: dict = None) -> dict:
         """
         PUT /bus/alpha/workflow/duties/{id}.
-        quantity — объём услуги в часах, не число занятий.
-        price — можно только повысить (по правилам площадки).
+        Площадка требует единицу измерения в каждом запросе, даже если меняется только объём.
         """
         from decimal import Decimal
         qty = Decimal(str(quantity)).quantize(Decimal('0.01'))
-        if qty <= 0:
-            raise ConsoleApiError('Объём услуги в часах должен быть больше нуля')
+        if qty < 1:
+            raise ConsoleApiError('Объём услуги не меньше 1')
         number = int(qty) if qty == qty.to_integral_value() else float(qty)
-        payload: dict[str, Any] = {'quantity': number}
+        source = duty if isinstance(duty, dict) else {}
+        measure = source.get('measure') or source.get('unit') or 'час'
+        payload: dict[str, Any] = {
+            'quantity': number,
+            'measure': measure,
+            'unit': measure,
+        }
+        title = source.get('title') or source.get('description')
+        if title:
+            payload['title'] = title
+            payload['description'] = source.get('description') or title
         if price is not None:
-            payload['price'] = int(price)
+            current = int(source.get('price') or 0)
+            if int(price) >= current:
+                payload['price'] = int(price)
+        elif source.get('price') is not None:
+            payload['price'] = int(source.get('price') or 0)
         return self._request(
             'PUT',
-            f'{self.base_tasks}/workflow/duties/{duty_id}',
+            f'{self.base_tasks}/workflow/duties/{self._api_id(duty_id)}',
             json_body=payload,
         )
 
     def accept_task(self, task_id: str) -> dict:
-        """POST /bus/alpha/workflow/tasks/accept — приёмка результата."""
+        """POST /bus/alpha/workflow/tasks/accept — компания принимает результат."""
         return self._request(
             'POST',
             f'{self.base_tasks}/workflow/tasks/accept',
-            json_body={'ids': [str(task_id)]},
+            json_body={'ids': [self._api_id(task_id)]},
         )
 
     def reject_task(self, task_id: str) -> dict:
@@ -279,7 +343,7 @@ class ConsoleApiClient:
         return self._request(
             'POST',
             f'{self.base_tasks}/workflow/tasks/reject',
-            json_body={'ids': [str(task_id)]},
+            json_body={'ids': [self._api_id(task_id)]},
         )
 
     def revoke_task(self, task_id: str) -> dict:
@@ -287,16 +351,37 @@ class ConsoleApiClient:
         return self._request(
             'POST',
             f'{self.base_tasks}/workflow/tasks/revoke',
-            json_body={'ids': [str(task_id)]},
+            json_body={'ids': [self._api_id(task_id)]},
+        )
+
+    def respond_to_task(self, task_id: str, contractor_id: str) -> dict:
+        """Отклик приоритетного исполнителя на опубликованное задание."""
+        return self._request(
+            'POST',
+            f'{self.base_tasks}/workflow/tasks/responses',
+            json_body={
+                'task_id': self._api_id(task_id),
+                'contractor_id': self._api_id(contractor_id),
+            },
         )
 
     def finalize_task(self, task_id: str, act_date: str) -> dict:
-        """POST /bus/alpha/workflow/tasks/finalize — создание акта."""
+        """Акт создаётся только после приёмки результата."""
+        details = self.get_task_details(task_id) or {}
+        state = self.task_state(details)
+        if state in ('finalized', 'act_created'):
+            return {'skipped': True, 'state': state, 'message': 'Акт по этому заданию уже создан'}
+        if state != 'accepted':
+            label = state or 'черновик или опубликованное'
+            raise ConsoleApiError(
+                f'Акт создаётся только после приёмки результата. Сейчас статус «{label}».',
+                status_code=422,
+            )
         return self._request(
             'POST',
             f'{self.base_tasks}/workflow/tasks/finalize',
             json_body={
-                'ids': [str(task_id)],
+                'ids': [self._api_id(task_id)],
                 'date': act_date,
             },
         )

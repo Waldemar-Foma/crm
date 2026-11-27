@@ -125,21 +125,34 @@
                         <td>{{ task.state_code or task.state or task.status or '—' }}</td>
                         <td>
                             {% if tid %}
+                            {% set state = (task.state_code or task.state or task.status or '')|string|lower %}
+                            {% if state in ['', 'created', 'draft', 'new'] %}
                             <form method="post" action="{{ url_for('console_desk.task_action', task_id=tid, action='submit') }}" style="display:inline;">{{ csrf_input()|safe }}<button class="btn btn-sm btn-primary" type="submit">Опубликовать</button></form>
-                            <form method="post" action="{{ url_for('console_desk.task_action', task_id=tid, action='accept') }}" style="display:inline;">{{ csrf_input()|safe }}<button class="btn btn-sm btn-secondary" type="submit">Принять</button></form>
-                            <form method="post" action="{{ url_for('console_desk.task_action', task_id=tid, action='reject') }}" style="display:inline;">{{ csrf_input()|safe }}<button class="btn btn-sm btn-secondary" type="submit">Отклонить</button></form>
+                            {% elif state == 'submitted' %}
                             <form method="post" action="{{ url_for('console_desk.task_action', task_id=tid, action='revoke') }}" style="display:inline;">{{ csrf_input()|safe }}<button class="btn btn-sm btn-secondary" type="submit">Отозвать</button></form>
-                            <form method="post" action="{{ url_for('console_desk.task_action', task_id=tid, action='finalize') }}" style="display:inline;">{{ csrf_input()|safe }}<button class="btn btn-sm btn-secondary" type="submit">Создать акт</button></form>
+                            <span class="text-muted">Исполнитель принимает задание в своём кабинете</span>
+                            {% elif state == 'started' %}
+                            <form method="post" action="{{ url_for('console_desk.task_action', task_id=tid, action='accept') }}" style="display:inline;">{{ csrf_input()|safe }}<button class="btn btn-sm btn-primary" type="submit">Принять результат</button></form>
+                            <form method="post" action="{{ url_for('console_desk.task_action', task_id=tid, action='reject') }}" style="display:inline;">{{ csrf_input()|safe }}<button class="btn btn-sm btn-secondary" type="submit">Отклонить</button></form>
+                            {% elif state == 'accepted' %}
+                            <form method="post" action="{{ url_for('console_desk.task_action', task_id=tid, action='finalize') }}" style="display:inline;">{{ csrf_input()|safe }}<button class="btn btn-sm btn-primary" type="submit">Создать акт</button></form>
+                            {% else %}
+                            <span class="text-muted">Действий для этого статуса нет</span>
+                            {% endif %}
+                            {% if state in ['started', 'accepted'] %}
                             {% for duty in task.duties or [] %}
                             {% if duty.id %}
                             <form method="post" action="{{ url_for('console_desk.update_duty', duty_id=duty.id) }}" style="display:inline-flex; gap:4px; margin-top:6px;">
                                 {{ csrf_input()|safe }}
-                                <input class="form-control" type="number" name="quantity" min="1" value="{{ duty.quantity or 1 }}" style="width:70px;">
+                                <input type="hidden" name="measure" value="{{ duty.measure or duty.unit or 'час' }}">
+                                <input type="hidden" name="title" value="{{ duty.title or '' }}">
+                                <input class="form-control" type="number" name="quantity" min="1" step="0.5" value="{{ duty.quantity or 1 }}" style="width:70px;">
                                 <input class="form-control" type="number" name="price" min="1" value="{{ duty.price or '' }}" placeholder="₽" style="width:80px;">
-                                <button class="btn btn-sm btn-secondary" type="submit">Объём</button>
+                                <button class="btn btn-sm btn-secondary" type="submit">Часы</button>
                             </form>
                             {% endif %}
                             {% endfor %}
+                            {% endif %}
                             {% endif %}
                         </td>
                     </tr>

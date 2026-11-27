@@ -22,6 +22,11 @@ def index():
         template = 'dashboard/manager.html'
     elif role == Role.TUTOR.value:
         data = service.get_tutor_dashboard(current_user.id)
+        try:
+            from app.services.console_service import ConsoleService
+            data['console_offers'] = ConsoleService.offers_for_tutor(current_user)
+        except Exception:
+            data['console_offers'] = []
         template = 'dashboard/tutor.html'
     elif role == Role.STUDENT.value:
         student = None

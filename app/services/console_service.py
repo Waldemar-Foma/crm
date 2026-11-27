@@ -4,7 +4,7 @@ ConsoleService — интеграция с Консоль.Про (сервис �
 Цепочка: задание → акт → оплата.
 
 Ключевые правила площадки (август 2026):
-  - Исполнителя назначить напрямую нельзя; передаём contractor_ids как «приоритет».
+  - Исполнителя назначить напрямую нельзя; в задании он только приоритетный.
   - Объём услуги передаётся в часах проведённых занятий.
   - Период задания — даты этих занятий. PAID без статуса paid в Консоли не ставится.
   - Приёмка результата — только при подписанном с двух сторон договоре
@@ -429,8 +429,13 @@ class ConsoleService:
                 continue
 
             # Внести фактическое количество (цена не меняется — правило площадки)
+            hours = round(sum(float(lesson.duration_hours or 0) for lesson in lessons), 2)
             try:
-                client.update_duty_quantity(duty_id, quantity=count)
+                client.update_duty_quantity(
+                    duty_id,
+                    quantity=max(hours, 1),
+                    duty=duties[0],
+                )
             except ConsoleApiError as e:
                 logger.error('update_duty_quantity(%s, %d): %s', duty_id, count, e)
                 continue
@@ -1128,7 +1133,7 @@ class ConsoleService:
         if duties:
             duty_id = str(duties[0].get('id') or '')
             if duty_id:
-                client.update_duty_quantity(duty_id, quantity=hours)
+                client.update_duty_quantity(duty_id, quantity=max(float(hours or 0), 1), duty=duties[0])
         client.accept_task(task.reserve_task_id)
         act_resp = client.finalize_task(task.reserve_task_id, act_date=date.today().isoformat())
         act_id = str(act_resp.get('id') or act_resp.get('act_id') or '')
@@ -1142,6 +1147,128 @@ class ConsoleService:
         client.sign_act(act_id)
         client.pay_act(act_id)
         ConsoleService._require_paid_act(client, act_id)
+
+    @staticmethod
+    def offers_for_tutor(user) -> list:
+        """Задания Консоли, которые репетитор может принять из своего кабинета."""
+        local_rows = ConsoleWeeklyTask.query.filter_by(tutor_id=user.id).order_by(
+            ConsoleWeeklyTask.created_at.desc()
+        ).limit(20).all()
+        try:
+            client = ConsoleApiClient()
+        except ConsoleApiError:
+            client = None
+        offers = []
+        seen = set()
+        for row in local_rows:
+            if not row.reserve_task_id:
+                continue
+            seen.add(str(row.reserve_task_id))
+            details = {}
+            if client is not None:
+                try:
+                    details = client.get_task_details(row.reserve_task_id) or {}
+                except ConsoleApiError:
+                    details = {}
+            offers.append(ConsoleService._offer_row(row.reserve_task_id, details))
+        if client is not None and user.full_name:
+            try:
+                remote = client.filter_tasks('submitted') or {}
+            except ConsoleApiError:
+                remote = {}
+            items = remote if isinstance(remote, list) else []
+            if isinstance(remote, dict):
+                for key in ('items', 'collection', 'tasks', 'data'):
+                    if isinstance(remote.get(key), list):
+                        items = remote[key]
+                        break
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                task_id = str(item.get('id') or item.get('task_id') or '')
+                comment = item.get('company_comment') or ''
+                if not task_id or task_id in seen or user.full_name not in comment:
+                    continue
+                seen.add(task_id)
+                offers.append(ConsoleService._offer_row(task_id, item))
+        return offers
+
+    @staticmethod
+    def _offer_row(task_id: str, details: dict) -> dict:
+        state = ConsoleApiClient.task_state(details)
+        responses = details.get('responses') or []
+        taken = any(
+            str(item.get('status') or '') in ('accepted', 'preaccepted')
+            for item in responses if isinstance(item, dict)
+        ) or state in ('started', 'accepted', 'finalized')
+        labels = {
+            'created': 'Черновик компании',
+            'submitted': 'Можно принять',
+            'started': 'Принято, в работе',
+            'accepted': 'Компания приняла результат',
+            'finalized': 'Акт создан',
+            'revoked': 'Отозвано',
+            'rejected': 'Не выполнено',
+        }
+        return {
+            'id': task_id,
+            'title': details.get('title') or 'Задание Консоли',
+            'state': state,
+            'state_label': labels.get(state, state or 'Статус уточняется'),
+            'can_accept': state == 'submitted' and not taken,
+            'taken': taken,
+            'task_url': details.get('task_url') or '',
+            'period': f"{details.get('since_date') or '—'} — {details.get('upto_date') or '—'}",
+            'amount': details.get('estimated_amount'),
+        }
+
+    @staticmethod
+    def accept_tutor_offer(user, task_id: str) -> dict:
+        """Репетитор принимает опубликованное задание, где он приоритетный исполнитель."""
+        local = ConsoleWeeklyTask.query.filter_by(
+            tutor_id=user.id,
+            reserve_task_id=str(task_id),
+        ).first()
+        client = ConsoleApiClient()
+        details = client.get_task_details(task_id) or {}
+        comment = details.get('company_comment') or ''
+        if local is None and user.full_name and user.full_name not in comment:
+            raise ValueError('Это задание вам не выдано')
+        if local is None:
+            since = details.get('since_date') or date.today().isoformat()
+            upto = details.get('upto_date') or since
+            local = ConsoleWeeklyTask(
+                tutor_id=user.id,
+                week_start=date.fromisoformat(str(since)[:10]),
+                week_end=date.fromisoformat(str(upto)[:10]),
+                reserve_task_id=str(task_id),
+                status=ConsoleTaskStatus.RESERVED.value,
+            )
+            db.session.add(local)
+        state = ConsoleApiClient.task_state(details)
+        if state in ('started', 'accepted', 'finalized'):
+            if local.status == ConsoleTaskStatus.RESERVED.value:
+                local.status = ConsoleTaskStatus.CONFIRMED.value
+                db.session.commit()
+            return {'message': 'Задание уже принято'}
+        if state != 'submitted':
+            raise ValueError('Принять можно опубликованное задание, которое ещё не в работе')
+        contractor = client.get_contractor_by_phone(user.phone or '')
+        if not contractor or not contractor.get('id'):
+            raise ValueError('В Консоли нет исполнителя с телефоном из вашего профиля')
+        try:
+            client.respond_to_task(task_id, contractor.get('id'))
+        except ConsoleApiError as exc:
+            url = details.get('task_url')
+            if url and exc.status_code in (403, 404, 405, 422):
+                return {
+                    'redirect': url,
+                    'message': 'Подтвердите принятие на странице задания в Консоли',
+                }
+            raise
+        local.status = ConsoleTaskStatus.CONFIRMED.value
+        db.session.commit()
+        return {'message': 'Вы приняли задание'}
 
     @staticmethod
     def withdraw_tutor_funds(tutor_id: int, amount: int = None) -> dict:

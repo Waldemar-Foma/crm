@@ -330,7 +330,7 @@ class AuditFixesTest(unittest.TestCase):
             def get_task_details(self, _task_id):
                 return {'contract_signing_status': 'signed', 'duties': [{'id': 'duty-1'}]}
 
-            def update_duty_quantity(self, _duty_id, quantity, price=None):
+            def update_duty_quantity(self, _duty_id, quantity, price=None, duty=None):
                 self.quantity = quantity
                 return {}
 

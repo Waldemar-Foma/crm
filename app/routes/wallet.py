@@ -14,6 +14,33 @@ from decimal import Decimal
 wallet_bp = Blueprint('wallet', __name__)
 
 
+@wallet_bp.route('/console/<task_id>/accept', methods=['POST'])
+@login_required
+def accept_console_task(task_id):
+    """Репетитор принимает своё задание Консоли."""
+    from app.services.console_api_client import ConsoleApiError
+    from app.services.console_service import ConsoleService
+    from app.utils.csrf import CSRFProtection
+
+    if current_user.role != Role.TUTOR.value:
+        flash('Принимать задания Консоли может репетитор', 'danger')
+        return redirect(url_for('dashboard.index'))
+    if not CSRFProtection.validate_token(
+        request.form.get('csrf_token') or request.headers.get('X-CSRFToken')
+    ):
+        flash('Сессия устарела, обновите страницу', 'danger')
+        return redirect(url_for('dashboard.index'))
+    try:
+        result = ConsoleService.accept_tutor_offer(current_user, task_id)
+    except (ConsoleApiError, ValueError) as exc:
+        flash(str(exc), 'danger')
+        return redirect(url_for('dashboard.index'))
+    flash(result.get('message') or 'Задание принято', 'success')
+    if result.get('redirect'):
+        return redirect(result['redirect'])
+    return redirect(url_for('dashboard.index'))
+
+
 @wallet_bp.route('/')
 @login_required
 def index():

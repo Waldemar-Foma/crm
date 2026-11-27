@@ -63,6 +63,49 @@
     </div>
     {% endif %}
 
+    <div class="card" style="margin-bottom:16px;">
+        <div class="card-header">
+            <h3><i class="bi bi-list-check"></i> Задания Консоли</h3>
+        </div>
+        {% if data.console_offers %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Задание</th>
+                        <th>Период</th>
+                        <th>Сумма</th>
+                        <th>Статус</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for offer in data.console_offers %}
+                    <tr>
+                        <td><b>{{ offer.title }}</b></td>
+                        <td>{{ offer.period }}</td>
+                        <td>{{ offer.amount if offer.amount is not none else '—' }}</td>
+                        <td>{{ offer.state_label }}</td>
+                        <td>
+                            {% if offer.can_accept %}
+                            <form method="post" action="{{ url_for('wallet.accept_console_task', task_id=offer.id) }}">
+                                {{ csrf_input()|safe }}
+                                <button class="btn btn-sm btn-primary" type="submit">Принять задание</button>
+                            </form>
+                            {% elif offer.taken %}
+                            <span class="text-muted">Принято</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="form-help">Опубликованных заданий для вас пока нет. Когда руководитель выложит задание, кнопка «Принять задание» появится здесь.</p>
+        {% endif %}
+    </div>
+
     <!-- ═══ KPI-КАРТОЧКИ ═══ -->
     <div class="grid-3">
         <div class="kpi">

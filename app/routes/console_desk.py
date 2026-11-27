@@ -6,7 +6,9 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
 
 from app.models import User
+from app import db
 from app.models.console_payout import ConsoleWeeklyTask
+from app.models.enums import ConsoleTaskStatus
 from app.services.console_api_client import ConsoleApiClient, ConsoleApiError
 from app.utils.csrf import CSRFProtection
 
@@ -187,8 +189,19 @@ def create_task():
             estimated_amount=price * quantity,
             unit='час',
             company_comment=comment or f'CRM: {ROLE_LABELS[user.role]} {user.full_name}',
+            phone=user.phone or None,
         )
-        flash(f'Черновик задания создан: {created.get("id") or created}', 'success')
+        remote_id = str((created or {}).get('id') or (created or {}).get('task_id') or '')
+        if user.role == 'TUTOR' and remote_id:
+            db.session.add(ConsoleWeeklyTask(
+                tutor_id=user.id,
+                week_start=date.fromisoformat(since),
+                week_end=date.fromisoformat(upto),
+                reserve_task_id=remote_id,
+                status=ConsoleTaskStatus.RESERVED.value,
+            ))
+            db.session.commit()
+        flash(f'Черновик задания создан: {remote_id or created}', 'success')
     except ConsoleApiError as exc:
         flash(str(exc), 'danger')
     return redirect(url_for('console_desk.index'))
@@ -204,8 +217,8 @@ def task_action(task_id, action):
     try:
         client = _client()
         if action == 'submit':
-            client.submit_task(task_id)
-            flash('Задание опубликовано', 'success')
+            result = client.submit_task(task_id)
+            flash((result or {}).get('message') or 'Задание опубликовано', 'success')
         elif action == 'accept':
             client.accept_task(task_id)
             flash('Результат принят', 'success')
@@ -217,8 +230,8 @@ def task_action(task_id, action):
             flash('Задание отозвано', 'success')
         elif action == 'finalize':
             act_date = request.form.get('date') or date.today().isoformat()
-            client.finalize_task(task_id, act_date)
-            flash('Акт по заданию создан', 'success')
+            result = client.finalize_task(task_id, act_date)
+            flash((result or {}).get('message') or 'Акт по заданию создан', 'success')
         else:
             flash('Неизвестное действие', 'danger')
     except ConsoleApiError as exc:
@@ -238,8 +251,13 @@ def update_duty(duty_id):
     if quantity < 1:
         flash('Количество не меньше 1', 'danger')
         return redirect(url_for('console_desk.index'))
+    duty = {
+        'measure': (request.form.get('measure') or 'час').strip() or 'час',
+        'title': (request.form.get('title') or '').strip(),
+        'price': price,
+    }
     try:
-        _client().update_duty_quantity(duty_id, quantity, price if price else None)
+        _client().update_duty_quantity(duty_id, quantity, price if price else None, duty=duty)
         flash('Объём услуги обновлён', 'success')
     except ConsoleApiError as exc:
         flash(str(exc), 'danger')
