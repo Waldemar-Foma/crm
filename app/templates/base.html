@@ -100,6 +100,13 @@
                 </a>
                 {% endif %}
 
+                {% if current_user.role == 'DIRECTOR' %}
+                <a href="{{ url_for('lessons.month_plan') }}" class="nav-item {% if request.endpoint == 'lessons.month_plan' %}active{% endif %}">
+                    <i class="bi bi-calendar-check-fill"></i>
+                    <span>План месяца</span>
+                </a>
+                {% endif %}
+
                 {% if current_user.role in ['TUTOR', 'STUDENT', 'DIRECTOR', 'PARENT'] %}
                 <a href="{{ url_for('lessons.calendar') }}" class="nav-item {% if request.endpoint == 'lessons.calendar' %}active{% endif %}">
                     <i class="bi bi-calendar-event-fill"></i>

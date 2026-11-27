@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block page_title %}План месяца{% endblock %}
+
+{% block content %}
+<div class="card" style="padding:20px 24px;margin-bottom:16px;">
+    <h2 style="margin:0 0 6px;">Предложения занятий</h2>
+    <p style="margin:0;color:var(--text-muted);font-size:14px;">
+        Репетитор ставит повтор ровно на один месяц. Примите нужные занятия или весь месяц.
+        Следующий месяц он собирает заново.
+    </p>
+</div>
+
+{% if not groups %}
+<div class="card" style="padding:28px;text-align:center;color:var(--text-muted);">
+    Нет предложений. Когда репетитор отметит повтор или возьмёт занятия прошлого месяца, они появятся здесь.
+</div>
+{% endif %}
+
+{% for group in groups %}
+<div class="card" style="padding:18px 20px;margin-bottom:14px;">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
+        <div>
+            <strong>{{ group.tutor.full_name if group.tutor else 'Репетитор' }}</strong>
+            <span style="color:var(--text-muted);"> · {{ group.month_label }} · {{ group['items']|length }}</span>
+        </div>
+        <form method="POST" action="{{ url_for('lessons.accept_plan') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="all" value="1">
+            <input type="hidden" name="tutor_id" value="{{ group.tutor.id if group.tutor else '' }}">
+            <input type="hidden" name="month" value="{{ group.month_key }}">
+            <button type="submit" class="btn btn-primary btn-sm">Принять все</button>
+        </form>
+    </div>
+
+    <form method="POST" id="plan-{{ group.tutor.id }}-{{ group.month_key }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <table class="table" style="width:100%;">
+            <thead>
+                <tr>
+                    <th style="width:36px;"></th>
+                    <th>Когда</th>
+                    <th>Ученик</th>
+                    <th>Часы</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in group['items'] %}
+                <tr>
+                    <td><input type="checkbox" name="ids" value="{{ item.id }}" checked></td>
+                    <td>{{ item.scheduled_at|format_datetime }}</td>
+                    <td>
+                        {{ item.student_subject.student.full_name if item.student_subject and item.student_subject.student else '—' }}
+                        · {{ item.student_subject.subject.full_name if item.student_subject and item.student_subject.subject else '' }}
+                    </td>
+                    <td>{{ item.duration_hours }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+            <button type="submit" class="btn btn-primary btn-sm" formaction="{{ url_for('lessons.accept_plan') }}">Принять выбранные</button>
+            <button type="submit" class="btn btn-secondary btn-sm" formaction="{{ url_for('lessons.reject_plan') }}">Отклонить выбранные</button>
+        </div>
+    </form>
+</div>
+{% endfor %}
+{% endblock %}

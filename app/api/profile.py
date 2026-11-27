@@ -113,11 +113,35 @@ def complete_onboarding():
 @api_protected
 def update_settings():
     """Обновление настроек (telegram, timezone, telegram_notifications)"""
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     user = User.query.get(current_user.id)
 
-    allowed_fields = ['telegram', 'timezone', 'telegram_notifications']
+    allowed_fields = ['telegram', 'timezone', 'telegram_notifications', 'max_notifications']
     updated = []
+
+    if 'full_name' in data:
+        name = (data.get('full_name') or '').strip()
+        if len(name) < 2 or len(name) > 100:
+            return jsonify({'error': 'Укажите имя от 2 до 100 символов'}), 400
+        user.full_name = name
+        updated.append('full_name')
+
+    if 'phone' in data:
+        phone = (data.get('phone') or '').strip()
+        if phone and (len(phone) < 6 or len(phone) > 20):
+            return jsonify({'error': 'Укажите телефон'}), 400
+        user.phone = phone or None
+        updated.append('phone')
+
+    if 'email' in data:
+        email = (data.get('email') or '').strip().lower()
+        if '@' not in email or '.' not in email.split('@')[-1] or len(email) > 100:
+            return jsonify({'error': 'Укажите email'}), 400
+        taken = User.query.filter(User.email == email, User.id != user.id).first()
+        if taken:
+            return jsonify({'error': 'Этот email уже занят'}), 400
+        user.email = email
+        updated.append('email')
 
     for field in allowed_fields:
         if field in data and data[field] is not None:
@@ -134,7 +158,7 @@ def update_settings():
 
     return jsonify({
         'success': True,
-        'message': f'Обновлены: {", ".join(updated)}' if updated else 'Ничего не изменено',
+        'message': 'Данные сохранены' if updated else 'Ничего не изменено',
         'updated': updated
     })
 

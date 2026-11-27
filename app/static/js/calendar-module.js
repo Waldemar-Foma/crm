@@ -530,7 +530,9 @@
                     '<span class="cm-kicker">Условия</span>' +
                     '<div class="cm-check"><span>Пробное занятие</span><button type="button" class="cm-switch" data-cm-flag="is_trial" aria-checked="false"></button></div>' +
                     '<div class="cm-check"><span>Повторять</span><button type="button" class="cm-switch" data-cm-flag="repeat" aria-checked="false"></button></div>' +
-                    '<label class="cm-flabel" data-cm-repeat hidden>Повторять до<input class="cm-input" type="date" name="repeat_until"></label>' +
+                    (boot.role === 'TUTOR'
+                        ? '<p class="cm-hint" data-cm-repeat hidden>Повтор закроет этот день недели до конца месяца и уйдёт руководителю. Следующий месяц собирается отдельно, его можно взять из прошлого.</p>'
+                        : '<label class="cm-flabel" data-cm-repeat hidden>Повторять до<input class="cm-input" type="date" name="repeat_until"></label>') +
                 '</section>' +
                 '<details class="cm-details"><summary>Доп. опции</summary>' +
                     '<label class="cm-flabel">Цена, ₽/час<input class="cm-input" type="number" name="price" min="0" step="1" placeholder="Из предмета"></label>' +

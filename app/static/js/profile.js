@@ -280,6 +280,7 @@
                 '<div class="profile-grid">' +
                     '<div class="profile-section">' +
                         '<div class="profile-section-title"><i class="bi bi-gear-fill"></i> Настройки</div>' +
+                        renderOwnData(s.profile || {}) +
                         '<div data-push-slot="profile"></div>' +
                         renderTelegramCard(t) +
                         renderMaxCard(m) +
@@ -303,6 +304,22 @@
                 '</div>' +
             '</form>';
         if (window.PushNotifications) window.PushNotifications.fillSlots();
+    }
+
+    function renderOwnData(profile) {
+        const u = profile || {};
+        return '<div class="form-group">' +
+                '<label><i class="bi bi-person"></i> ФИО</label>' +
+                '<input type="text" id="settingsFullName" class="form-control" maxlength="100" value="' + escapeHtml(u.full_name || '') + '">' +
+            '</div>' +
+            '<div class="form-group">' +
+                '<label><i class="bi bi-envelope"></i> Email</label>' +
+                '<input type="email" id="settingsEmail" class="form-control" maxlength="100" value="' + escapeHtml(u.email || '') + '">' +
+            '</div>' +
+            '<div class="form-group">' +
+                '<label><i class="bi bi-phone"></i> Телефон</label>' +
+                '<input type="text" id="settingsPhone" class="form-control" maxlength="20" value="' + escapeHtml(u.phone || '') + '" placeholder="+7">' +
+            '</div>';
     }
 
     function renderTelegramCard(t) {
@@ -456,9 +473,9 @@
 
     function renderInfoSection(profile) {
         const role = profile.role || '';
-        const text = role === 'TUTOR' ? 'Вы репетитор. Для изменения данных обратитесь к руководителю.'
-            : role === 'MANAGER' ? 'Вы менеджер. Для изменения данных обратитесь к руководителю.'
-            : 'Для изменения данных обратитесь к администратору.';
+        const text = role === 'STUDENT'
+            ? 'Класс и данные родителей меняет менеджер по запросу.'
+            : 'Имя, email и телефон меняются в этой вкладке. Роль и ставку меняет руководитель.';
 
         return '<div class="profile-section">' +
             '<div class="profile-section-title"><i class="bi bi-info-circle"></i> Информация</div>' +
@@ -874,8 +891,14 @@
     // ============================================
     window.saveSettings = function () {
         const timezoneDisplay = document.getElementById('settingsTimezoneDisplay');
+        const nameInput = document.getElementById('settingsFullName');
+        const emailInput = document.getElementById('settingsEmail');
+        const phoneInput = document.getElementById('settingsPhone');
         const data = {};
         if (timezoneDisplay) data.timezone = timezoneDisplay.value;
+        if (nameInput) data.full_name = nameInput.value.trim();
+        if (emailInput) data.email = emailInput.value.trim();
+        if (phoneInput) data.phone = phoneInput.value.trim();
 
         fetch('/api/profile/settings', {
             method: 'PUT',
@@ -887,8 +910,12 @@
             .then(function (result) {
                 if (result.success) {
                     showToast(result.message || 'Настройки сохранены', 'success');
+                    const title = document.querySelector('.profile-header-info h2');
+                    if (title && nameInput) title.textContent = nameInput.value.trim();
                     ProfileCache.loaded.settings = false;
+                    ProfileCache.loaded.profile = false;
                     loadSettingsApi();
+                    loadProfileApi();
                 } else {
                     showToast('Ошибка: ' + (result.error || 'неизвестная'), 'error');
                 }

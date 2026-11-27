@@ -11,6 +11,7 @@ from app.models.rate import RateCard
 from app.models.lead import Lead
 from app.models.student import Student, StudentSubject
 from app.models.lesson import Lesson
+from app.models.lesson_proposal import LessonProposal
 from app.models.lesson_log import LessonLog
 from app.models.homework import Homework
 from app.models.task import Task
@@ -48,7 +49,7 @@ __all__ = [
 
     # Модели
     'User', 'SubjectCatalog', 'RateCard', 'Lead',
-    'Student', 'StudentSubject', 'Lesson', 'LessonLog',
+    'Student', 'StudentSubject', 'Lesson', 'LessonProposal', 'LessonLog',
     'Homework', 'Task', 'Notification', 'Series',
     'GuestAccount', 'GuestSession',
     'SystemSettings', 'FunnelDaily',

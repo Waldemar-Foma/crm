@@ -7,6 +7,26 @@
 {% endblock %}
 
 {% block content %}
+{% if current_user.role == 'TUTOR' %}
+<div class="card" style="padding:14px 16px;margin-bottom:12px;display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;">
+    <form method="POST" action="{{ url_for('lessons.copy_month') }}" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label style="font-size:13px;">
+            Месяц
+            <input type="month" name="month" class="form-control" value="{{ next_month }}" required style="margin-top:4px;">
+        </label>
+        <button type="submit" class="btn btn-secondary btn-sm">Взять занятия прошлого месяца</button>
+    </form>
+    <p style="margin:0;color:var(--text-muted);font-size:13px;max-width:520px;">
+        Повтор ставит занятия ровно на выбранный месяц и отправляет их руководителю.
+        Он принимает нужные или все. На следующий месяц план собирается заново.
+    </p>
+</div>
+{% elif current_user.role == 'DIRECTOR' %}
+<div class="card" style="padding:14px 16px;margin-bottom:12px;">
+    <a href="{{ url_for('lessons.month_plan') }}" class="btn btn-primary btn-sm">Предложения репетиторов</a>
+</div>
+{% endif %}
 <div id="calendarModule" class="cm"></div>
 {% endblock %}
 

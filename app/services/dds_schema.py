@@ -20,8 +20,10 @@ def ensure_dds_schema() -> None:
 
     from app.models.invoice import Invoice, InvoiceItem
     from app.models.subject_hours import SubjectHourBalance
+    from app.models.lesson_proposal import LessonProposal
     from app.models.tochka_transaction import TochkaWebhookEvent
 
+    LessonProposal.__table__.create(db.engine, checkfirst=True)
     Invoice.__table__.create(db.engine, checkfirst=True)
     InvoiceItem.__table__.create(db.engine, checkfirst=True)
     SubjectHourBalance.__table__.create(db.engine, checkfirst=True)

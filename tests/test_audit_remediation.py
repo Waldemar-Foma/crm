@@ -444,6 +444,100 @@ class AuditFixesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             BalanceService.finalize_lead_conversion(lead)
 
+    def test_tutor_repeat_is_a_month_proposal_until_director_accepts(self):
+        from app.models import LessonProposal
+        from app.utils.datetime_utils import DateTimeUtils
+
+        director, _, tutor, _, ss = self._student_bundle()
+        tutor.timezone = 'Europe/Moscow'
+        db.session.commit()
+        client = APP.test_client()
+        self._login(client, tutor)
+        response = client.post('/lessons/create', data={
+            'student_subject_id': ss.id,
+            'date': '2026-03-03',
+            'time': '10:00',
+            'duration_hours': '1',
+            'repeat': 'on',
+            'repeat_until': '2026-12-31',
+        }, headers={'X-Requested-With': 'XMLHttpRequest'})
+        self.assertEqual(response.status_code, 200, response.get_data(as_text=True))
+        body = response.get_json()
+        self.assertTrue(body['ok'])
+        self.assertEqual(len(body['proposal_ids']), 5)
+        self.assertEqual(Lesson.query.filter_by(student_subject_id=ss.id).count(), 0)
+        self.assertEqual(
+            {row.month_key for row in LessonProposal.query.all()},
+            {'2026-03'},
+        )
+
+        self._login(client, director)
+        one = body['proposal_ids'][0]
+        accepted = client.post('/lessons/plan/accept', data={
+            'csrf_token': 'tok',
+            'ids': one,
+        })
+        self.assertEqual(accepted.status_code, 302)
+        self.assertEqual(Lesson.query.filter_by(student_subject_id=ss.id).count(), 1)
+        self.assertEqual(LessonProposal.query.get(one).status, 'accepted')
+
+        rest = client.post('/lessons/plan/accept', data={
+            'csrf_token': 'tok',
+            'all': '1',
+            'tutor_id': tutor.id,
+            'month': '2026-03',
+        })
+        self.assertEqual(rest.status_code, 302)
+        self.assertEqual(Lesson.query.filter_by(student_subject_id=ss.id).count(), 5)
+        self.assertEqual(LessonProposal.query.filter_by(status='pending').count(), 0)
+        first = DateTimeUtils.to_user_timezone(
+            Lesson.query.order_by(Lesson.scheduled_at).first().scheduled_at,
+            'Europe/Moscow',
+        )
+        self.assertEqual(first.strftime('%Y-%m-%d %H:%M'), '2026-03-03 10:00')
+
+    def test_copy_previous_month_proposes_the_same_weekday(self):
+        from app.models import LessonProposal
+        from app.services.lesson_service import LessonService
+        from app.utils.datetime_utils import DateTimeUtils
+
+        _, _, tutor, _, ss = self._student_bundle()
+        tutor.timezone = 'Europe/Moscow'
+        LessonService.create_lesson(
+            student_subject_id=ss.id,
+            scheduled_at=DateTimeUtils.parse_wall(datetime(2026, 2, 3, 10, 0), 'Europe/Moscow'),
+            user=tutor,
+            duration_hours=1,
+        )
+        db.session.commit()
+        client = APP.test_client()
+        self._login(client, tutor)
+        response = client.post('/lessons/plan/copy', data={
+            'csrf_token': 'tok',
+            'month': '2026-03',
+        }, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(LessonProposal.query.filter_by(status='pending').count(), 5)
+        self.assertEqual(Lesson.query.filter_by(student_subject_id=ss.id).count(), 1)
+
+    def test_profile_settings_save_name_phone_and_email(self):
+        tutor = self._user(Role.TUTOR.value, 'own@test.local')
+        db.session.commit()
+        client = APP.test_client()
+        self._login(client, tutor)
+        saved = client.put('/api/profile/settings', json={
+            'full_name': 'Анна Репетитор',
+            'phone': '+79990001122',
+            'email': 'anna@test.local',
+        }, headers={'X-CSRFToken': 'tok'})
+        self.assertEqual(saved.status_code, 200, saved.get_data(as_text=True))
+        self.assertTrue(saved.get_json()['success'])
+        fresh = User.query.get(tutor.id)
+        self.assertEqual(fresh.full_name, 'Анна Репетитор')
+        self.assertEqual(fresh.phone, '+79990001122')
+        self.assertEqual(fresh.email, 'anna@test.local')
+        self.assertEqual(fresh.role, Role.TUTOR.value)
+
 
 class PkmLessonMenuTest(unittest.TestCase):
     @classmethod

@@ -11,7 +11,9 @@ from app.models import (
 )
 from app.models.enums import Role, LessonOutcome, WorkType
 from app.services.lesson_service import LessonService
+from app.services.plan_service import PlanService, month_label, shift_month
 from app.utils.datetime_utils import DateTimeUtils
+from app.utils.csrf import CSRFProtection
 
 lessons_bp = Blueprint('lessons', __name__)
 
@@ -277,6 +279,7 @@ def calendar():
     if partial == 'panel':
         return render_template('lessons/_panel_summary.html', **ctx)
 
+    ctx['next_month'] = shift_month(date.today().strftime('%Y-%m'), 1)
     return render_template('lessons/calendar.html', **ctx)
 
 
@@ -447,6 +450,22 @@ def create_lesson():
         duration = 8
 
     try:
+        if repeat and current_user.role == Role.TUTOR.value:
+            proposals = PlanService.propose_month(
+                current_user,
+                student_subject_id=ss_id,
+                scheduled_at=scheduled_at,
+                duration_hours=duration,
+                is_trial=is_trial,
+                meeting_link=meeting_link,
+                comment=comment,
+            )
+            return _done(
+                f'На {month_label(proposals[0].month_key)} отправлено {len(proposals)} занятий. '
+                f'Руководитель примет их выборочно или все сразу.',
+                extra={'proposal_ids': [row.id for row in proposals]},
+            )
+
         moments = [scheduled_at]
         if repeat and repeat_until:
             until = datetime.strptime(repeat_until, '%Y-%m-%d').date()
@@ -487,6 +506,77 @@ def create_lesson():
     if len(created) > 1:
         return _done(f'Создана серия из {len(created)} занятий', extra={'ids': created})
     return _done('Занятие создано', extra={'ids': created})
+
+
+@lessons_bp.route('/plan')
+@login_required
+def month_plan():
+    if current_user.role != Role.DIRECTOR.value:
+        abort(403)
+    return render_template('lessons/plan.html', groups=PlanService.pending_groups())
+
+
+@lessons_bp.route('/plan/accept', methods=['POST'])
+@login_required
+@CSRFProtection.require_csrf
+def accept_plan():
+    if current_user.role != Role.DIRECTOR.value:
+        abort(403)
+    ids = request.form.getlist('ids', type=int)
+    take_all = request.form.get('all') == '1'
+    tutor_id = request.form.get('tutor_id', type=int)
+    month = (request.form.get('month') or '').strip()
+    try:
+        count = PlanService.accept(
+            current_user,
+            ids=None if take_all else ids,
+            tutor_id=tutor_id if take_all else None,
+            month=month if take_all else None,
+        )
+    except (ValueError, PermissionError) as exc:
+        flash(str(exc), 'error')
+        return redirect(url_for('lessons.month_plan'))
+    flash(f'В расписание принято занятий: {count}', 'success')
+    return redirect(url_for('lessons.month_plan'))
+
+
+@lessons_bp.route('/plan/reject', methods=['POST'])
+@login_required
+@CSRFProtection.require_csrf
+def reject_plan():
+    if current_user.role != Role.DIRECTOR.value:
+        abort(403)
+    ids = request.form.getlist('ids', type=int)
+    try:
+        count = PlanService.reject(current_user, ids)
+    except (ValueError, PermissionError) as exc:
+        flash(str(exc), 'error')
+        return redirect(url_for('lessons.month_plan'))
+    flash(f'Отклонено предложений: {count}', 'success')
+    return redirect(url_for('lessons.month_plan'))
+
+
+@lessons_bp.route('/plan/copy', methods=['POST'])
+@login_required
+@CSRFProtection.require_csrf
+def copy_month():
+    if current_user.role != Role.TUTOR.value:
+        abort(403)
+    target = (request.form.get('month') or '').strip()
+    if len(target) != 7 or target[4] != '-':
+        flash('Укажите месяц', 'error')
+        return redirect(url_for('lessons.calendar'))
+    try:
+        created = PlanService.copy_previous_month(current_user, target)
+    except (ValueError, PermissionError) as exc:
+        flash(str(exc), 'error')
+        return redirect(url_for('lessons.calendar'))
+    flash(
+        f'На {month_label(target)} отправлено {len(created)} занятий из прошлого месяца. '
+        f'Руководитель примет их выборочно или все сразу.',
+        'success',
+    )
+    return redirect(url_for('lessons.calendar'))
 
 
 @lessons_bp.route('/<int:lesson_id>/close', methods=['POST'])

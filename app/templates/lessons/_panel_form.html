@@ -44,9 +44,13 @@
         </label>
 
         <div id="pf-repeat-block" style="display:none;">
+            {% if current_user.role == 'TUTOR' %}
+            <div class="pf-hint">Занятия этого дня и времени до конца месяца уйдут руководителю. Он примет их выборочно или все сразу. На следующий месяц план ставится заново.</div>
+            {% else %}
             <label class="pf-label">Повторять до</label>
             <input type="date" name="repeat_until" class="pf-input">
             <div class="pf-hint">Занятия будут созданы еженедельно в тот же день и время.</div>
+            {% endif %}
         </div>
 
         <div class="pf-actions">
