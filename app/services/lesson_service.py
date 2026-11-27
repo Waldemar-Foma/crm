@@ -21,6 +21,26 @@ class LessonService:
     - payout_status = PENDING → FROZEN → AVAILABLE → PAID
     """
 
+    _STAFF = (Role.DIRECTOR.value, Role.MANAGER.value, Role.TUTOR.value)
+
+    @staticmethod
+    def assert_can_change(user: User, lesson: Lesson) -> None:
+        """Создание и изменение занятия: роль и принадлежность объекта."""
+        if not user or user.role not in LessonService._STAFF:
+            raise PermissionError('Недостаточно прав')
+        if user.role == Role.DIRECTOR.value:
+            return
+        if user.role == Role.TUTOR.value:
+            if lesson.tutor_id != user.id:
+                raise PermissionError('Это не ваше занятие')
+            return
+        student = lesson.student
+        owner_id = student.manager_id if student is not None else None
+        if owner_id is None and lesson.lead is not None:
+            owner_id = lesson.lead.manager_id
+        if owner_id != user.id:
+            raise PermissionError('Занятие вне вашей зоны')
+
     # ============================================================
     # Создание занятия
     # ============================================================
@@ -65,8 +85,13 @@ class LessonService:
         ss = StudentSubject.query.get(student_subject_id)
         if not ss:
             raise ValueError('Предмет ученика не найден')
-
+        if not user or user.role not in LessonService._STAFF:
+            raise PermissionError('Недостаточно прав')
         if user.role == Role.TUTOR.value and ss.tutor_id != user.id:
+            raise PermissionError('Это не ваш ученик')
+        if user.role == Role.MANAGER.value and (
+            ss.student is None or ss.student.manager_id != user.id
+        ):
             raise PermissionError('Это не ваш ученик')
 
         lesson = Lesson(
@@ -105,8 +130,7 @@ class LessonService:
         if lesson.outcome:
             raise ValueError('Занятие уже закрыто')
 
-        if user.role == Role.TUTOR.value and lesson.tutor_id != user.id:
-            raise PermissionError('Это не ваше занятие')
+        LessonService.assert_can_change(user, lesson)
 
         if outcome not in [o.value for o in LessonOutcome]:
             raise ValueError(f'Неверный outcome: {outcome}')
@@ -212,8 +236,7 @@ class LessonService:
         if lesson.outcome:
             raise ValueError('Нельзя перенести закрытое занятие')
 
-        if user.role == Role.TUTOR.value and lesson.tutor_id != user.id:
-            raise PermissionError('Это не ваше занятие')
+        LessonService.assert_can_change(user, lesson)
 
         lesson.moved_from = lesson.scheduled_at
         lesson.scheduled_at = new_time
@@ -235,12 +258,46 @@ class LessonService:
         if lesson.outcome:
             raise ValueError('Нельзя отменить закрытое занятие')
 
-        if user.role == Role.TUTOR.value and lesson.tutor_id != user.id:
-            raise PermissionError('Это не ваше занятие')
+        LessonService.assert_can_change(user, lesson)
 
         lesson.outcome = LessonOutcome.CANCELLED.value
         lesson.comment = reason or 'Отменено'
 
+        db.session.flush()
+        return lesson
+
+    # ============================================================
+    # Редактирование ещё не закрытого занятия
+    # ============================================================
+    @staticmethod
+    def update_lesson(
+        lesson_id: int,
+        user: User,
+        scheduled_at: datetime,
+        duration_hours: float,
+        is_trial: bool = None,
+    ) -> Lesson:
+        """Меняет время, длительность и признак пробного у открытого занятия."""
+        lesson = Lesson.query.get(lesson_id)
+        if not lesson:
+            raise ValueError('Занятие не найдено')
+        if lesson.outcome:
+            raise ValueError('Нельзя редактировать закрытое занятие')
+        LessonService.assert_can_change(user, lesson)
+        if scheduled_at is None:
+            raise ValueError('Укажите дату и время')
+        try:
+            hours = Decimal(str(duration_hours))
+        except Exception:
+            raise ValueError('Некорректная длительность')
+        if hours < Decimal('0.5') or hours > Decimal('8'):
+            raise ValueError('Длительность должна быть от 0.5 до 8 часов')
+        if is_trial is not None and bool(is_trial) != bool(lesson.is_trial):
+            if lesson.is_paid:
+                raise ValueError('Нельзя менять признак пробного у оплаченного занятия')
+            lesson.is_trial = bool(is_trial)
+        lesson.scheduled_at = scheduled_at
+        lesson.duration_hours = hours
         db.session.flush()
         return lesson
 

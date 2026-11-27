@@ -4,7 +4,6 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/table.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/pkm-menu.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -126,6 +125,4 @@
     </form>
 </div>
 {% endif %}
-
-<script src="{{ url_for('static', filename='js/pkm-menu.js') }}"></script>
 {% endblock %}

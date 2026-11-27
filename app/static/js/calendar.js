@@ -142,5 +142,10 @@
             console.error('submit', res.status);
         }
     });
+    window.Calendar = {
+        refresh: function () {
+            if (window.CAL_STATE) return refresh(window.CAL_STATE);
+        }
+    };
     reinitPkm();
 })();

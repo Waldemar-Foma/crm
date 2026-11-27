@@ -86,34 +86,33 @@ class PkmRenderer:
         }
     
     @staticmethod
-    def render_add_lesson(user, student_id=None, date=None):
+    def render_add_lesson(user, student_id=None, date=None, time=None):
         """
         Рендеринг модалки создания занятия.
-        
-        Args:
-            user: User - текущий пользователь
-            student_id: int - ID ученика (опционально)
-            date: str - дата (опционально)
-        
-        Returns:
-            dict: данные для ответа
+        Менеджер видит предметы только своих учеников.
         """
-        # Получаем список учеников с предметами
-        from app.models import StudentSubject
+        from app.models import Student, StudentSubject
         from app.models.enums import Role
-        
+
+        query = StudentSubject.query.filter(StudentSubject.is_active.is_(True))
         if user.role == Role.TUTOR.value:
-            subjects = StudentSubject.query.filter_by(tutor_id=user.id).all()
-        elif user.role == Role.DIRECTOR.value:
-            subjects = StudentSubject.query.all()
-        else:
-            subjects = []
-        
+            query = query.filter(StudentSubject.tutor_id == user.id)
+        elif user.role == Role.MANAGER.value:
+            query = query.join(Student).filter(Student.manager_id == user.id)
+        elif user.role != Role.DIRECTOR.value:
+            query = None
+
+        scheduled_at = ''
+        if date and time:
+            scheduled_at = f'{date}T{time}'
+
         html = render_template(
             'pkm/modals/add_lesson.html',
-            subjects=subjects,
+            subjects=query.all() if query is not None else [],
             student_id=student_id,
-            date=date
+            date=date or '',
+            time=time or '',
+            scheduled_at=scheduled_at,
         )
         
         return {

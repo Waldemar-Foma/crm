@@ -1,8 +1,9 @@
 <div class="pkm-modal-form">
     <form id="pkmForm" data-action="close_lesson" data-id="{{ lesson.id }}">
+        <input type="hidden" name="lesson_id" value="{{ lesson.id }}">
         <div class="form-group">
             <label>Ученик</label>
-            <div class="form-control-static">{{ lesson.student.full_name }}</div>
+            <div class="form-control-static">{{ lesson.student.full_name if lesson.student else 'Пробное занятие' }}</div>
         </div>
         <div class="form-group">
             <label>Дата и время</label>
@@ -10,7 +11,7 @@
         </div>
         <div class="form-group">
             <label for="close_outcome">Исход занятия <span class="required">*</span></label>
-            <select id="close_outcome" class="form-control" required onchange="toggleCloseComment()">
+            <select id="close_outcome" name="outcome" class="form-control" required>
                 <option value="">Выберите исход</option>
                 <option value="CONDUCTED">Проведён (списание часов)</option>
                 <option value="CHARGED">Списан (поздняя отмена/неявка)</option>
@@ -20,27 +21,9 @@
         </div>
         <div class="form-group" id="closeCommentGroup">
             <label for="close_comment">Комментарий</label>
-            <textarea id="close_comment" class="form-control" rows="3" placeholder="Обязателен для 'Свой вариант' и 'Отменён'"></textarea>
-            <div class="form-help" id="closeCommentHelp">Минимум 10 символов для "Свой вариант" и "Отменён"</div>
+            <textarea id="close_comment" name="comment" class="form-control" rows="3" maxlength="500"
+                      placeholder="Обязателен для «Свой вариант» и «Отменён»"></textarea>
+            <div class="form-help" data-close-help>Необязательно</div>
         </div>
     </form>
 </div>
-
-<script>
-function toggleCloseComment() {
-    var outcome = document.getElementById('close_outcome');
-    var group = document.getElementById('closeCommentGroup');
-    var help = document.getElementById('closeCommentHelp');
-    var comment = document.getElementById('close_comment');
-    
-    if (outcome.value === 'CUSTOM' || outcome.value === 'CANCELLED') {
-        group.style.display = 'block';
-        help.textContent = outcome.value === 'CUSTOM' ? 'Комментарий обязателен (минимум 10 символов)' : 'Причина отмены обязательна (минимум 10 символов)';
-        comment.required = true;
-    } else {
-        group.style.display = 'block';
-        help.textContent = 'Необязательно, но рекомендуется';
-        comment.required = false;
-    }
-}
-</script>

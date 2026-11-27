@@ -87,9 +87,9 @@
     // ============================================
     // ОТПРАВКА ДЕЙСТВИЙ
     // ============================================
-    function sendAction(action, data) {
+    function sendAction(action, data, opts) {
+        opts = opts || {};
         var url = '/api/pkm/' + action;
-        showToast('Загрузка...', 'info');
         console.log('🟣 sendAction:', action, data);
 
         fetch(url, {
@@ -102,13 +102,22 @@
             body: JSON.stringify(data)
         })
             .then(function (res) {
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                return res.json();
+                return res.json().catch(function () { return {}; }).then(function (result) {
+                    return { ok: res.ok, result: result };
+                });
             })
-            .then(function (result) {
+            .then(function (payload) {
+                var result = payload.result || {};
                 console.log('🟣 ответ:', result);
-                if (result.error) { showToast('Ошибка: ' + result.error, 'error'); return; }
-                if (result.html) { showModalWithContent(result.html, result.title, result.action, result.lesson_id); return; }
+                if (!payload.ok || result.error || result.success === false) {
+                    if (opts.button) opts.button.disabled = false;
+                    showToast(result.error || 'Операция не выполнена', 'error');
+                    return;
+                }
+                if (result.html) {
+                    showModalWithContent(result.html, result.title, result.action, result.lesson_id);
+                    return;
+                }
                 if (result.text) { copyToClipboard(result.text); if (result.message) showToast(result.message, 'success'); return; }
                 if (result.export_data) {
                     var json = JSON.stringify(result.export_data, null, 2);
@@ -122,15 +131,20 @@
                     if (result.message) showToast(result.message, 'success');
                     return;
                 }
-                if (result.success && result.reload) {
+                if (result.success) {
+                    if (opts.modal) opts.modal.remove();
                     if (result.message) showToast(result.message, 'success');
-                    setTimeout(function () { location.reload(); }, 1500);
+                    if (window.Calendar && typeof window.Calendar.refresh === 'function') {
+                        window.Calendar.refresh();
+                    } else if (result.reload || result.refresh) {
+                        setTimeout(function () { location.reload(); }, 600);
+                    }
                     return;
                 }
-                if (result.success && result.message) showToast(result.message, 'success');
             })
             .catch(function (err) {
                 console.error('🟣 ошибка:', err);
+                if (opts.button) opts.button.disabled = false;
                 showToast('Ошибка: ' + err.message, 'error');
             });
     }
@@ -198,6 +212,11 @@
             '</div>';
 
         document.body.appendChild(overlay);
+        if (!overlay.querySelector('form')) {
+            var saveBtn = overlay.querySelector('.pkm-modal-footer .btn-primary');
+            if (saveBtn) saveBtn.remove();
+        }
+        initPkmModal(overlay);
 
         overlay.addEventListener('click', function (e) {
             if (e.target === this) this.remove();
@@ -213,12 +232,37 @@
         document.addEventListener('keydown', closeHandler);
     }
 
+    function applyCloseComment(root) {
+        var outcome = root.querySelector('[name="outcome"]');
+        var comment = root.querySelector('[name="comment"]');
+        var help = root.querySelector('[data-close-help]');
+        if (!outcome || !comment) return;
+        var strict = outcome.value === 'CUSTOM' || outcome.value === 'CANCELLED';
+        comment.required = strict;
+        if (strict) comment.setAttribute('minlength', '10');
+        else comment.removeAttribute('minlength');
+        if (help) {
+            help.textContent = strict
+                ? 'Комментарий обязателен, минимум 10 символов'
+                : 'Необязательно';
+        }
+    }
+
+    function initPkmModal(root) {
+        applyCloseComment(root);
+    }
+
     function submitPkmForm(btn) {
         var modal = btn.closest('.pkm-dynamic-modal');
         if (!modal) { showToast('Модалка не найдена', 'error'); return; }
 
         var form = modal.querySelector('form');
         if (!form) { showToast('Форма не найдена', 'error'); return; }
+
+        if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+            if (typeof form.reportValidity === 'function') form.reportValidity();
+            return;
+        }
 
         var action = modal.dataset.action;
         var id = modal.dataset.id;
@@ -228,17 +272,19 @@
         var formData = new FormData(form);
         var data = {};
 
-        formData.forEach(function (value, key) { data[key] = value; });
-
-        form.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
-            data[cb.name] = cb.checked;
+        formData.forEach(function (value, key) {
+            if (key) data[key] = value;
         });
 
-        if (id) data.lesson_id = id;
+        form.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+            if (cb.name) data[cb.name] = cb.checked;
+        });
+
+        if (id && !data.lesson_id) data.lesson_id = id;
         data._submit = true;
 
-        modal.remove();
-        sendAction(action, data);
+        btn.disabled = true;
+        sendAction(action, data, { modal: modal, button: btn });
     }
 
     // ============================================
@@ -345,18 +391,30 @@
         ];
     }
 
+    function padHour(hour) {
+        if (hour === '' || hour === null || hour === undefined) return '';
+        var n = parseInt(hour, 10);
+        if (isNaN(n) || n < 0 || n > 23) return '';
+        return (n < 10 ? '0' : '') + n + ':00';
+    }
+
+    function openAddLesson(data) {
+        sendAction('add_lesson', {
+            student_id: data.studentId || '',
+            date: data.date || data.day || '',
+            time: padHour(data.hour)
+        });
+    }
+
     function getCalendarDayMenu(data) {
         var date = data.date || data.day || '';
-        var hour = data.hour || '';
+        var time = padHour(data.hour);
         var items = [];
 
         items.push({
             icon: 'bi bi-plus-circle',
-            label: hour ? ('Создать занятие на ' + hour + ':00') : 'Создать занятие',
-            action: function () {
-                var btn = document.querySelector('[data-cal-add]');
-                if (btn) btn.click();
-            }
+            label: time ? ('Создать занятие на ' + time) : 'Создать занятие',
+            action: function () { openAddLesson(data); }
         });
 
         if (date) {
@@ -420,8 +478,8 @@
             type === 'lesson' || type === 'lesson-row' || type === 'lesson-item' || type === 'calendar-lesson') {
             return getLessonMenu(data);
         }
-        if (cls.contains('mcell') || cls.contains('mc-day') ||
-            type === 'calendar-day' || type === 'day-cell') {
+        if (cls.contains('hrcell') || cls.contains('mcell') || cls.contains('mc-day') ||
+            type === 'calendar-day' || type === 'day-cell' || type === 'calendar-slot') {
             return getCalendarDayMenu(data);
         }
         if (type === 'student' || type === 'student-row' || cls.contains('student-row')) {
@@ -529,7 +587,7 @@
     // ============================================
     var SELECTOR = [
         '[data-pkm]',
-        '.mcell', '.mc-day',
+        '.hrcell', '.mcell', '.mc-day',
         '.lblk', '.mchip', '.panel-lesson', '.lesson-item',
         '.student-row', '.lead-row', '.task-row', '.tutor-row',
         '.analytics-card', '.kpi', '.stat-row',
@@ -563,6 +621,11 @@
             if (kind === 'lead') tr.dataset.leadId = match[2];
             return tr;
         }
+
+        document.addEventListener('change', function (e) {
+            var modal = e.target && e.target.closest ? e.target.closest('.pkm-dynamic-modal') : null;
+            if (modal && e.target.name === 'outcome') applyCloseComment(modal);
+        });
 
         document.addEventListener('contextmenu', function (e) {
             if (e.target.closest(SKIP_SELECTOR)) return;
@@ -651,7 +714,8 @@
         hide: hideMenu,
         sendAction: sendAction,
         showModalWithContent: showModalWithContent,
-        submitPkmForm: submitPkmForm
+        submitPkmForm: submitPkmForm,
+        openAddLesson: openAddLesson
     };
 
     if (document.readyState === 'loading') {

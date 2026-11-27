@@ -445,5 +445,229 @@ class AuditFixesTest(unittest.TestCase):
             BalanceService.finalize_lead_conversion(lead)
 
 
+class PkmLessonMenuTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ctx = APP.app_context()
+        cls.ctx.push()
+        db.create_all()
+        db.session.expire_on_commit = False
+
+    @classmethod
+    def tearDownClass(cls):
+        db.session.remove()
+        cls.ctx.pop()
+
+    def setUp(self):
+        db.session.remove()
+        db.session.expire_on_commit = False
+        for table in reversed(db.metadata.sorted_tables):
+            db.session.execute(table.delete())
+        db.session.commit()
+        from flask import g
+        g.pop('_login_user', None)
+
+    def _user(self, role, email, manager_id=None):
+        user = User(
+            email=email,
+            password_hash=generate_password_hash('secret'),
+            full_name=email,
+            role=role,
+            is_active=True,
+            manager_id=manager_id,
+            timezone='UTC',
+        )
+        db.session.add(user)
+        db.session.flush()
+        return user
+
+    def _login(self, client, user):
+        from flask import g
+        g.pop('_login_user', None)
+        with client.session_transaction() as sess:
+            sess['_user_id'] = str(user.id)
+            sess['_fresh'] = True
+            sess['csrf_token'] = 'tok'
+            sess['csrf_token_created'] = datetime.utcnow().isoformat()
+
+    def _bundle(self, manager_email='manager@test.local', tutor_email='tutor@test.local'):
+        director = self._user(Role.DIRECTOR.value, 'director-' + manager_email)
+        manager = self._user(Role.MANAGER.value, manager_email)
+        tutor = self._user(Role.TUTOR.value, tutor_email, manager_id=manager.id)
+        subject = SubjectCatalog(code='math-' + manager_email, full_name='Математика', abbreviation='МАТ')
+        db.session.add(subject)
+        db.session.flush()
+        student = Student(
+            full_name='Ученик ' + manager_email,
+            email='pupil-' + manager_email,
+            manager_id=manager.id,
+            status=StudentStatus.NEW.value,
+            source='MANUAL',
+        )
+        db.session.add(student)
+        db.session.flush()
+        ss = StudentSubject(
+            student_id=student.id,
+            subject_id=subject.id,
+            tutor_id=tutor.id,
+            work_type='PROGRESS',
+            client_price=2400,
+            tutor_rate_snapshot=900,
+            spread=1500,
+            is_active=True,
+        )
+        db.session.add(ss)
+        db.session.flush()
+        lesson = LessonService.create_lesson(
+            student_subject_id=ss.id,
+            scheduled_at=datetime(2026, 11, 27, 10, 0),
+            user=director,
+            duration_hours=1,
+        )
+        db.session.commit()
+        return director, manager, tutor, student, ss, lesson
+
+    def _post(self, client, action, payload):
+        return client.post(
+            '/api/pkm/' + action,
+            json=payload,
+            headers={'X-CSRFToken': 'tok'},
+        )
+
+    def test_edit_move_close_and_cancel_persist(self):
+        _, manager, _, _, _, lesson = self._bundle()
+        client = APP.test_client()
+        self._login(client, manager)
+
+        opened = self._post(client, 'edit_lesson', {'lesson_id': lesson.id})
+        self.assertEqual(opened.status_code, 200)
+        self.assertIn('name="scheduled_at"', opened.get_json()['html'])
+        self.assertNotIn('<script', opened.get_json()['html'])
+
+        edited = self._post(client, 'edit_lesson', {
+            'lesson_id': lesson.id,
+            '_submit': True,
+            'scheduled_at': '2026-11-27T12:30',
+            'duration_hours': 1.5,
+            'is_trial': False,
+        })
+        self.assertEqual(edited.status_code, 200, edited.get_data(as_text=True))
+        self.assertTrue(edited.get_json()['success'])
+        stored = Lesson.query.get(lesson.id)
+        self.assertEqual(stored.scheduled_at, datetime(2026, 11, 27, 12, 30))
+        self.assertEqual(stored.duration_hours, Decimal('1.50'))
+
+        moved = self._post(client, 'move_lesson', {
+            'lesson_id': lesson.id,
+            '_submit': True,
+            'new_time': '2026-11-28T09:00',
+            'reason': 'Ученик попросил другой час',
+        })
+        self.assertEqual(moved.status_code, 200, moved.get_data(as_text=True))
+        self.assertEqual(Lesson.query.get(lesson.id).scheduled_at, datetime(2026, 11, 28, 9, 0))
+
+        short = self._post(client, 'close_lesson', {
+            'lesson_id': lesson.id,
+            '_submit': True,
+            'outcome': 'CUSTOM',
+            'comment': 'коротко',
+        })
+        self.assertEqual(short.status_code, 400)
+        self.assertIsNone(Lesson.query.get(lesson.id).outcome)
+
+        closed = self._post(client, 'close_lesson', {
+            'lesson_id': lesson.id,
+            '_submit': True,
+            'outcome': 'CONDUCTED',
+            'comment': '',
+        })
+        self.assertEqual(closed.status_code, 200, closed.get_data(as_text=True))
+        self.assertEqual(Lesson.query.get(lesson.id).outcome, LessonOutcome.CONDUCTED.value)
+
+    def test_create_uses_selected_slot_and_blocks_foreign_manager(self):
+        _, manager, _, student, ss, _ = self._bundle()
+        _, other, _, foreign_student, foreign_ss, foreign_lesson = self._bundle(
+            'other@test.local', 'other-tutor@test.local',
+        )
+        client = APP.test_client()
+        self._login(client, manager)
+
+        form = self._post(client, 'add_lesson', {
+            'student_id': student.id,
+            'date': '2026-11-27',
+            'time': '00:00',
+        })
+        html = form.get_json()['html']
+        self.assertIn('value="2026-11-27"', html)
+        self.assertIn('value="00:00"', html)
+        self.assertIn(student.full_name, html)
+        self.assertNotIn(foreign_student.full_name, html)
+
+        created = self._post(client, 'add_lesson', {
+            '_submit': True,
+            'student_subject_id': ss.id,
+            'date': '2026-11-27',
+            'time': '00:00',
+            'duration_hours': 1,
+            'is_trial': False,
+        })
+        self.assertEqual(created.status_code, 200, created.get_data(as_text=True))
+        new_id = created.get_json()['lesson_id']
+        self.assertEqual(Lesson.query.get(new_id).scheduled_at, datetime(2026, 11, 27, 0, 0))
+
+        denied = self._post(client, 'add_lesson', {
+            '_submit': True,
+            'student_subject_id': foreign_ss.id,
+            'date': '2026-11-27',
+            'time': '15:00',
+            'duration_hours': 1,
+        })
+        self.assertEqual(denied.status_code, 403)
+        self.assertFalse(denied.get_json().get('success'))
+
+        stolen = self._post(client, 'cancel_lesson', {
+            'lesson_id': foreign_lesson.id,
+            '_submit': True,
+            'reason': 'Чужое занятие менеджера',
+        })
+        self.assertEqual(stolen.status_code, 403)
+        self.assertIsNone(Lesson.query.get(foreign_lesson.id).outcome)
+        self.assertNotEqual(other.id, manager.id)
+
+    def test_tutor_cannot_change_another_tutors_lesson(self):
+        _, _, _, _, _, lesson = self._bundle()
+        stranger = self._user(Role.TUTOR.value, 'stranger@test.local')
+        db.session.commit()
+        client = APP.test_client()
+        self._login(client, stranger)
+        response = self._post(client, 'move_lesson', {
+            'lesson_id': lesson.id,
+            '_submit': True,
+            'new_time': '2026-12-01T11:00',
+            'reason': 'Попытка чужого переноса',
+        })
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(Lesson.query.get(lesson.id).scheduled_at, datetime(2026, 11, 27, 10, 0))
+
+    def test_menu_script_is_included_once_and_knows_empty_cells(self):
+        root = os.path.dirname(os.path.dirname(__file__))
+
+        def _read(path):
+            with open(path, encoding='utf-8') as handle:
+                return handle.read()
+
+        tasks = _read(os.path.join(root, 'app', 'templates', 'tasks', 'list.html'))
+        base = _read(os.path.join(root, 'app', 'templates', 'base.html'))
+        script = _read(os.path.join(root, 'app', 'static', 'js', 'pkm-menu.js'))
+        close = _read(os.path.join(root, 'app', 'templates', 'pkm', 'modals', 'close_lesson.html'))
+        self.assertEqual(base.count('pkm-menu.js'), 1)
+        self.assertNotIn('pkm-menu.js', tasks)
+        self.assertIn('.hrcell', script)
+        self.assertIn('openAddLesson', script)
+        self.assertIn('checkValidity', script)
+        self.assertNotIn('<script', close)
+        self.assertNotIn('[data-cal-add]', script)
+
+
 if __name__ == '__main__':
     unittest.main()
