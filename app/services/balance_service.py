@@ -7,7 +7,10 @@ from app.models.enums import StudentStatus, LessonOutcome, PayoutStatus, TochkaP
 from app.services.rate_service import RateService
 from decimal import Decimal
 from datetime import datetime
+import logging
 from app.utils.datetime_utils import DateTimeUtils
+
+logger = logging.getLogger(__name__)
 
 
 class BalanceService:
@@ -121,12 +124,20 @@ class BalanceService:
     # Создание Student из Lead (конверсия)
     # ============================================================
     @staticmethod
-    def create_student_from_lead(lead: Lead, manager_id: int) -> Student:
+    def create_student_from_lead(lead: Lead, manager_id: int = None) -> Student:
         """
         Создаёт Student + ClientWallet + StudentSubject из заявки.
-        Пробный урок связывается со студентом, guest_code сбрасывается.
+        Менеджер ученика — владелец заявки, а не тот, кто нажал кнопку.
         """
-        if lead.student:
+        from app.services.dds_schema import ensure_dds_schema
+        ensure_dds_schema()
+        if manager_id and manager_id != lead.manager_id:
+            logger.info(
+                'Конвертация заявки %s: менеджер %s не подменяет владельца %s',
+                lead.id, manager_id, lead.manager_id,
+            )
+
+        if lead.student or Student.query.filter_by(lead_id=lead.id).first():
             raise ValueError('Заявка уже сконвертирована')
 
         if lead.trial_status != 'TRIAL_CONDUCTED':
@@ -138,12 +149,15 @@ class BalanceService:
         if not lead.is_fixed:
             raise ValueError('Заявка не зафиксирована')
 
+        email = (getattr(lead, 'student_email', None) or '').strip().lower() or None
+
         # 1. Student
         student = Student(
             full_name=lead.student_name,
+            email=email,
             phone=lead.student_phone,
             messenger=lead.student_messenger,
-            manager_id=manager_id,
+            manager_id=lead.manager_id,
             lead_id=lead.id,
             status=StudentStatus.NEW.value,
             source='LEAD',
@@ -182,8 +196,53 @@ class BalanceService:
             lesson.student_subject_id = ss.id
             lesson.guest_code = None  # аннулируем
 
+        lead.converted_at = datetime.utcnow()
         db.session.flush()
         return student
+
+    @staticmethod
+    def provision_student_user(student: Student):
+        """Один и тот же email у профиля ученика и клиентской учётной записи."""
+        from werkzeug.security import generate_password_hash
+        from app.models.user import User
+        from app.models.enums import Role
+
+        email = (student.email or '').strip().lower()
+        if not email:
+            email = f'student_{student.id}@crm.local'
+        student.email = email
+        clash = User.query.filter(User.email == email, User.student_id != student.id).first()
+        if clash:
+            raise ValueError('Email ученика уже занят другой учётной записью')
+        user = User.query.filter_by(student_id=student.id, role=Role.STUDENT.value).first()
+        if user:
+            user.email = email
+            user.full_name = student.full_name
+            return user
+        user = User(
+            email=email,
+            password_hash=generate_password_hash('changeme'),
+            full_name=student.full_name,
+            role=Role.STUDENT.value,
+            student_id=student.id,
+            is_active=True,
+        )
+        db.session.add(user)
+        db.session.flush()
+        return user
+
+    @staticmethod
+    def finalize_lead_conversion(lead: Lead) -> dict:
+        """Ученик, приглашение владельца заявки и учётная запись с тем же email."""
+        from app.models.manager_code import ManagerInviteCode
+
+        student = BalanceService.create_student_from_lead(lead)
+        invite = ManagerInviteCode.generate_code(manager_id=lead.manager_id)
+        invite.student_id = student.id
+        db.session.add(invite)
+        user = BalanceService.provision_student_user(student)
+        db.session.flush()
+        return {'student': student, 'invite': invite, 'user': user}
 
     # ============================================================
     # ЗАДОЛЖЕННОСТЬ И СЧЕТА
@@ -306,33 +365,18 @@ class BalanceService:
             if not lesson.student_subject:
                 continue
 
-            price = Decimal(str(lesson.student_subject.client_price)) \
-                * Decimal(str(lesson.duration_hours))
-            price = Decimal(int(round(price)))  # округляем до рубля
+            if lesson.client_amount_rub is None or lesson.rate_per_hour is None:
+                from app.services.lesson_service import LessonService
+                LessonService.snapshot_lesson_economics(lesson)
+            price = Decimal(int(lesson.client_amount_rub or 0))
 
             if balance < price:
                 # не хватает на этот урок — прерываемся (FIFO)
                 break
 
-            # --- списываем с баланса ---
             balance -= price
-
-            # --- закрываем урок ---
-            lesson.is_paid = True
-            lesson.paid_at = datetime.utcnow()
-            lesson.payout_status = PayoutStatus.FROZEN.value
-
-            earned = int(
-                Decimal(str(lesson.student_subject.tutor_rate_snapshot))
-                * Decimal(str(lesson.duration_hours))
-            )
-            earned = int(round(earned))
-            lesson.tutor_earned_rub = earned
-
-            # --- начисляем репетитору в frozen ---
-            if earned > 0:
-                tw = BalanceService.create_tutor_wallet(lesson.tutor_id)
-                tw.frozen_balance = (tw.frozen_balance or 0) + earned
+            earned = BalanceService.mark_lesson_client_paid(lesson)
+            if earned:
                 tutor_credits[lesson.tutor_id] = \
                     tutor_credits.get(lesson.tutor_id, 0) + earned
 
@@ -444,19 +488,19 @@ class BalanceService:
         """Помечает занятие оплаченным клиентом и замораживает начисление репетитору."""
         if lesson.is_paid or lesson.is_trial or lesson.is_rolled_back:
             return 0
-        ss = lesson.student_subject
-        if not ss:
+        if not lesson.student_subject:
             return 0
-        earned = int(round(
-            Decimal(str(ss.tutor_rate_snapshot)) * Decimal(str(lesson.duration_hours))
-        ))
-        lesson.tutor_earned_rub = earned
+        if lesson.rate_per_hour is None:
+            from app.services.lesson_service import LessonService
+            LessonService.snapshot_lesson_economics(lesson)
+        earned = int(lesson.tutor_earned_rub or 0)
         lesson.is_paid = True
         lesson.paid_at = datetime.utcnow()
-        lesson.payout_status = PayoutStatus.FROZEN.value
-        if earned > 0:
-            wallet = BalanceService.create_tutor_wallet(lesson.tutor_id)
-            wallet.frozen_balance = (wallet.frozen_balance or 0) + earned
+        if lesson.payout_status == PayoutStatus.PENDING.value:
+            lesson.payout_status = PayoutStatus.FROZEN.value
+            if earned > 0:
+                wallet = BalanceService.create_tutor_wallet(lesson.tutor_id)
+                wallet.frozen_balance = (wallet.frozen_balance or 0) + earned
         return earned
 
     @staticmethod

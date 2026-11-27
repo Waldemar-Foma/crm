@@ -61,3 +61,17 @@ class TochkaTransaction(db.Model):
 
     def __repr__(self):
         return f'<TochkaTransaction id={self.id} amount={self.amount} status={self.status}>'
+
+
+class TochkaWebhookEvent(db.Model):
+    """Идемпотентный ключ уже разобранного вебхука Точки."""
+    __tablename__ = 'tochka_webhook_events'
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_key = db.Column(db.String(64), unique=True, nullable=False, index=True)
+    payment_id = db.Column(db.String(100), nullable=True, index=True)
+    operation_id = db.Column(db.String(120), nullable=True)
+    status = db.Column(db.String(30), nullable=False)
+    amount = db.Column(db.String(40), nullable=True)
+    outcome = db.Column(db.String(40), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)

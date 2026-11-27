@@ -29,6 +29,12 @@
                            value="{{ lead.student_name if is_edit else '' }}">
                 </div>
                 <div class="form-group">
+                    <label for="student_email">Email</label>
+                    <input type="email" id="student_email" name="student_email" class="form-control"
+                           placeholder="student@example.com"
+                           value="{{ lead.student_email if is_edit and lead.student_email else '' }}">
+                </div>
+                <div class="form-group">
                     <label for="student_phone">Телефон <span class="required">*</span></label>
                     <input type="text" id="student_phone" name="student_phone" class="form-control" required
                            placeholder="+7 (999) 123-45-67"

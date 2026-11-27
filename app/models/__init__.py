@@ -24,7 +24,7 @@ from app.models.settings import SystemSettings
 from app.models.funnel_daily import FunnelDaily
 from app.models.client_wallet import ClientWallet
 from app.models.tutor_wallet import TutorWallet
-from app.models.tochka_transaction import TochkaTransaction
+from app.models.tochka_transaction import TochkaTransaction, TochkaWebhookEvent
 from app.models.document_acceptance_log import DocumentAcceptanceLog
 from app.models.console_payout import ConsoleWeeklyTask, ConsolePayoutBatch
 from app.models.invoice import Invoice, InvoiceItem
@@ -53,7 +53,7 @@ __all__ = [
     'GuestAccount', 'GuestSession',
     'SystemSettings', 'FunnelDaily',
     'ChangeRequest', 'SupportTicket',
-    'ClientWallet', 'TutorWallet', 'TochkaTransaction',
+    'ClientWallet', 'TutorWallet', 'TochkaTransaction', 'TochkaWebhookEvent',
     'Invoice', 'InvoiceItem', 'SubjectHourBalance',
     'DocumentAcceptanceLog',
     'ConsoleWeeklyTask', 'ConsolePayoutBatch',

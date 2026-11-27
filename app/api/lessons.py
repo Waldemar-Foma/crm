@@ -150,11 +150,19 @@ def close_lesson(lesson_id):
             outcome=outcome,
             comment=comment
         )
-        return jsonify({'success': True, 'message': 'Занятие закрыто'})
+        db.session.commit()
+        return jsonify({
+            'success': True,
+            'message': 'Занятие закрыто',
+            'lesson_id': lesson.id,
+            'outcome': lesson.outcome,
+        })
         
     except ValueError as e:
+        db.session.rollback()
         return jsonify({'error': str(e)}), 400
     except PermissionError as e:
+        db.session.rollback()
         return jsonify({'error': str(e)}), 403
 
 

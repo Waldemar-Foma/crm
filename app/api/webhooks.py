@@ -1,9 +1,6 @@
 from flask import Blueprint, request, jsonify, current_app
 from app import db
-from app.services.tochka_service import TochkaService
-from app.utils.webhook_utils import webhook_required
-from datetime import datetime
-import json
+from app.services.tochka_service import TochkaService, TochkaSignatureError
 import logging
 
 logger = logging.getLogger(__name__)
@@ -15,96 +12,45 @@ webhooks_bp = Blueprint('webhooks', __name__)
 # ТОЧКА БАНК
 # ============================================================
 
-@webhooks_bp.route('/tochka', methods=['POST'])
-@webhook_required
-def tochka_webhook():
+def _tochka_verified_webhook():
     """
-    Вебхук от эквайринга Точка Банка.
-    
-    Идемпотентный: повторные вызовы не зачисляют средства дважды.
-    Обрабатывает статусы: PAID, FAILED, EXPIRED.
+    Тело — JWT RS256 (text/plain), как в документации Точки.
+    JSON со статусом оплаты не подтверждает платёж.
     """
-    data = request.get_json(silent=True)
-
-    if not data:
-        logger.warning("Tochka webhook: empty payload")
-        return jsonify({'error': 'Empty payload'}), 400
-
-    payment_id = data.get('payment_id')
-    status = data.get('status')
-
-    logger.info(f"Tochka webhook received: payment_id={payment_id}, status={status}")
-
-    if not payment_id or not status:
-        logger.warning(f"Tochka webhook: missing fields: {data}")
-        return jsonify({'error': 'Missing payment_id or status'}), 400
-
+    raw = request.get_data() or b''
+    token = raw.decode('utf-8', errors='replace').strip().strip('"')
     try:
-        result = TochkaService.handle_webhook(data)
-        logger.info(f"Tochka webhook processed: {result}")
+        claims = TochkaService.verify_webhook_jwt(token)
+        parsed = TochkaService.claims_to_payment(claims)
+    except TochkaSignatureError as e:
+        logger.warning('Tochka webhook rejected: %s', e)
+        return jsonify({'error': 'Подпись вебхука не подтверждена'}), 401
+    if not parsed.get('payment_id') and not parsed.get('operation_id'):
+        return jsonify({'status': 'ignored', 'reason': 'no_payment_reference'}), 200
+    try:
+        result = TochkaService.handle_webhook(parsed, verified=True)
+        logger.info('Tochka webhook processed: %s', result.get('status'))
         return jsonify(result), 200
-
-    except ValueError as e:
-        logger.error(f"Tochka webhook validation error: {e}")
-        return jsonify({'error': str(e)}), 400
-
+    except TochkaSignatureError as e:
+        db.session.rollback()
+        logger.warning('Tochka webhook unsigned: %s', e)
+        return jsonify({'error': 'Подпись вебхука не подтверждена'}), 401
     except Exception as e:
-        logger.error(f"Tochka webhook unexpected error: {e}", exc_info=True)
+        db.session.rollback()
+        logger.error('Tochka webhook error: %s', e, exc_info=True)
         return jsonify({'error': 'Internal server error'}), 500
+
+
+@webhooks_bp.route('/tochka', methods=['POST'])
+def tochka_webhook():
+    """Вебхук эквайринга. Подтверждение только после проверки JWT Точки."""
+    return _tochka_verified_webhook()
 
 
 @webhooks_bp.route('/tochka/acquiring', methods=['POST'])
 def tochka_acquiring_webhook():
-    """
-    Вебхук интернет-эквайринга Точки.
-    Тело — JWT или JSON события acquiringInternetPayment.
-    Зачисление только если operationId / paymentLinkId есть в наших счетах.
-    Повтор идемпотентен.
-    """
-    raw = request.get_data() or b''
-    parsed = TochkaService.parse_incoming_webhook(raw, request.get_json(silent=True))
-    if not parsed.get('payment_id') and not parsed.get('operation_id'):
-        return jsonify({'error': 'Нет paymentLinkId или operationId'}), 400
-    if not parsed.get('status'):
-        return jsonify({'status': 'ignored'}), 200
-    try:
-        result = TochkaService.handle_webhook(parsed)
-        db.session.commit()
-        return jsonify(result), 200
-    except ValueError as e:
-        db.session.rollback()
-        logger.warning('Tochka acquiring webhook: %s', e)
-        return jsonify({'error': str(e)}), 400
-
-
-@webhooks_bp.route('/tochka/test', methods=['POST'])
-def test_tochka_webhook():
-    """Тестовый эндпоинт для генерации подписи (для Qt6-эмулятора)."""
-    from app.utils.webhook_utils import generate_webhook_signature
-
-    data = request.get_json()
-    if not data:
-        return jsonify({'error': 'No data provided'}), 400
-
-    secret = current_app.config.get('WEBHOOK_SECRET')
-    if not secret:
-        return jsonify({'error': 'Webhook secret not configured'}), 500
-
-    body = request.get_data()
-    signature = generate_webhook_signature(body, secret)
-
-    return jsonify({
-        'signature': signature,
-        'secret': secret,
-        'message': 'Use this signature in X-Webhook-Signature header',
-        'curl_example': (
-            f'curl -X POST http://localhost:5000/api/webhooks/tochka \\\n'
-            f'  -H "X-Webhook-Signature: {signature}" \\\n'
-            f'  -H "X-Webhook-Timestamp: {int(datetime.utcnow().timestamp())}" \\\n'
-            f'  -H "Content-Type: application/json" \\\n'
-            f'  -d \'{json.dumps(data)}\''
-        )
-    })
+    """Тот же проверенный вебхук acquiringInternetPayment."""
+    return _tochka_verified_webhook()
 
 
 @webhooks_bp.route('/health', methods=['GET'])
@@ -143,17 +89,18 @@ def _is_console_ip_allowed() -> bool:
     """Проверяет IP из белого списка (X-Forwarded-For, X-Real-IP, remote_addr)."""
     allowed = current_app.config.get('CONSOLE_WEBHOOK_ALLOWED_IPS') or []
     if not allowed:
-        logger.warning('CONSOLE_WEBHOOK_ALLOWED_IPS пуст — пропускаем любой IP')
+        logger.error('CONSOLE_WEBHOOK_ALLOWED_IPS пуст — вебхук отклонён')
+        return False
+
+    remote = request.remote_addr
+    if remote in allowed:
         return True
-
-    # За прокси
-    forwarded = request.headers.get('X-Forwarded-For')
-    if forwarded:
-        client_ip = forwarded.split(',')[0].strip()
-    else:
-        client_ip = request.headers.get('X-Real-IP') or request.remote_addr
-
-    return client_ip in allowed
+    # X-Forwarded-For учитываем только если прямой адрес — внутренний прокси.
+    if remote and (remote.startswith('10.') or remote.startswith('127.') or remote.startswith('192.168.') or remote == '::1'):
+        forwarded = (request.headers.get('X-Forwarded-For') or '').split(',')[0].strip()
+        client_ip = forwarded or request.headers.get('X-Real-IP')
+        return bool(client_ip and client_ip in allowed)
+    return False
 
 
 def _console_process_submit(task_id: str) -> dict:

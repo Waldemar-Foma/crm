@@ -135,8 +135,7 @@ def can_access_student(student_id):
                     abort(403)
                 return f(*args, **kwargs)
             
-            # Родитель — только свой ученик
-            if current_user.role == Role.PARENT.value:
+            if current_user.role in (Role.PARENT.value, Role.STUDENT.value):
                 if current_user.student_id != student_id:
                     abort(403)
                 return f(*args, **kwargs)
@@ -146,6 +145,29 @@ def can_access_student(student_id):
         return decorated_function
     
     return decorator
+
+
+def user_can_access_student(user, student_id: int) -> bool:
+    """Серверная проверка принадлежности ученика. Не доверяет подмене id."""
+    from app.models import Student, StudentSubject
+
+    if not user or not getattr(user, 'is_authenticated', False):
+        return False
+    student = Student.query.get(student_id)
+    if not student:
+        return False
+    role = user.role
+    if role == Role.DIRECTOR.value:
+        return True
+    if role == Role.MANAGER.value:
+        return student.manager_id == user.id
+    if role == Role.TUTOR.value:
+        return StudentSubject.query.filter_by(
+            student_id=student_id, tutor_id=user.id
+        ).first() is not None
+    if role in (Role.STUDENT.value, Role.PARENT.value):
+        return user.student_id == student_id
+    return False
 
 
 def can_access_lesson(lesson_id):
@@ -174,15 +196,16 @@ def can_access_lesson(lesson_id):
                     abort(403)
                 return f(*args, **kwargs)
             
-            # Ученик — только свои занятия
-            if current_user.role == Role.STUDENT.value:
-                if lesson.student_id != current_user.id:
+            # Ученик и родитель — только связанное учебное дело
+            if current_user.role in (Role.STUDENT.value, Role.PARENT.value):
+                if not current_user.student_id or lesson.student_id != current_user.student_id:
                     abort(403)
                 return f(*args, **kwargs)
-            
-            # Родитель — только занятия своего ученика
-            if current_user.role == Role.PARENT.value:
-                if not current_user.student_id or lesson.student_id != current_user.student_id:
+
+            if current_user.role == Role.MANAGER.value:
+                from app.models import Student
+                student = Student.query.get(lesson.student_id) if lesson.student_id else None
+                if not student or student.manager_id != current_user.id:
                     abort(403)
                 return f(*args, **kwargs)
             

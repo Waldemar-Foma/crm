@@ -86,6 +86,17 @@ class Lesson(db.Model):
     # Экономика и выплаты
     # ============================================================
     tutor_earned_rub = db.Column(db.Integer, default=0, nullable=False)
+    # Неизменяемый снимок расчёта на момент закрытия. Поздние правки тарифов его не меняют.
+    rate_work_type = db.Column(db.String(20), nullable=True)
+    rate_base = db.Column(db.Integer, nullable=True)
+    rate_load_bonus = db.Column(db.Integer, nullable=True)
+    rate_retention_bonus = db.Column(db.Integer, nullable=True)
+    rate_per_hour = db.Column(db.Integer, nullable=True)
+    rate_minutes = db.Column(db.Integer, nullable=True)
+    rate_weekly_hours = db.Column(db.Numeric(8, 2), nullable=True)
+    rate_active_days = db.Column(db.Integer, nullable=True)
+    rate_summer = db.Column(db.Boolean, nullable=True)
+    client_amount_rub = db.Column(db.Integer, nullable=True)
     is_paid = db.Column(db.Boolean, default=False, nullable=False, index=True)
     paid_at = db.Column(db.DateTime, nullable=True)
     payout_status = db.Column(

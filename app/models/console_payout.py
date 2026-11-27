@@ -35,6 +35,7 @@ class ConsoleWeeklyTask(db.Model):
     )
 
     conducted_lessons_count = db.Column(db.Integer, default=0, nullable=False)
+    conducted_hours = db.Column(db.Numeric(10, 2), nullable=True)
     total_payout_amount = db.Column(db.Integer, default=0, nullable=False)
 
     batch_id = db.Column(

@@ -31,10 +31,11 @@ def _band(value: float, thresholds: tuple, bonuses: tuple) -> int:
 
 
 def normalize_work_type(work_type: str) -> str:
-    code = (work_type or 'PROGRESS').upper()
-    if code in ('OGE', 'EGE', 'PROGRESS'):
-        return code
-    return 'PROGRESS'
+    """Неизвестная категория не подменяется стандартной."""
+    code = (work_type or '').strip().upper()
+    if code not in ('OGE', 'EGE', 'PROGRESS'):
+        raise ValueError(f'Неизвестная категория работ: {work_type or "пусто"}')
+    return code
 
 
 def context_for(tutor_id, student_id, at):

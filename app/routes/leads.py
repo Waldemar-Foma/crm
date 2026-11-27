@@ -10,6 +10,15 @@ from app.utils.datetime_utils import DateTimeUtils
 
 leads_bp = Blueprint('leads', __name__)
 
+
+def _clean_email(value):
+    email = (value or '').strip().lower()
+    if not email:
+        return None
+    if '@' not in email or '.' not in email.split('@', 1)[-1]:
+        return None
+    return email
+
 @leads_bp.route('/')
 @login_required
 def list_leads():
@@ -47,6 +56,7 @@ def create_lead():
     if request.method == 'POST':
         student_name = request.form.get('student_name')
         student_phone = request.form.get('student_phone')
+        student_email = _clean_email(request.form.get('student_email'))
         parent_name = request.form.get('parent_name')
         parent_phone = request.form.get('parent_phone')
         subject_id = request.form.get('subject_id')
@@ -90,6 +100,7 @@ def create_lead():
             tutor_id=tutor.id,
             subject_id=subject.id,
             student_name=student_name,
+            student_email=student_email,
             student_phone=student_phone,
             parent_name=parent_name,
             parent_phone=parent_phone,
@@ -141,6 +152,7 @@ def edit_lead(lead_id):
     if request.method == 'POST':
         # Обновляем поля
         lead.student_name = request.form.get('student_name')
+        lead.student_email = _clean_email(request.form.get('student_email'))
         lead.student_phone = request.form.get('student_phone')
         lead.parent_name = request.form.get('parent_name')
         lead.parent_phone = request.form.get('parent_phone')

@@ -111,6 +111,14 @@ class LessonService:
         if outcome not in [o.value for o in LessonOutcome]:
             raise ValueError(f'Неверный outcome: {outcome}')
 
+        paid_outcomes = [
+            LessonOutcome.CONDUCTED.value,
+            LessonOutcome.CHARGED.value,
+            LessonOutcome.CUSTOM.value,
+        ]
+        if outcome in paid_outcomes and not lesson.is_trial and lesson.student_subject:
+            LessonService.snapshot_lesson_economics(lesson)
+
         lesson.outcome = outcome
         lesson.comment = comment
 
@@ -118,29 +126,6 @@ class LessonService:
             lesson.tutor_notes = tutor_notes
         if curriculum_plan:
             lesson.curriculum_plan = curriculum_plan
-
-        # Начисляем репетитору (если урок проведён и не пробный)
-        paid_outcomes = [
-            LessonOutcome.CONDUCTED.value,
-            LessonOutcome.CHARGED.value,
-            LessonOutcome.CUSTOM.value,
-        ]
-        if outcome in paid_outcomes:
-            if not lesson.is_trial and lesson.student_subject:
-                ss = lesson.student_subject
-                from app.services.dynamic_rate import quote_rate, context_for
-                minutes = int(round(float(lesson.duration_hours or 0) * 60))
-                weekly, active_days, summer = context_for(
-                    lesson.tutor_id, lesson.student_id, lesson.scheduled_at or datetime.utcnow()
-                )
-                quoted = quote_rate(
-                    ss.work_type,
-                    weekly_hours=weekly,
-                    active_days=active_days,
-                    minutes=minutes,
-                    summer=summer,
-                )
-                lesson.tutor_earned_rub = quoted['payout']
 
         db.session.flush()
         if outcome in paid_outcomes and not lesson.is_trial:
@@ -178,6 +163,16 @@ class LessonService:
         lesson.rollback_by = user.id
         lesson.outcome = None
         lesson.tutor_earned_rub = 0
+        lesson.rate_work_type = None
+        lesson.rate_base = None
+        lesson.rate_load_bonus = None
+        lesson.rate_retention_bonus = None
+        lesson.rate_per_hour = None
+        lesson.rate_minutes = None
+        lesson.rate_weekly_hours = None
+        lesson.rate_active_days = None
+        lesson.rate_summer = None
+        lesson.client_amount_rub = None
 
         # Оплаченный клиентом час возвращается предоплатой, из выплаты уходит
         if lesson.is_paid and lesson.student_subject_id:
@@ -266,21 +261,27 @@ class LessonService:
             Lesson.scheduled_at <= end_dt
         )
 
-        # Фильтр по роли
         if user.role == Role.TUTOR.value:
-            query = query.filter_by(tutor_id=user.id)
-        elif user.role == Role.STUDENT.value:
-            student = Student.query.filter_by(email=user.email).first()
-            if student:
-                query = query.filter_by(student_id=student.id)
-            else:
+            query = query.filter(Lesson.tutor_id == user.id)
+        elif user.role in (Role.STUDENT.value, Role.PARENT.value):
+            if not user.student_id:
                 return []
+            query = query.filter(
+                Lesson.student_id == user.student_id,
+                Lesson.is_trial == False,
+            )
         elif user.role == Role.MANAGER.value:
-            # Только ученики менеджера
             student_ids = [s.id for s in Student.query.filter_by(manager_id=user.id).all()]
+            if not student_ids:
+                return []
             query = query.filter(Lesson.student_id.in_(student_ids))
-        elif tutor_id and user.role in [Role.DIRECTOR.value, Role.MANAGER.value]:
-            query = query.filter_by(tutor_id=tutor_id)
+            if tutor_id:
+                query = query.filter(Lesson.tutor_id == tutor_id)
+        elif user.role == Role.DIRECTOR.value:
+            if tutor_id:
+                query = query.filter(Lesson.tutor_id == tutor_id)
+        else:
+            return []
 
         # Фильтр по типу
         if filter_type == 'trial':
@@ -293,9 +294,52 @@ class LessonService:
         return query.order_by(Lesson.scheduled_at).all()
 
     @staticmethod
+    def snapshot_lesson_economics(lesson: Lesson) -> dict:
+        """
+        Один расчёт выплаты и стоимости занятия. Повторный вызов не пересчитывает снимок.
+        """
+        if lesson.rate_per_hour is not None:
+            return {
+                'work_type': lesson.rate_work_type,
+                'rate': lesson.rate_per_hour,
+                'payout': int(lesson.tutor_earned_rub or 0),
+                'minutes': lesson.rate_minutes,
+            }
+        ss = lesson.student_subject
+        if not ss:
+            raise ValueError('Нет предмета для расчёта ставки')
+        from app.services.dds_schema import ensure_dds_schema
+        from app.services.dynamic_rate import quote_rate, context_for
+        ensure_dds_schema()
+        minutes = int(round(float(lesson.duration_hours or 0) * 60))
+        weekly, active_days, summer = context_for(
+            lesson.tutor_id, lesson.student_id, lesson.scheduled_at or datetime.utcnow()
+        )
+        quoted = quote_rate(
+            ss.work_type,
+            weekly_hours=weekly,
+            active_days=active_days,
+            minutes=minutes,
+            summer=summer,
+        )
+        lesson.rate_work_type = quoted['work_type']
+        lesson.rate_base = quoted['base']
+        lesson.rate_load_bonus = quoted['load_bonus']
+        lesson.rate_retention_bonus = quoted['retention_bonus']
+        lesson.rate_per_hour = quoted['rate']
+        lesson.rate_minutes = quoted['minutes']
+        lesson.rate_weekly_hours = Decimal(str(weekly))
+        lesson.rate_active_days = int(active_days or 0)
+        lesson.rate_summer = bool(summer)
+        lesson.tutor_earned_rub = int(quoted['payout'])
+        lesson.client_amount_rub = int((
+            Decimal(str(ss.client_price)) * Decimal(str(lesson.duration_hours or 0))
+        ).quantize(Decimal('1')))
+        return quoted
+
     def format_lesson(lesson: Lesson) -> dict:
-        """Сериализует занятие в JSON."""
-        return {
+        """Сериализует занятие в JSON. Рубли выплаты видят руководитель и менеджер."""
+        payload = {
             'id': lesson.id,
             'student_id': lesson.student_id,
             'student_name': lesson.student.full_name if lesson.student else 'Гость',
@@ -317,11 +361,21 @@ class LessonService:
             'comment': lesson.comment,
             'tutor_notes': lesson.tutor_notes,
             'curriculum_plan': lesson.curriculum_plan,
-            'tutor_earned_rub': lesson.tutor_earned_rub,
             'is_paid': lesson.is_paid,
             'payout_status': lesson.payout_status,
             'is_rolled_back': lesson.is_rolled_back
         }
+        from flask import has_request_context
+        from flask_login import current_user
+        show_money = True
+        if has_request_context() and getattr(current_user, 'is_authenticated', False):
+            show_money = current_user.role in (Role.DIRECTOR.value, Role.MANAGER.value)
+        if show_money:
+            payload['tutor_earned_rub'] = lesson.tutor_earned_rub
+        if has_request_context() and getattr(current_user, 'is_authenticated', False):
+            if current_user.role == Role.TUTOR.value:
+                payload.pop('guest_code', None)
+        return payload
 
     @staticmethod
     def get_tutors_for_filter() -> list:

@@ -303,31 +303,10 @@ def convert_lead(lead_id):
         return jsonify({'error': 'Заявка уже перенесена'}), 400
 
     try:
-        # 1. Создаём Student + ClientWallet + StudentSubject
-        student = BalanceService.create_student_from_lead(lead, current_user.id)
-
-        # 2. Генерируем ManagerInviteCode
-        invite_code = ManagerInviteCode.generate_code(manager_id=current_user.id)
-        invite_code.student_id = student.id
-        db.session.add(invite_code)
-
-        # 3. Создаём аккаунт STUDENT
-        student_user = User.query.filter_by(
-            student_id=student.id,
-            role=Role.STUDENT.value
-        ).first()
-
-        if not student_user:
-            student_user = User(
-                email=f'student_{student.id}@crm.local',
-                password_hash=generate_password_hash('changeme'),
-                full_name=student.full_name,
-                role=Role.STUDENT.value,
-                student_id=student.id,
-                is_active=True
-            )
-            db.session.add(student_user)
-
+        converted = BalanceService.finalize_lead_conversion(lead)
+        student = converted['student']
+        invite_code = converted['invite']
+        student_user = converted['user']
         db.session.commit()
     except ValueError as e:
         db.session.rollback()
@@ -337,8 +316,10 @@ def convert_lead(lead_id):
         'success': True,
         'message': 'Ученик создан',
         'student_id': student.id,
+        'manager_id': student.manager_id,
         'family_code': student.family_access_code,
         'invite_code': invite_code.code,
+        'student_email': student.email,
         'student_user_email': student_user.email
     }), 201
 

@@ -9,16 +9,24 @@ from app.services.balance_service import BalanceService
 from app.services.dds_schema import ensure_dds_schema
 from datetime import datetime, timedelta
 from decimal import Decimal
-import base64
+import hashlib
 import json
 import uuid
 import requests
 import logging
+from sqlalchemy.exc import IntegrityError
 from urllib.parse import urlencode
 from flask import current_app
 
 
 logger = logging.getLogger(__name__)
+
+TOCHKA_JWK_URL = 'https://enter.tochka.com/doc/openapi/static/keys/public'
+_JWK_CACHE = {'key': None, 'fetched_at': None}
+
+
+class TochkaSignatureError(ValueError):
+    """Подпись вебхука не подтверждена. Платёж подтверждать нельзя."""
 
 
 class TochkaService:
@@ -312,29 +320,83 @@ class TochkaService:
     # 2. Вебхук эквайринга
     # ============================================================
     @staticmethod
-    def parse_incoming_webhook(raw: bytes, json_body: dict = None) -> dict:
-        """
-        Приводит вебхук Точки к внутреннему виду.
-        Банк шлёт JWT или JSON acquiringInternetPayment.
-        Эмулятор шлёт {payment_id, status}.
-        """
-        payload = json_body if isinstance(json_body, dict) else None
-        if payload is None and raw:
-            text = raw.decode('utf-8', errors='replace').strip().strip('"')
-            if text.count('.') == 2 and text.startswith('eyJ'):
-                payload = TochkaService._decode_jwt_payload(text)
-            else:
-                try:
-                    payload = json.loads(text)
-                except ValueError:
-                    payload = {}
-        payload = payload or {}
-        if isinstance(payload.get('Data'), dict):
-            payload = payload['Data']
+    def _money(value) -> Decimal:
+        return Decimal(str(value)).quantize(Decimal('0.01'))
 
-        payment_link_id = payload.get('paymentLinkId') or payload.get('payment_id')
-        operation_id = payload.get('operationId')
-        status = (payload.get('status') or '').upper()
+    @staticmethod
+    def _load_tochka_jwk(force: bool = False) -> dict:
+        """Публичный JWK Точки. В тестах можно задать TOCHKA_WEBHOOK_JWK."""
+        override = current_app.config.get('TOCHKA_WEBHOOK_JWK') or ''
+        if override:
+            parsed = json.loads(override) if isinstance(override, str) else override
+            if not isinstance(parsed, dict) or not parsed.get('n') or not parsed.get('e'):
+                raise TochkaSignatureError('TOCHKA_WEBHOOK_JWK не является ключом Точки')
+            return parsed
+
+        from datetime import timedelta
+        cached = _JWK_CACHE.get('key')
+        fetched = _JWK_CACHE.get('fetched_at')
+        if cached and fetched and not force and datetime.utcnow() - fetched < timedelta(hours=6):
+            return cached
+
+        try:
+            resp = requests.get(TOCHKA_JWK_URL, timeout=10)
+            resp.raise_for_status()
+            parsed = resp.json()
+        except (requests.RequestException, ValueError) as e:
+            if cached and not force:
+                return cached
+            raise TochkaSignatureError('Не удалось получить публичный ключ Точки') from e
+        if not isinstance(parsed, dict) or not parsed.get('n') or not parsed.get('e'):
+            raise TochkaSignatureError('Публичный ключ Точки имеет неожиданный формат')
+        _JWK_CACHE['key'] = parsed
+        _JWK_CACHE['fetched_at'] = datetime.utcnow()
+        return parsed
+
+    @staticmethod
+    def verify_webhook_jwt(token: str) -> dict:
+        """
+        Проверяет JWT вебхука Точки алгоритмом RS256 публичным ключом банка.
+        Документация: тело — строка JWT, Content-Type: text/plain.
+        Ключ: https://enter.tochka.com/doc/openapi/static/keys/public
+        """
+        import jwt
+        from jwt.algorithms import RSAAlgorithm
+
+        token = (token or '').strip().strip('"')
+        if token.count('.') != 2:
+            raise TochkaSignatureError('Тело вебхука не является JWT')
+
+        last_error = None
+        for force in (False, True):
+            jwk = TochkaService._load_tochka_jwk(force=force)
+            try:
+                public_key = RSAAlgorithm.from_jwk(json.dumps(jwk))
+                return jwt.decode(
+                    token,
+                    public_key,
+                    algorithms=['RS256'],
+                    options={
+                        'verify_aud': False,
+                        'verify_exp': False,
+                        'verify_iat': False,
+                        'verify_nbf': False,
+                    },
+                )
+            except jwt.InvalidSignatureError as e:
+                last_error = e
+                if force:
+                    break
+            except jwt.PyJWTError as e:
+                raise TochkaSignatureError('Подпись вебхука Точки не подтверждена') from e
+        raise TochkaSignatureError('Подпись вебхука не совпадает с ключом Точки') from last_error
+
+    @staticmethod
+    def claims_to_payment(claims: dict) -> dict:
+        """Поля acquiringInternetPayment после успешной проверки подписи."""
+        if not isinstance(claims, dict):
+            raise TochkaSignatureError('Пустое уведомление')
+        status = (claims.get('status') or '').upper()
         mapped = {
             'APPROVED': TochkaPaymentStatus.PAID.value,
             'PAID': TochkaPaymentStatus.PAID.value,
@@ -343,74 +405,177 @@ class TochkaService:
             'FAILED': TochkaPaymentStatus.FAILED.value,
             'REJECTED': TochkaPaymentStatus.FAILED.value,
         }.get(status, status)
-
         return {
-            'payment_id': payment_link_id,
-            'operation_id': operation_id,
+            'payment_id': claims.get('paymentLinkId') or claims.get('payment_id'),
+            'operation_id': claims.get('operationId'),
             'status': mapped,
-            'amount': payload.get('amount'),
-            'webhook_type': payload.get('webhookType'),
-            'raw_status': payload.get('status'),
+            'amount': claims.get('amount'),
+            'webhook_type': claims.get('webhookType'),
+            'raw_status': claims.get('status'),
+            'customer_code': claims.get('customerCode'),
+            'merchant_id': claims.get('merchantId'),
         }
 
     @staticmethod
-    def _decode_jwt_payload(token: str) -> dict:
-        part = token.split('.')[1]
-        pad = '=' * (-len(part) % 4)
-        decoded = base64.urlsafe_b64decode(part + pad)
-        return json.loads(decoded.decode('utf-8'))
-
-    @staticmethod
-    def _find_transaction(payment_id: str = None, operation_id: str = None) -> TochkaTransaction:
+    def _lock_transaction(payment_id: str = None, operation_id: str = None):
+        by_payment = None
+        by_operation = None
         if payment_id:
-            txn = TochkaTransaction.query.filter_by(payment_id=payment_id).first()
-            if txn:
-                return txn
+            by_payment = (
+                TochkaTransaction.query.filter_by(payment_id=payment_id)
+                .with_for_update()
+                .first()
+            )
         if operation_id:
-            rows = TochkaTransaction.query.filter_by(
-                bank_operation_id=operation_id,
-                status=TochkaPaymentStatus.PENDING.value,
-            ).order_by(TochkaTransaction.created_at.desc()).all()
-            if len(rows) > 1:
-                logger.warning(
-                    'Несколько PENDING с operationId=%s, берём последнюю #%s',
-                    operation_id, rows[0].id,
-                )
-            if rows:
-                return rows[0]
-            return TochkaTransaction.query.filter_by(bank_operation_id=operation_id).first()
-        return None
+            rows = (
+                TochkaTransaction.query.filter_by(bank_operation_id=operation_id)
+                .order_by(TochkaTransaction.created_at.desc())
+                .with_for_update()
+                .all()
+            )
+            pending = [row for row in rows if row.status == TochkaPaymentStatus.PENDING.value]
+            pool = pending or rows
+            if len(pool) > 1 and not by_payment:
+                return 'ambiguous', None
+            by_operation = pool[0] if pool else None
+        if by_payment and by_operation and by_payment.id != by_operation.id:
+            return 'mismatch', None
+        return 'ok', by_payment or by_operation
 
     @staticmethod
-    def handle_webhook(data: dict) -> dict:
+    def _remember_event(payment_id, operation_id, status, amount, outcome) -> bool:
+        """True, если событие уже обрабатывалось."""
+        from app.models.tochka_transaction import TochkaWebhookEvent
+
+        raw = f'{payment_id}|{operation_id}|{status}|{amount}'
+        key = hashlib.sha256(raw.encode('utf-8')).hexdigest()
+        if TochkaWebhookEvent.query.filter_by(event_key=key).first():
+            return True
+        db.session.add(TochkaWebhookEvent(
+            event_key=key,
+            payment_id=payment_id,
+            operation_id=operation_id,
+            status=status or '',
+            amount=None if amount is None else str(amount),
+            outcome=outcome,
+        ))
+        try:
+            db.session.flush()
+        except IntegrityError:
+            db.session.rollback()
+            return True
+        return False
+
+    @staticmethod
+    def _parties_match(data: dict) -> bool:
+        cfg = TochkaService._get_config()
+        incoming_customer = data.get('customer_code')
+        expected_customer = cfg.get('customer_code') or ''
+        if incoming_customer and expected_customer and str(incoming_customer) != str(expected_customer):
+            return False
+        incoming_merchant = data.get('merchant_id')
+        expected_merchant = cfg.get('merchant_id') or ''
+        if incoming_merchant and expected_merchant and str(incoming_merchant) != str(expected_merchant):
+            return False
+        return True
+
+    @staticmethod
+    def handle_webhook(data: dict, *, verified: bool = False) -> dict:
+        """
+        Зачисляет оплату только после проверки подлинности.
+        verified=True ставит только код, который уже проверил JWT, либо песочница.
+        """
+        if not verified:
+            raise TochkaSignatureError(
+                'Платёж не подтверждён: уведомление не прошло проверку подлинности'
+            )
         ensure_dds_schema()
         payment_id = data.get('payment_id')
         operation_id = data.get('operation_id')
         status = data.get('status')
+        webhook_type = data.get('webhook_type')
+
+        if webhook_type and webhook_type != 'acquiringInternetPayment':
+            return {'status': 'ignored', 'reason': 'unsupported_event'}
+
+        if not TochkaService._parties_match(data):
+            return {'status': 'rejected', 'reason': 'merchant_mismatch'}
 
         if status == 'AUTHORIZED':
-            return {'status': 'authorized', 'note': 'Деньги заморожены, списание ещё не подтверждено'}
+            return {
+                'status': 'authorized',
+                'note': 'Деньги заморожены, списание ещё не подтверждено',
+            }
 
         if status not in (
             TochkaPaymentStatus.PAID.value,
             TochkaPaymentStatus.FAILED.value,
             TochkaPaymentStatus.EXPIRED.value,
         ):
-            raise ValueError(f'Неизвестный статус: {status}')
+            return {'status': 'ignored', 'reason': f'unknown_status:{status}'}
 
-        txn = TochkaService._find_transaction(payment_id, operation_id)
+        found, txn = TochkaService._lock_transaction(payment_id, operation_id)
+        if found == 'ambiguous':
+            return {'status': 'rejected', 'reason': 'ambiguous_operation'}
+        if found == 'mismatch':
+            return {'status': 'rejected', 'reason': 'payment_mismatch'}
         if not txn:
-            raise ValueError('Транзакция не найдена')
+            return {'status': 'ignored', 'reason': 'transaction_not_found'}
 
-        if txn.status == TochkaPaymentStatus.PAID.value:
+        if payment_id and txn.payment_id and str(payment_id) != str(txn.payment_id):
+            return {'status': 'rejected', 'reason': 'payment_mismatch'}
+
+        if txn.status == TochkaPaymentStatus.PAID.value and status == TochkaPaymentStatus.PAID.value:
+            TochkaService._remember_event(txn.payment_id, operation_id, status, data.get('amount'), 'already_paid')
+            db.session.commit()
             return {'status': 'already_paid', 'transaction_id': txn.id}
 
-        if status != TochkaPaymentStatus.PAID.value:
-            txn.status = status
+        if status == TochkaPaymentStatus.PAID.value:
+            if data.get('amount') is None:
+                return {'status': 'rejected', 'reason': 'amount_missing'}
+            try:
+                same_amount = TochkaService._money(data.get('amount')) == TochkaService._money(txn.amount)
+            except Exception:
+                return {'status': 'rejected', 'reason': 'amount_invalid'}
+            if not same_amount:
+                TochkaService._remember_event(
+                    txn.payment_id, operation_id, status, data.get('amount'), 'amount_mismatch'
+                )
+                db.session.commit()
+                return {
+                    'status': 'rejected',
+                    'reason': 'amount_mismatch',
+                    'transaction_id': txn.id,
+                }
+            if txn.status == TochkaPaymentStatus.PAID.value:
+                return {'status': 'already_paid', 'transaction_id': txn.id}
+
+        if status == TochkaPaymentStatus.PAID.value:
             invoice = Invoice.query.filter_by(payment_id=txn.payment_id).first()
-            if invoice and invoice.status == InvoiceStatus.CREATED.value:
-                invoice.status = InvoiceStatus.EXPIRED.value
-            db.session.flush()
+            if invoice and TochkaService._money(invoice.total_amount) != TochkaService._money(txn.amount):
+                TochkaService._remember_event(
+                    txn.payment_id, operation_id, status, data.get('amount'), 'invoice_amount_mismatch'
+                )
+                db.session.commit()
+                return {
+                    'status': 'rejected',
+                    'reason': 'invoice_amount_mismatch',
+                    'transaction_id': txn.id,
+                }
+
+        if TochkaService._remember_event(txn.payment_id, operation_id, status, data.get('amount'), status):
+            db.session.commit()
+            if txn.status == TochkaPaymentStatus.PAID.value:
+                return {'status': 'already_paid', 'transaction_id': txn.id}
+            return {'status': 'duplicate', 'transaction_id': txn.id}
+
+        if status != TochkaPaymentStatus.PAID.value:
+            if txn.status != TochkaPaymentStatus.PAID.value:
+                txn.status = status
+                invoice = Invoice.query.filter_by(payment_id=txn.payment_id).first()
+                if invoice and invoice.status == InvoiceStatus.CREATED.value:
+                    invoice.status = InvoiceStatus.EXPIRED.value
+            db.session.commit()
             return {'status': status, 'transaction_id': txn.id}
 
         txn.status = TochkaPaymentStatus.PAID.value
@@ -439,7 +604,11 @@ class TochkaService:
             invoice.status = InvoiceStatus.PAID.value
             invoice.paid_at = txn.paid_at
 
-        db.session.flush()
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            raise
         TochkaService._notify_payment(txn, apply_result)
 
         return {
@@ -507,7 +676,9 @@ class TochkaService:
         return TochkaService.handle_webhook({
             'payment_id': txn.payment_id,
             'status': TochkaPaymentStatus.PAID.value,
-        })
+            'amount': str(txn.amount),
+            'webhook_type': 'acquiringInternetPayment',
+        }, verified=True)
 
     # ============================================================
     # 3. Перевод с расчётного счёта ИП на номинальный счёт Консоли

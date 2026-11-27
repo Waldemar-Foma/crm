@@ -24,21 +24,27 @@ wallet_api_bp = Blueprint('wallet_api', __name__)
 # CLIENT WALLET (ученик / родитель)
 # ============================================================
 
+def _owned_student_id():
+    """Баланс клиента: ученик и родитель — своё дело, менеджер — свои ученики, репетитор — нет."""
+    from app.utils.permissions import user_can_access_student
+
+    if current_user.role in (Role.STUDENT.value, Role.PARENT.value):
+        student_id = current_user.student_id
+    elif current_user.role in (Role.DIRECTOR.value, Role.MANAGER.value):
+        student_id = request.args.get('student_id', type=int)
+    else:
+        return None
+    if not student_id or not user_can_access_student(current_user, student_id):
+        return None
+    return student_id
+
+
 @wallet_api_bp.route('/client', methods=['GET'])
 @login_required
 def get_client_wallet():
     """Получить рублёвый баланс клиента (ClientWallet)."""
-    student_id = None
-
-    if current_user.role in (Role.STUDENT.value, Role.PARENT.value):
-        if not current_user.student_id:
-            return jsonify({'error': 'Нет привязанного учебного дела'}), 403
-        student_id = current_user.student_id
-    elif current_user.role in (Role.DIRECTOR.value, Role.MANAGER.value, Role.TUTOR.value):
-        student_id = request.args.get('student_id', type=int)
-        if not student_id:
-            return jsonify({'error': 'Укажите student_id'}), 400
-    else:
+    student_id = _owned_student_id()
+    if not student_id:
         return jsonify({'error': 'Доступ запрещён'}), 403
 
     wallet = ClientWallet.query.filter_by(student_id=student_id).first()
@@ -122,15 +128,9 @@ def replenish_client_wallet():
 @login_required
 def get_client_transactions():
     """История транзакций клиента."""
-    if current_user.role in (Role.STUDENT.value, Role.PARENT.value):
-        student_id = current_user.student_id
-    elif current_user.role in (Role.DIRECTOR.value, Role.MANAGER.value, Role.TUTOR.value):
-        student_id = request.args.get('student_id', type=int)
-    else:
-        return jsonify({'error': 'Доступ запрещён'}), 403
-
+    student_id = _owned_student_id()
     if not student_id:
-        return jsonify({'error': 'Нет student_id'}), 400
+        return jsonify({'error': 'Доступ запрещён'}), 403
 
     txns = TochkaTransaction.query.filter_by(
         student_id=student_id
@@ -160,13 +160,22 @@ def get_tutor_wallet():
     """Кошелёк репетитора: frozen + available."""
     if current_user.role == Role.TUTOR.value:
         tutor_id = current_user.id
-    elif current_user.role in (Role.DIRECTOR.value, Role.MANAGER.value):
+    elif current_user.role == Role.DIRECTOR.value:
         tutor_id = request.args.get('tutor_id', type=int)
+    elif current_user.role == Role.MANAGER.value:
+        tutor_id = request.args.get('tutor_id', type=int)
+        tutor = User.query.get(tutor_id) if tutor_id else None
+        if not tutor or tutor.role != Role.TUTOR.value or tutor.manager_id != current_user.id:
+            return jsonify({'error': 'Доступ запрещён'}), 403
     else:
         return jsonify({'error': 'Доступ запрещён'}), 403
 
     if not tutor_id:
         return jsonify({'error': 'Укажите tutor_id'}), 400
+    if current_user.role == Role.DIRECTOR.value:
+        tutor = User.query.get(tutor_id)
+        if not tutor or tutor.role != Role.TUTOR.value:
+            return jsonify({'error': 'Репетитор не найден'}), 404
 
     wallet = TutorWallet.query.filter_by(tutor_id=tutor_id).first()
     if not wallet:

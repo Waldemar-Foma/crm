@@ -67,28 +67,9 @@ class PkmService:
         if lead.student:
             raise ValueError('Заявка уже перенесена')
 
-        # Делегируем в BalanceService
-        student = BalanceService.create_student_from_lead(lead, user.id)
-
-        # Генерируем ManagerInviteCode
-        from app.models.manager_code import ManagerInviteCode
-        invite_code = ManagerInviteCode.generate_code(manager_id=user.id)
-        invite_code.student_id = student.id
-        db.session.add(invite_code)
-
-        # Создаём аккаунт STUDENT
-        from werkzeug.security import generate_password_hash
-        student_user = User.query.filter_by(student_id=student.id, role=Role.STUDENT.value).first()
-        if not student_user:
-            student_user = User(
-                email=f'student_{student.id}@crm.local',
-                password_hash=generate_password_hash('changeme'),
-                full_name=student.full_name,
-                role=Role.STUDENT.value,
-                student_id=student.id,
-                is_active=True
-            )
-            db.session.add(student_user)
+        converted = BalanceService.finalize_lead_conversion(lead)
+        student = converted['student']
+        invite_code = converted['invite']
 
         db.session.commit()
 

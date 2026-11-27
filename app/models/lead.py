@@ -24,6 +24,7 @@ class Lead(db.Model):
     # Данные ученика и родителя
     # ============================================================
     student_name = db.Column(db.String(100), nullable=False)
+    student_email = db.Column(db.String(100), nullable=True)
     student_phone = db.Column(db.String(20), nullable=True)
     student_messenger = db.Column(db.String(20), nullable=True)
     parent_name = db.Column(db.String(100), nullable=True)
@@ -62,6 +63,7 @@ class Lead(db.Model):
     is_fixed = db.Column(db.Boolean, default=False, nullable=False)
     fixed_at = db.Column(db.DateTime, nullable=True)
     fixed_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    converted_at = db.Column(db.DateTime, nullable=True)
 
     # ============================================================
     # Снятие фиксации

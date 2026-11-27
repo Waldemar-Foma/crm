@@ -246,13 +246,18 @@ class ConsoleApiClient:
             f'{self.base_tasks}/workflow/tasks/{task_id}',
         )
 
-    def update_duty_quantity(self, duty_id: str, quantity: int, price: int = None) -> dict:
+    def update_duty_quantity(self, duty_id: str, quantity, price: int = None) -> dict:
         """
         PUT /bus/alpha/workflow/duties/{id}.
-        quantity — фактическое количество (в обе стороны, минимум 1).
+        quantity — объём услуги в часах, не число занятий.
         price — можно только повысить (по правилам площадки).
         """
-        payload: dict[str, Any] = {'quantity': int(quantity)}
+        from decimal import Decimal
+        qty = Decimal(str(quantity)).quantize(Decimal('0.01'))
+        if qty <= 0:
+            raise ConsoleApiError('Объём услуги в часах должен быть больше нуля')
+        number = int(qty) if qty == qty.to_integral_value() else float(qty)
+        payload: dict[str, Any] = {'quantity': number}
         if price is not None:
             payload['price'] = int(price)
         return self._request(

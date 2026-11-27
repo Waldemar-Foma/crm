@@ -17,6 +17,9 @@ class Config:
     TOCHKA_CUSTOMER_CODE = os.environ.get('TOCHKA_CUSTOMER_CODE', '')
     TOCHKA_ACCOUNT_ID = os.environ.get('TOCHKA_ACCOUNT_ID', '')
     TOCHKA_WEBHOOK_SECRET = os.environ.get('TOCHKA_WEBHOOK_SECRET', '')
+    # JWK Точки (JSON). Пусто — ключ берётся с
+    # https://enter.tochka.com/doc/openapi/static/keys/public
+    TOCHKA_WEBHOOK_JWK = os.environ.get('TOCHKA_WEBHOOK_JWK', '')
     TOCHKA_SSL_VERIFY = os.environ.get('TOCHKA_SSL_VERIFY', 'true').lower() == 'true'
     # Статичная умная ссылка из кабинета Точки. Сумма, назначение и номер заказа
     # подставляются параметрами. Пусто — ссылку создаёт API эквайринга.

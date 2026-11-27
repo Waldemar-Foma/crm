@@ -72,12 +72,20 @@ def job_poll_unpaid_acts() -> None:
 
 
 def job_create_period_tasks() -> None:
-    """
-    Задания на уже проведённые часы создаёт руководитель кнопкой
-    «Выдать задания». Автосоздание «брони на будущую неделю» отключено:
-    Консоль не принимает заднее число, а бизнес-правило — только оплаченные часы.
-    """
-    logger.info('[cron:create_period_tasks] пропуск: выдачу запускает руководитель')
+    """Задания по фактически проведённым и оплаченным часам. Без токена Консоли ничего не создаётся."""
+    from app.models import User
+    from app.models.enums import Role
+    from app.services.console_service import ConsoleService
+
+    def _run():
+        if not _console_configured():
+            return 'skip: нет CONSOLE_API_TOKEN'
+        director = User.query.filter_by(role=Role.DIRECTOR.value, is_active=True).first()
+        if not director:
+            return 'skip: нет руководителя'
+        return ConsoleService.issue_tasks_for_paid_hours(director.id)
+
+    _safe_run('create_period_tasks', _run)
 
 
 # ============================================================

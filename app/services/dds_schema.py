@@ -20,15 +20,30 @@ def ensure_dds_schema() -> None:
 
     from app.models.invoice import Invoice, InvoiceItem
     from app.models.subject_hours import SubjectHourBalance
+    from app.models.tochka_transaction import TochkaWebhookEvent
 
     Invoice.__table__.create(db.engine, checkfirst=True)
     InvoiceItem.__table__.create(db.engine, checkfirst=True)
     SubjectHourBalance.__table__.create(db.engine, checkfirst=True)
+    TochkaWebhookEvent.__table__.create(db.engine, checkfirst=True)
 
     _add_column('tochka_transactions', 'bank_operation_id', 'VARCHAR(120)')
     _add_column('tochka_transactions', 'line_items', 'TEXT')
     _add_column('tochka_transactions', 'purpose', 'VARCHAR(200)')
     _add_column('tochka_transactions', 'receipt_status', 'VARCHAR(40)')
+    _add_column('leads', 'student_email', 'VARCHAR(100)')
+    _add_column('leads', 'converted_at', 'DATETIME')
+    _add_column('lessons', 'rate_work_type', 'VARCHAR(20)')
+    _add_column('lessons', 'rate_base', 'INTEGER')
+    _add_column('lessons', 'rate_load_bonus', 'INTEGER')
+    _add_column('lessons', 'rate_retention_bonus', 'INTEGER')
+    _add_column('lessons', 'rate_per_hour', 'INTEGER')
+    _add_column('lessons', 'rate_minutes', 'INTEGER')
+    _add_column('lessons', 'rate_weekly_hours', 'NUMERIC(8, 2)')
+    _add_column('lessons', 'rate_active_days', 'INTEGER')
+    _add_column('lessons', 'rate_summer', 'BOOLEAN')
+    _add_column('lessons', 'client_amount_rub', 'INTEGER')
+    _add_column('console_weekly_tasks', 'conducted_hours', 'NUMERIC(10, 2)')
     _ready = True
 
 

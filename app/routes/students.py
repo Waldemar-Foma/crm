@@ -145,35 +145,34 @@ def create_student():
             flash('У репетитора не настроена ставка для этого предмета', 'danger')
             return redirect(url_for('students.create_student'))
         
-        # Создаем ученика
-        student = Student(
-            full_name=full_name,
-            phone=phone,
-            messenger=messenger,
-            manager_id=current_user.id,
-            source=source,
-            parent_name=parent_name,
-            parent_phone=parent_phone,
-            status=StudentStatus.NEW.value,
-            grade=request.form.get('grade', type=int)
-        )
-        db.session.add(student)
-        db.session.flush()
-        
-        # Создаем предмет ученика
-        student_subject = StudentSubject(
-            student_id=student.id,
-            subject_id=subject.id,
-            tutor_id=tutor.id,
-            work_type=work_type,
-            client_price=int(client_price),
-            tutor_rate_snapshot=tutor_rate,
-            spread=int(client_price) - tutor_rate,
-            balance_hours=Decimal('0.00')
-        )
-        db.session.add(student_subject)
-        
-        db.session.commit()
+        try:
+            student = Student(
+                full_name=full_name,
+                phone=phone,
+                messenger=messenger,
+                manager_id=current_user.id,
+                source=source,
+                parent_name=parent_name,
+                parent_phone=parent_phone,
+                status=StudentStatus.NEW.value,
+                grade=request.form.get('grade', type=int)
+            )
+            db.session.add(student)
+            db.session.flush()
+            from app.services.balance_service import BalanceService
+            BalanceService.create_client_wallet(student.id)
+            BalanceService.create_student_subject(
+                student_id=student.id,
+                subject_id=subject.id,
+                tutor_id=tutor.id,
+                work_type=work_type,
+                client_price=int(client_price),
+            )
+            db.session.commit()
+        except ValueError as e:
+            db.session.rollback()
+            flash(str(e), 'danger')
+            return redirect(url_for('students.create_student'))
         
         flash(f'Ученик {full_name} создан!', 'success')
         return redirect(url_for('students.view_student', student_id=student.id))
@@ -200,39 +199,44 @@ def add_subject(student_id):
     if not all([subject_id, tutor_id, work_type, client_price]):
         return jsonify({'error': 'Заполните все поля'}), 400
     
-    # Получаем ставку
-    tutor_rate = RateService.get_rate(tutor_id, work_type, subject_id)
-    if tutor_rate == 0:
-        return jsonify({'error': 'У репетитора не настроена ставка'}), 400
-    
-    # Создаем предмет ученика
-    student_subject = StudentSubject(
-        student_id=student_id,
-        subject_id=subject_id,
-        tutor_id=tutor_id,
-        work_type=work_type,
-        client_price=int(client_price),
-        tutor_rate_snapshot=tutor_rate,
-        spread=int(client_price) - tutor_rate,
-        balance_hours=Decimal('0.00')
-    )
-    
-    db.session.add(student_subject)
-    db.session.commit()
-    
+    student = Student.query.get(student_id)
+    if not student:
+        return jsonify({'error': 'Ученик не найден'}), 404
+    if current_user.role == 'MANAGER' and student.manager_id != current_user.id:
+        return jsonify({'error': 'Доступ запрещён'}), 403
+    try:
+        client_price = int(client_price)
+    except (TypeError, ValueError):
+        return jsonify({'error': 'Некорректная цена'}), 400
+    if client_price <= 0:
+        return jsonify({'error': 'Цена должна быть больше нуля'}), 400
+    from app.services.balance_service import BalanceService
+    try:
+        student_subject = BalanceService.create_student_subject(
+            student_id=student_id,
+            subject_id=int(subject_id),
+            tutor_id=int(tutor_id),
+            work_type=work_type,
+            client_price=client_price,
+        )
+        db.session.commit()
+    except ValueError as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 400
+
     return jsonify({
         'message': 'Предмет добавлен',
         'student_subject': {
             'id': student_subject.id,
-            'subject_id': subject_id,
-            'tutor_id': tutor_id,
-            'work_type': work_type,
-            'client_price': client_price,
-            'tutor_rate': tutor_rate,
-            'spread': int(client_price) - tutor_rate,
-            'spread_category': get_spread_category(int(client_price) - tutor_rate)
+            'subject_id': student_subject.subject_id,
+            'tutor_id': student_subject.tutor_id,
+            'work_type': student_subject.work_type,
+            'client_price': student_subject.client_price,
+            'tutor_rate': student_subject.tutor_rate_snapshot,
+            'spread': student_subject.spread,
+            'spread_category': get_spread_category(student_subject.spread)
         }
-    }), 200
+    }), 201
 
 @students_bp.route('/api/subjects/<int:subject_id>', methods=['PUT'])
 @login_required
@@ -281,24 +285,19 @@ def rollback_lesson(lesson_id):
     if len(reason) < 30:
         return jsonify({'error': 'Причина должна содержать минимум 30 символов'}), 400
     
-    lesson = Lesson.query.get_or_404(lesson_id)
-    
-    if lesson.is_rolled_back:
-        return jsonify({'error': 'Занятие уже откачено'}), 400
-    
-    lesson.is_rolled_back = True
-    lesson.rollback_reason = reason
-    lesson.rollback_by = current_user.id
-    
-    # Возвращаем часы на баланс
-    student_subject = StudentSubject.query.get(lesson.student_subject_id)
-    if student_subject and lesson.outcome in ['CONDUCTED', 'CHARGED']:
-        student_subject.balance_hours += lesson.duration_hours
-    
-    db.session.commit()
-    
+    from app.services.lesson_service import LessonService
+    try:
+        LessonService.rollback_lesson(lesson_id, current_user, reason)
+        db.session.commit()
+    except ValueError as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 400
+    except PermissionError as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 403
+
     return jsonify({
-        'message': 'Занятие откачено, часы возвращены на баланс'
+        'message': 'Занятие откачено'
     }), 200
 
 def get_spread_category(spread):
