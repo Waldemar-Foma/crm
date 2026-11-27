@@ -64,7 +64,7 @@ def get_funnel_data():
         
         daily = next((d for d in daily_data if d.date == current_date), None)
         
-        day_leads = [l for l in leads if l.created_at.date() == current_date]
+        day_leads = [l for l in leads if l.created_at and l.created_at.date() == current_date]
         
         trial_count = sum(1 for l in day_leads if l.trial_status == LeadStatus.TRIAL_CONDUCTED.value)
         regular_count = sum(1 for l in day_leads if l.outcome == LeadOutcome.AGREED.value)

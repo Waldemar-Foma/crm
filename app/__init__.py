@@ -73,6 +73,7 @@ def create_app():
     from app.routes.guest import guest_bp
     from app.routes.hr import hr_bp
     from app.routes.console_desk import console_bp
+    from app.routes.funnel import funnel_bp
     
     app.register_blueprint(hr_bp, url_prefix='/hr')
     app.register_blueprint(guest_bp, url_prefix='/guest')
@@ -87,6 +88,7 @@ def create_app():
     app.register_blueprint(wallet_bp, url_prefix='/wallet')
     app.register_blueprint(tasks_bp, url_prefix='/tasks')
     app.register_blueprint(console_bp, url_prefix='/console')
+    app.register_blueprint(funnel_bp, url_prefix='/funnel')
     
 
     from app.utils.datetime_utils import DateTimeUtils
@@ -339,6 +341,11 @@ def create_app():
     
 
     with app.app_context():
+        try:
+            from app.services.dds_schema import ensure_dds_schema
+            ensure_dds_schema()
+        except Exception:
+            app.logger.exception('Не удалось обновить схему базы')
         try:
             from app.services.push_service import ensure_table
             ensure_table()

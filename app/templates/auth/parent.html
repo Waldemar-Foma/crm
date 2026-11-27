@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>TutorDesk · Подключение родителя</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/variables.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+</head>
+<body>
+<div class="login-page">
+    <div class="login-wrapper">
+        <div class="login-card" style="grid-template-columns: 1fr;">
+            <div class="login-right">
+                <div class="login-header">
+                    <h2>Подключение родителя</h2>
+                    <p>Код из профиля ученика используется один раз</p>
+                </div>
+                {% if error %}
+                <div class="alert-error">{{ error }}</div>
+                {% endif %}
+
+                <form method="POST" class="login-form">
+                    {{ csrf_input()|safe }}
+                    <div class="form-group">
+                        <label for="code">Код для подключения родителя</label>
+                        <input id="code" name="code" class="form-control" value="{{ code }}" placeholder="PAR-XXXXXX" required style="text-transform:uppercase;">
+                    </div>
+                    {% if student %}
+                    <p>Ученик: <strong>{{ student.full_name }}</strong></p>
+                    <div class="form-group">
+                        <label for="full_name">Ваше имя</label>
+                        <input id="full_name" name="full_name" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input id="email" name="email" type="email" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="phone">Телефон</label>
+                        <input id="phone" name="phone" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Пароль</label>
+                        <input id="password" name="password" type="password" class="form-control" minlength="6" required>
+                    </div>
+                    {% endif %}
+                    <button type="submit" class="btn-login"><span>{% if student %}Создать профиль{% else %}Продолжить{% endif %}</span></button>
+                </form>
+                <p style="text-align:center;"><a href="{{ url_for('auth.login') }}">Назад ко входу</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

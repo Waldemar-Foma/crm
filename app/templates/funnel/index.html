@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block page_title %}Воронка{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3><i class="bi bi-funnel"></i> Воронка месяца</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input type="month" id="funnelMonth" class="form-control" style="width:auto;">
+            <select id="funnelManager" class="form-control" style="width:auto; min-width:180px;">
+                {% if current_user.role == 'DIRECTOR' %}
+                <option value="">Все менеджеры</option>
+                {% endif %}
+                {% for manager in managers %}
+                <option value="{{ manager.id }}" {% if current_user.role == 'MANAGER' and manager.id == current_user.id %}selected{% endif %}>
+                    {{ manager.full_name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    <p id="funnelMode" class="form-help" style="margin:0 0 12px;"></p>
+    <div id="funnelTable"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var monthInput = document.getElementById('funnelMonth');
+    var managerSelect = document.getElementById('funnelManager');
+    var tableHost = document.getElementById('funnelTable');
+    var mode = document.getElementById('funnelMode');
+    var now = new Date();
+    monthInput.value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+
+    function csrf() {
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.getAttribute('content') : '';
+    }
+
+    function load() {
+        var params = new URLSearchParams();
+        if (monthInput.value) params.set('month', monthInput.value);
+        if (managerSelect.value) params.set('manager_id', managerSelect.value);
+        fetch('/funnel/api/data?' + params.toString(), { credentials: 'same-origin' })
+            .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
+            .then(function (payload) {
+                if (!payload.ok) {
+                    tableHost.textContent = payload.body.error || 'Не удалось загрузить воронку';
+                    return;
+                }
+                render(payload.body);
+            })
+            .catch(function () { tableHost.textContent = 'Не удалось загрузить воронку'; });
+    }
+
+    function render(data) {
+        var editable = !!data.can_edit;
+        mode.textContent = editable
+            ? 'Можно править отклики, прочитано, ответили и траты своего дня.'
+            : 'Чужая воронка открыта только для чтения.';
+        var rows = (data.days || []).map(function (day) {
+            var date = String(day.date).slice(0, 10);
+            var inputs = editable
+                ? '<td><input class="form-control" data-field="responses" data-date="' + date + '" value="' + day.responses + '"></td>'
+                  + '<td><input class="form-control" data-field="read" data-date="' + date + '" value="' + day.read + '"></td>'
+                  + '<td><input class="form-control" data-field="answered" data-date="' + date + '" value="' + day.answered + '"></td>'
+                  + '<td><input class="form-control" data-field="costs" data-date="' + date + '" value="' + day.costs + '"></td>'
+                  + '<td><button type="button" class="btn btn-sm btn-primary" data-save="' + date + '">Сохранить</button></td>'
+                : '<td>' + day.responses + '</td><td>' + day.read + '</td><td>' + day.answered + '</td><td>' + day.costs + '</td><td></td>';
+            return '<tr><td>' + date + '</td>' + inputs
+                + '<td>' + day.trial + '</td><td>' + day.regular + '</td></tr>';
+        }).join('');
+        var total = data.total || {};
+        tableHost.innerHTML = '<div class="table-wrap"><table class="table"><thead><tr>'
+            + '<th>Дата</th><th>Отклики</th><th>Прочитано</th><th>Ответили</th><th>Траты</th><th></th><th>Пробные</th><th>Согласились</th>'
+            + '</tr></thead><tbody>' + rows + '</tbody><tfoot><tr><td>Итого</td><td>'
+            + (total.responses || 0) + '</td><td>' + (total.read || 0) + '</td><td>' + (total.answered || 0)
+            + '</td><td>' + (total.costs || 0) + '</td><td></td><td>' + (total.trial || 0) + '</td><td>'
+            + (total.regular || 0) + '</td></tr></tfoot></table></div>';
+    }
+
+    tableHost.addEventListener('click', function (e) {
+        var button = e.target.closest('[data-save]');
+        if (!button) return;
+        var date = button.getAttribute('data-save');
+        var body = { date: date, manager_id: managerSelect.value ? Number(managerSelect.value) : null };
+        ['responses', 'read', 'answered', 'costs'].forEach(function (field) {
+            var input = tableHost.querySelector('[data-field="' + field + '"][data-date="' + date + '"]');
+            body[field] = input ? Number(input.value || 0) : 0;
+        });
+        button.disabled = true;
+        fetch('/funnel/api/save-day', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+            body: JSON.stringify(body)
+        }).then(function (res) {
+            button.disabled = false;
+            if (!res.ok) return res.json().then(function (data) { alert(data.error || 'Не сохранилось'); });
+            load();
+        }).catch(function () { button.disabled = false; });
+    });
+
+    monthInput.addEventListener('change', load);
+    managerSelect.addEventListener('change', load);
+    load();
+})();
+</script>
+{% endblock %}

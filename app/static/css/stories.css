@@ -146,6 +146,8 @@
 }
 
 .stories-card {
+    touch-action: pan-y;
+    will-change: transform;
     position: relative;
     max-width: min(440px, 90vw);
     max-height: min(780px, 90vh);

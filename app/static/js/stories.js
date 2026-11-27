@@ -121,6 +121,7 @@
     // НАВИГАЦИЯ
     // ============================================================
     function next() {
+        if (state.suppressUntil && performance.now() < state.suppressUntil) return;
         if (state.index >= TOTAL) {
             close();
             return;
@@ -131,6 +132,7 @@
     }
 
     function prev() {
+        if (state.suppressUntil && performance.now() < state.suppressUntil) return;
         if (state.index <= 1) return;
         state.index -= 1;
         render();
@@ -210,31 +212,121 @@
     // СВАЙПЫ (мобильные)
     // ============================================================
     (function initSwipe() {
+        const card = function () { return document.querySelector('#storiesModal .stories-card'); };
+        let active = false;
+        let axis = '';
         let startX = 0;
         let startY = 0;
-        let tracking = false;
+        let lastX = 0;
+        let lastT = 0;
+        let velocity = 0;
+        let offset = 0;
+        let frame = 0;
+
+        function rubber(x) {
+            const limit = Math.min(window.innerWidth * 0.42, 180);
+            const abs = Math.abs(x);
+            if (abs <= limit) return x;
+            const extra = abs - limit;
+            return Math.sign(x) * (limit + (1 - Math.exp(-extra / 90)) * 70);
+        }
+
+        function place(x, animate) {
+            const el = card();
+            if (!el) return;
+            el.style.transition = animate ? '' : 'none';
+            el.style.transform = 'translate3d(' + x + 'px,0,0)';
+        }
+
+        function glide(from, to, speed, done) {
+            if (frame) cancelAnimationFrame(frame);
+            let x = from;
+            let v = speed;
+            function step() {
+                if (active) {
+                    frame = 0;
+                    return;
+                }
+                v = v * 0.78 + (to - x) * 0.22;
+                x += v;
+                place(x, false);
+                if (Math.abs(to - x) < 0.6 && Math.abs(v) < 0.6) {
+                    const el = card();
+                    if (el) {
+                        el.style.transition = '';
+                        el.style.transform = '';
+                    }
+                    frame = 0;
+                    if (done) done();
+                    return;
+                }
+                frame = requestAnimationFrame(step);
+            }
+            frame = requestAnimationFrame(step);
+        }
 
         document.addEventListener('touchstart', function (e) {
-            if (!state.isOpen) return;
+            if (!state.isOpen || e.touches.length !== 1) return;
+            if (frame) cancelAnimationFrame(frame);
             const t = e.touches[0];
-            startX = t.clientX;
+            active = true;
+            axis = '';
+            startX = lastX = t.clientX;
             startY = t.clientY;
-            tracking = true;
+            lastT = performance.now();
+            velocity = 0;
+            offset = 0;
+            stopProgress();
         }, { passive: true });
 
-        document.addEventListener('touchend', function (e) {
-            if (!state.isOpen || !tracking) return;
-            tracking = false;
-
-            const t = e.changedTouches[0];
-            const dx = t.clientX - startX;
-            const dy = t.clientY - startY;
-
-            // Горизонтальный свайп
-            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
-                if (dx < 0) next();
-                else prev();
+        document.addEventListener('touchmove', function (e) {
+            if (!active || !state.isOpen) return;
+            const t = e.touches[0];
+            const totalX = t.clientX - startX;
+            const totalY = t.clientY - startY;
+            if (!axis) {
+                if (Math.abs(totalX) < 8 && Math.abs(totalY) < 8) return;
+                axis = Math.abs(totalX) > Math.abs(totalY) ? 'x' : 'y';
             }
+            if (axis === 'y') return;
+            if (e.cancelable) e.preventDefault();
+            const now = performance.now();
+            velocity = (t.clientX - lastX) / Math.max(1, now - lastT);
+            lastX = t.clientX;
+            lastT = now;
+            offset = totalX;
+            place(rubber(offset), false);
+        }, { passive: false });
+
+        document.addEventListener('touchend', function () {
+            if (!active) return;
+            active = false;
+            if (axis !== 'x') {
+                startProgress();
+                return;
+            }
+            state.suppressUntil = performance.now() + 450;
+            const width = window.innerWidth || 1;
+            const from = rubber(offset);
+            const flick = Math.abs(velocity) > 0.55;
+            const passed = Math.abs(offset) > width * 0.28;
+            const forward = (flick && velocity < 0) || (!flick && offset < 0 && passed);
+            const backward = (flick && velocity > 0) || (!flick && offset > 0 && passed);
+            if (forward) {
+                glide(from, -width, velocity * 18, function () {
+                    state.suppressUntil = 0;
+                    if (state.index >= TOTAL) close();
+                    else next();
+                });
+            } else if (backward && state.index > 1) {
+                glide(from, width, velocity * 18, function () {
+                    state.suppressUntil = 0;
+                    prev();
+                });
+            } else {
+                glide(from, 0, velocity * 18, startProgress);
+            }
+            axis = '';
         }, { passive: true });
     })();
 

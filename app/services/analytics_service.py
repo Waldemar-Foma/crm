@@ -140,6 +140,8 @@ class AnalyticsService:
         ).limit(5).all()
 
         for w in negative_wallets:
+            if not w.student:
+                continue
             audit_alerts.append({
                 'title': f'Отрицательный баланс: {w.student.full_name}',
                 'description': f'Баланс: {w.balance} ₽',
@@ -153,6 +155,8 @@ class AnalyticsService:
         ).limit(5).all()
 
         for t in expired_txns:
+            if not t.student:
+                continue
             audit_alerts.append({
                 'title': f'Просроченная транзакция #{t.id}',
                 'description': f'Ученик: {t.student.full_name}, сумма: {t.amount} ₽',
@@ -169,7 +173,7 @@ class AnalyticsService:
         for task in overdue_tasks:
             audit_alerts.append({
                 'title': f'Просроченная задача: {task.title}',
-                'description': f'Исполнитель: {task.to_user.full_name}',
+                'description': f'Исполнитель: {task.to_user.full_name if task.to_user else "—"}',
                 'created_at': now.strftime('%d.%m.%Y %H:%M'),
                 'link': f'/tasks/{task.id}'
             })
@@ -261,7 +265,7 @@ class AnalyticsService:
             'recent_leads': [
                 {
                     'name': l.student_name,
-                    'date': l.created_at.strftime('%d.%m.%Y'),
+                    'date': l.created_at.strftime('%d.%m.%Y') if l.created_at else '—',
                     'status': l.trial_status
                 } for l in recent_leads
             ]

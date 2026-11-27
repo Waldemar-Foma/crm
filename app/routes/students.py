@@ -65,11 +65,15 @@ def list_students():
 @login_required
 def view_student(student_id):
     """Карточка ученика"""
-    if current_user.role not in ['MANAGER', 'DIRECTOR', 'TUTOR']:
+    if current_user.role not in ['MANAGER', 'DIRECTOR', 'TUTOR', 'STUDENT', 'PARENT']:
         flash('Доступ запрещён', 'danger')
         return redirect(url_for('dashboard.index'))
     
     student = Student.query.get_or_404(student_id)
+
+    if current_user.role in ('STUDENT', 'PARENT') and current_user.student_id != student.id:
+        flash('Это не ваш профиль', 'danger')
+        return redirect(url_for('dashboard.index'))
     
     # Проверка доступа
     if current_user.role == 'MANAGER' and student.manager_id != current_user.id:
@@ -85,6 +89,13 @@ def view_student(student_id):
             flash('У вас нет предметов у этого ученика', 'danger')
             return redirect(url_for('students.list_students'))
     
+    if current_user.role in ('MANAGER', 'DIRECTOR', 'STUDENT') and (
+        not student.family_access_code or not student.is_family_code_valid()
+    ):
+        if not User.query.filter_by(student_id=student.id, role='PARENT').first():
+            student.generate_family_code()
+            db.session.commit()
+
     # Добавляем категорию спреда
     for subject in student.subjects:
         subject.spread_category = get_spread_category(subject.spread)

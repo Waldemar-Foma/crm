@@ -6,9 +6,16 @@ from app.api.decorators import api_protected
 
 notifications_api_bp = Blueprint('notifications_api', __name__)
 
+
+def _ensure_notifications_table():
+    from app import db
+    Notification.__table__.create(db.engine, checkfirst=True)
+
+
 @notifications_api_bp.route('/', methods=['GET'])
 @login_required
 def get_notifications():
+    _ensure_notifications_table()
     """Получить уведомления (с фильтром)"""
     filter_type = request.args.get('filter', 'unread')  # unread, all, sticky
     
@@ -54,5 +61,6 @@ def mark_all_as_read():
 @login_required
 def get_unread_count():
     """Получить количество непрочитанных"""
+    _ensure_notifications_table()
     count = NotificationService.get_unread_count(current_user.id)
     return jsonify({'count': count})

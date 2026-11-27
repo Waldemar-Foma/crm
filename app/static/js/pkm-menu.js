@@ -629,10 +629,10 @@
 
         document.addEventListener('contextmenu', function (e) {
             if (e.target.closest(SKIP_SELECTOR)) return;
+            e.preventDefault();
             tagRow(e.target);
             var el = e.target.closest(SELECTOR) || e.target.closest('tr[data-pkm], .card, .kpi, .kpi-card, .section');
             if (!el) return;
-            e.preventDefault();
             showContextMenu(e, el);
         }, false);
 

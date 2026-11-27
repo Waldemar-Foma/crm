@@ -3,6 +3,15 @@
 {% block page_title %}Главная{% endblock %}
 
 {% block content %}
+{% if family_code %}
+<div class="card" style="margin-bottom:16px;">
+    <div class="stat-row">
+        <span class="label">Код для подключения родителя</span>
+        <span class="value">{{ family_code }}</span>
+    </div>
+    <p class="form-help">Родитель вводит этот код на странице регистрации. Код одноразовый.</p>
+</div>
+{% endif %}
 {% set current = data.today_lessons[0] if data.today_lessons else none %}
 <div class="bento">
     <section class="bento-hero">
